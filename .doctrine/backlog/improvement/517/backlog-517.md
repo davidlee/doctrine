@@ -27,3 +27,12 @@ pass had to be disposed `waived` to get past the gate.
 ## Related
 
 - RV-418, SL-281.
+
+## Also: the disposition vocabulary token (merged)
+
+`dispose` accepted re-dispositions that carried the route token but not the
+required disposition vocabulary token, with no warning (record 2026-09-25).
+Same mechanism as above: `dispose` validates that the response carries the
+tokens its consumers require, and names the vocabulary when one is missing.
+`--help` now names the legal `--as` roles, which settles the rest of that
+theme. Merged from IMP-528 theme `review-disposition-vocabulary-undefined`.

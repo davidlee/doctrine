@@ -54,3 +54,13 @@ contract; the design run is merely the loudest trigger. Tagged `area:research`.
 
 - `SL-229` — Pre-design research stage v1 (where the baseline was introduced)
 - `IMP-314` — research artefact has no harvest pointer at close
+
+## Also: the read-shaped verb mints the baseline (merged)
+
+`doctrine slice research` reads like an inspection, but when `research/` is
+absent it mints the directory and stamps `baseline.toml` (`--help`,
+2026-12-03). A read meant to surface drift therefore creates the baseline it
+would compare against, and the drift signal cannot fire. Same seam: the
+baseline is stamped at the wrong moments. A fix should make minting an
+explicit act. Merged from IMP-528 theme `slice-research-read-shape-mints-baseline`
+(3 records, 2026-08).

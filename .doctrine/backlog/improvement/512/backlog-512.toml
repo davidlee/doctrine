@@ -25,3 +25,8 @@ triggers = []                   # watched source globs: { globs, note? }
 label = "references"
 role = "originates_from"
 target = "ISS-507"
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "IMP-528"

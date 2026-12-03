@@ -55,14 +55,16 @@ note = "The slice research drift advisory counts the slice's own lifecycle artef
 id = "slice-research-read-shape-mints-baseline"
 title = "The read-shaped slice research verb mints a baseline as a side effect"
 surface = "planning"
-status = "open"
+status = "tracked"
 keys = [
   "slice-research-read-mints-baseline",
   "slice-research-inspect-name-mints-baseline",
 ]
-links = []
+links = [
+  "ISS-358",
+]
 status_checked = "2026-12-03"
-evidence = "`doctrine slice research --help` still says 'Dir absent → mint research/ + stamp baseline.toml' and is advisory-only, so the read-shaped verb still writes state; ISS-358 only covers restamping on scope edits, not minting on read, so nothing here addresses the defect."
+evidence = "Triage batch A: merged into ISS-358 (the baseline is stamped at the wrong moments, including on the read-shaped verb)."
 note = "The research verb named like an inspection writes a research artefact and baseline, so the drift signal the read exists to surface can never fire."
 
 [[theme]]
@@ -130,7 +132,7 @@ note = "The phases verb prints only that phases are up to date, so per-phase com
 id = "plan-toml-load-silently-drops-a-phase"
 title = "A commented-out [[phase]] header silently strands that phase's keys"
 surface = "planning"
-status = "open"
+status = "tracked"
 keys = [
   "plan-toml-unknown-table-keys-silently-accepted",
   "plan-unknown-section-keys-silently-accepted",
@@ -138,9 +140,11 @@ keys = [
   "commented-phase-header-silently-loads-partial-plan",
   "slice-phases-silently-accepts-commented-out-phase-header",
 ]
-links = []
+links = [
+  "ISS-536",
+]
 status_checked = "2026-12-03"
-evidence = "`src/plan.rs`'s `Plan`/`PlanPhase` carry `#[serde(default)]` throughout and `deny_unknown_fields` appears nowhere in the plan loader, so a commented `[[phase]]` still folds into `[requirements]` silently; ISS-333/ISS-328/ISS-327/ISS-318 are resolved for other surfaces and IMP-447 is a different concern, leaving this unowned."
+evidence = "Triage batch A: filed ISS-536; same class as IMP-384 (doctrine.toml) but without its ownership question."
 note = "The plan loader accepts unknown keys and a commented [[phase]] header without complaint, folding a whole phase into [requirements] while validate and slice phases report the plan current."
 
 [[theme]]
@@ -595,13 +599,15 @@ note = "Keyword matching is literal, case-sensitive and file-wide rather than bo
 id = "verify-vt-lacks-phase-selector-and-qualified-rows"
 title = "verify-vt has no phase selector and prints unqualified VT rows"
 surface = "verification"
-status = "open"
+status = "tracked"
 keys = [
   "verify-vt-lacks-phase-selector-and-qualified-rows",
 ]
-links = []
+links = [
+  "IMP-531",
+]
 status_checked = "2026-12-03"
-evidence = "I ran `doctrine slice verify-vt --help` and it accepts only <ID> plus -p/--color with no --phase selector; no candidate item (ISS-449/ISS-464 closed, ISS-441, ISS-271, ISS-466) is about the missing selector or unqualified rows, so nothing tracks it."
+evidence = "Triage batch A: filed IMP-531; --help on 2026-12-03 still shows no --phase selector."
 note = "verify-vt rejects a phase selector and prints bare VT-N rows under phase headings, so workers cannot target or read a row's phase."
 
 [[theme]]
@@ -765,15 +771,17 @@ note = "With interleaved writers, record-delta both refuses the phase's own comm
 id = "conformance-glob-shadows-exact-selector"
 title = "conformance credits a broad glob and drops the exact selector"
 surface = "verification"
-status = "open"
+status = "tracked"
 keys = [
   "conformance-broad-selector-absorbs-exact-path-selectors",
   "conformance-exact-selector-shadowed-by-broader-glob",
   "conformance-reports-exact-selector-undelivered-under-glob",
 ]
-links = []
+links = [
+  "ISS-540",
+]
 status_checked = "2026-12-03"
-evidence = "The candidates (ISS-440, ISS-248, IMP-162) are all about `slice selector doctor` redundancy warnings, not `slice conformance` crediting an edited path to a broad glob and reporting the exact selector undelivered, so none addresses this defect."
+evidence = "Triage batch A: filed ISS-540; concerns ISS-440 (mirror case in selector doctor)."
 note = "An edited path is attributed to the broadest matching design-target selector, so exact-path selectors over the same file report undelivered forever."
 
 [[theme]]
@@ -1219,16 +1227,18 @@ note = "Verbs that write history through plumbing leave the coordination worktre
 id = "whole-tree-dirt-guard-blocks-concurrent-work"
 title = "Cleanliness guards cannot scope dirt to the caller's paths"
 surface = "execution"
-status = "open"
+status = "tracked"
 keys = [
   "land-precondition-whole-tree-clean-vs-foreign-dirt",
   "worktree-land-blocked-by-foreign-dirty-tree",
   "worktree-import-tree-unclean-whole-tree-no-pathspec",
   "worktree-fork-guard-requires-clean-tree-under-concurrency",
 ]
-links = []
+links = [
+  "ISS-538",
+]
 status_checked = "2026-12-03"
-evidence = "Checked `doctrine worktree fork --help` and `worktree import --help`: neither exposes a pathspec or --allow-dirty escape, and the only related items (RFC-035/DEC-371) cover `memory verify` attestation, not fork/import/land."
+evidence = "Triage batch A: filed ISS-538; all 4 records from this repo, so not a stale client binary."
 note = "Fork, import and land all require a whole-tree clean check with no pathspec, so another agent's uncommitted files block path-disjoint solo work."
 
 [[theme]]
@@ -1589,15 +1599,17 @@ note = "Design show and resume project only frontier and blocker nodes with ids,
 id = "direct-design-edits-clobbered-or-misreported"
 title = "Unadopted direct design edits are misreported or overwritten"
 surface = "design-run"
-status = "open"
+status = "tracked"
 keys = [
   "design-show-marks-direct-amendment-behind-run-suggests-materialise",
   "design-show-reports-diverged-file-as-behind-and-suggests-materialise",
   "stage-move-rerender-discards-unadopted-design-edit",
 ]
-links = []
+links = [
+  "ISS-539",
+]
 status_checked = "2026-12-03"
-evidence = "No open backlog item addresses a diverged design file being reported behind or a stage-move re-render discarding an unadopted edit; DEC-279 is a decision and IDE-056 is about slice-audit regression."
+evidence = "Triage batch A: filed ISS-539; concerns DEC-279 (design adopt)."
 note = "Show reports a design file that has diverged ahead of its run as behind and recommends materialise, and a stage-move re-render silently discards the unadopted edit."
 
 [[theme]]
@@ -1729,15 +1741,17 @@ note = "Acts are either honoured at the wrong stage or accepted, revision-bumped
 id = "text-amendment-stales-structural-acts"
 title = "Text-only amendments stale previously passed structural acts"
 surface = "design-run"
-status = "open"
+status = "tracked"
 keys = [
   "content-only-amendment-invalidates-review-acts",
   "inquiry-question-amendment-invalidates-checkpoint-acts",
   "additive-concerns-edge-stales-confirmed-governance-act",
 ]
-links = []
+links = [
+  "IMP-530",
+]
 status_checked = "2026-12-03"
-evidence = "SL-272 and DEC-335 only made the re-word emit a change row; they do not stop text-only amendments from staling previously passed structural acts, and no open item addresses the over-invalidation."
+evidence = "Triage batch A: filed IMP-530 (act digest scope is a design question)."
 note = "Editing node text or adding a governance edge re-digests the graph and staleness-marks acts that no text or additive change actually invalidates, without warning."
 
 [[theme]]
@@ -1969,14 +1983,16 @@ note = "Retrieve offers no projection of a hit — no compact key-and-title or t
 id = "memory-path-scope-file-shape"
 title = "File-level path scoping does not work"
 surface = "memory"
-status = "open"
+status = "tracked"
 keys = [
   "memory-retrieve-path-flag-expects-corpus-root",
   "memory-path-scope-misses-topical-hazards",
 ]
-links = []
+links = [
+  "IMP-512",
+]
 status_checked = "2026-12-03"
-evidence = "No candidate addresses file-level scoping — IMP-512 covers only the `--path` wording — and `--path-scope` returning nothing for a cited file's hazards is unowned."
+evidence = "Triage batch A: merged into IMP-512 as fix item 3 (--path-scope on a file misses its hazards)."
 note = "Path scoping treats its argument as a corpus root, so `--path` errors obscurely and cannot be repeated per file, and `--path-scope` on a cited file returns none of the hazards stored for it."
 
 [[theme]]
@@ -2011,27 +2027,31 @@ note = "`memory verify` refuses unless the whole worktree is clean — unsatisfi
 id = "memory-edit-silently-clears-verification"
 title = "Memory edit drops verified status without warning"
 surface = "memory"
-status = "open"
+status = "tracked"
 keys = [
   "memory-edit-resets-verification-on-metadata-change",
   "memory-edit-body-silently-clears-verified-status",
 ]
-links = []
+links = [
+  "ISS-542",
+]
 status_checked = "2026-12-03"
-evidence = "QUE-173 asks only whether invalidation should be digest-based and IMP-221/SL-230 cover body-write seams, so nothing addresses a metadata-only edit silently resetting a verified memory."
+evidence = "Triage batch A: filed ISS-542 (report the drop now; reset semantics after SL-232)."
 note = "Any `memory edit` field change, including a metadata-only or body edit, resets the record to unverified with no notice, forcing a commit-and-verify cycle to restore a status the content still deserves."
 
 [[theme]]
 id = "memory-record-anchor-hashes-untracked-path"
 title = "Record hashes untracked paths and fails to mint"
 surface = "memory"
-status = "open"
+status = "tracked"
 keys = [
   "memory-record-anchor-hashes-untracked-directory",
 ]
-links = []
+links = [
+  "ISS-537",
+]
 status_checked = "2026-12-03"
-evidence = "The closest candidate SL-012 (done 2026-06-05) only tolerates symlinks in the born anchor and ISS-059's non-file hashing fix is scoped to `review prime`, while records continue to 2026-11-17 with `git hash-object` failing on an untracked `.worktrees/` directory."
+evidence = "Triage batch A: filed ISS-537, after SL-232 (DEC-371 may retire the anchor and moot it)."
 note = "`memory record` hashes every cited path unconditionally, so an untracked path such as a linked worktree makes `git hash-object` fail and the memory cannot be minted at all."
 
 [[theme]]
@@ -2217,14 +2237,16 @@ note = "neither tree sees the other's untracked allocation, and the documented w
 id = "review-disposition-vocabulary-undefined"
 title = "disposition vocabulary tokens are neither named nor validated"
 surface = "review"
-status = "open"
+status = "tracked"
 keys = [
   "review-as-role-vocab-vs-responder-label",
   "review-dispose-accepts-route-without-vocab-token",
 ]
-links = []
+links = [
+  "IMP-517",
+]
 status_checked = "2026-12-03"
-evidence = "No candidate item covers the missing-vocabulary-token validation (ISS-510 is the inquiry-node disposal shape); `review dispose --help` now names the legal `--as` roles and disposition values, but nothing owns enforcing the required token, so the theme stays open."
+evidence = "Triage batch A: merged into IMP-517 (dispose validates the vocabulary token by the same mechanism as the route warning); --help now names the --as roles."
 note = "the legal --as roles and the required disposition vocabulary token have no single defined vocabulary, so help refuses the obvious value and an omission passes unvalidated."
 
 [[theme]]
@@ -2436,15 +2458,18 @@ note = "Orientation guidance points at the generated .agents skills projection a
 id = "boot-snapshot-taught-commands-rejected-or-missing"
 title = "Boot snapshot teaches commands the CLI rejects or omits"
 surface = "guidance"
-status = "open"
+status = "fixed"
 keys = [
   "boot-snapshot-command-missing-required-argument",
   "boot-snapshot-command-grammar-omits-verbs",
   "boot-snapshot-names-absent-paths-command",
 ]
-links = []
+links = [
+  "SL-267",
+]
+fixed_in = "SL-267"
 status_checked = "2026-12-03"
-evidence = "Checked `doctrine --help --boot-map` and `doctrine prompt resolve --help`: the Model band floor directive is fixed (`prompt resolve --role <role> --band model --model <id>`), but the verb table still reads `knowledge inspect edit status settle`, omitting `show` (and `new`/`list`/`paths`), and no open item (IMP-435 is size-only, ISS-208 is discoverability) addresses that fidelity."
+evidence = "Triage batch A: SL-267 PHASE-05 (2026-09-26) added --role to the model-band floor directive, after the last doctrine record (2026-09-25); the SPINE line covers show/paths for every kind and knowledge paths works; the satan 2026-10-19 record is a client repo, likely a stale binary."
 note = "The boot snapshot's command surface — its Model band floor directive and its verb table — disagrees with the CLI, giving invocations that fail on required arguments, omitting the verb that returns prose, and naming a paths verb that does not work."
 
 [[theme]]
@@ -2581,15 +2606,17 @@ note = "`doctrine slice notes` only creates (refusing an existing notes.md) or o
 id = "id-reservation-requires-reachable-git-remote"
 title = "Minting an entity id demands a reachable git reservation remote"
 surface = "authoring"
-status = "open"
+status = "tracked"
 keys = [
   "id-reservation-remote-unreachable",
   "id-reservation-requires-reachable-remote",
   "reservation-remote-fetch-blocked-in-jail",
 ]
-links = []
+links = [
+  "ISS-535",
+]
 status_checked = "2026-12-03"
-evidence = "Read ISS-319 and QUE-208: both describe the opposite failure (allocation failing open on an unreachable trunk ref), and `doctrine backlog new --help` still advertises no local reach, so nothing tracks the abort-on-unreachable-remote defect and the theme stays open."
+evidence = "Triage batch A (2026-12-03): filed ISS-535; concerns ISS-319 (the opposite fail-open failure on the same seam)."
 note = "New-entity verbs allocate ids by fetching the git reservation remote, so an unreachable remote (offline, or the jail's missing ssh wrapper) aborts `backlog new` / `knowledge new` / `revision new` and leaves the collision-safe local path unadvertised."
 
 [[theme]]
@@ -2628,15 +2655,17 @@ note = "`doctrine knowledge edit`'s --alternatives/--consequences flags split on
 id = "knowledge-edit-id-position-inconsistent"
 title = "knowledge edit's id position is inconsistent between body and facet edits"
 surface = "authoring"
-status = "open"
+status = "tracked"
 keys = [
   "knowledge-edit-facet-subverb-id-position-swapped",
   "knowledge-edit-id-position-after-facet-subverb",
   "knowledge-edit-parent-slot-swallows-id",
 ]
-links = []
+links = [
+  "ISS-541",
+]
 status_checked = "2026-12-03"
-evidence = "Current `doctrine knowledge edit --help`/`... decision --help` still show the split grammar ([ID] on the parent, ID after the facet subverb), and no candidate (IMP-403, DEC-173/178/179, IMP-509) addresses argument position, so the theme stays open with no link."
+evidence = "Triage batch A: filed ISS-541; --help on 2026-12-03 still shows the split id position."
 note = "`doctrine knowledge edit` takes the entity id before the facet for body edits but after the facet subverb for facet edits, and a misplaced id is swallowed by the parent's optional slot, so the refusals name no cause."
 
 [[theme]]
