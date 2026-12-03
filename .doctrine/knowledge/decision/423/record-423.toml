@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 423
+slug = "one-rev-carries-the-gauge-rung-change-and-the-elicit-frontier-requirement"
+title = "One REV carries the gauge rung change and the elicit frontier requirement"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-03"
+updated = "2026-12-03"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-422 changes the fixed value-source order in ADR-015 §1 (REV-024 says the order is fixed policy). ISS-546's frontier and stall rules are bound by RFC-019 and SL-217 but no SPEC-024 requirement states them."
+choice = "Author one REV that (1) amends ADR-015 §1 so the Gauge sub-tier ranks below agent and migrated claims, (2) amends ADR-015 §5 so explain names the gauge source, and (3) adds a SPEC-024 requirement: the elicit band is drawn from next's actionable, non-promoted set, and the queue reports candidates only when some entry has positive guaranteed yield."
+alternatives = ["Separate REVs for ADR-015 and SPEC-024 — rejected: one coherent change, extra ceremony"]
+rationale = "A REV is needed anyway; folding the spec gap-fill in keeps governance and code landing together."
+consequences = []
+decided_by = "user (maintainer)"
+decided_on = "2026-12-03"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-288"

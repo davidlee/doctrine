@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 422
+slug = "gauge-ranks-below-the-agent-value-prior"
+title = "Gauge ranks below the agent value prior"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-03"
+updated = "2026-12-03"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A component with human order evidence but no human/pin anchor takes the P8 gauge spread (DEFAULT_VALUE 1.0). On the value ladder (src/priority/graph.rs effective_raw_value) projection, gauge included, outranks the agent prior, so agent values are silently discarded (ISS-547). The estimate ladder already skips gauge provenance (est_cost r2)."
+choice = "On the value ladder, a Gauge-provenance projection ranks below the agent (and migrated) prior and above the default. Authored/Projected provenance keeps its rung above the agent prior. Agent magnitudes still never enter the AnchorMap or the projection."
+alternatives = ["(a) agent anchors calibrate the component scale under human order — rejected: agent magnitudes would shape projection, against REV-024 anti-laundering", "(b) keep gauge above the agent prior and only disclose it — rejected: discards existing agent evidence for a 1.0 placeholder"]
+rationale = "Aligns the value domain with the estimate domain; keeps anti-laundering intact because the gauge is an anchor-free placeholder, not evidence of magnitude."
+consequences = ["Needs a REV amending ADR-015 §1 resolution order", "Items with an agent prior in an anchor-free component keep the prior; items without one still take the gauge"]
+decided_by = "user (maintainer)"
+decided_on = "2026-12-03"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-288"

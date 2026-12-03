@@ -26,6 +26,10 @@ intent = "scope-relevant"
 selector = "src/priority/surface.rs"
 intent = "scope-relevant"
 
+[[selector]]
+selector = "src/priority/graph.rs"
+intent = "scope-relevant"
+
 [[relation]]
 label = "governed_by"
 target = "ADR-015"

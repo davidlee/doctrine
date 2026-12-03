@@ -27,14 +27,13 @@ grouping. It was fixed separately in `e40d2dc81` and is out of scope.
 2. **Honest state (ISS-546).** A queue whose every entry yields zero does not
    report `candidates`.
 3. **Render (ISS-546).** No empty fields in the human render.
-4. **Gauge fallback (ISS-547).** Decide and implement one behaviour for a
-   component that has human order evidence but no human anchor:
-   - (a) agent anchors calibrate the scale under human order, or
-   - (b) keep the gauge and disclose it, at record time and in
-     `explain`/`next`.
-   The choice is a `/design` decision. It touches ADR-015 (multi-dimensional
-   priority scoring and its value provenance amendment, REV-022) and SPEC-024
-   (comparison engine).
+4. **Gauge fallback (ISS-547).** On the value ladder, a gauge-provenance
+   projection ranks below the agent prior, as the estimate ladder already
+   does (DEC-422). `compare record` and `value set` name any member left on
+   the gauge (DEC-424).
+5. **Governance (DEC-423).** One REV amends ADR-015 §1 (resolution order) and
+   §5 (explain names the gauge), and adds a SPEC-024 requirement for the elicit
+   frontier and stall state.
 
 ## Non-Goals
 
@@ -46,15 +45,15 @@ grouping. It was fixed separately in `e40d2dc81` and is out of scope.
 
 - `src/priority/elicit.rs` — frontier, entry kinds, state.
 - `src/commands/compare.rs` — elicit render, `compare record` warning.
-- `src/comparison/project.rs` — gauge fallback.
+- `src/priority/graph.rs` — value ladder (`effective_raw_value`), gauge rung.
+- `src/comparison/project.rs` — gauge provenance (read, not changed).
 - `src/priority/surface.rs` — value-source reason in `explain`/`next`.
 
 ## Risks and open questions
 
-- Option (a) changes scores across the corpus wherever human comparisons
-  exist. Golden outputs will move; the diffs need review.
-- How the frontier is built today (why terminal items enter) is unverified.
-  The research round should establish it.
+- DEC-422 changes scores wherever an anchor-free component holds an item with
+  an agent prior. Golden outputs may move; each diff needs review.
+- Frontier mechanics are established in `research/research.md`.
 
 ## Verification
 
