@@ -169,7 +169,7 @@ note = "Sheets and criteria assign the Findings/Decisions section under .doctrin
 id = "governing-texts-contradict-without-arbitration"
 title = "Contradictory mandates across sheet, brief and criteria with no stated winner"
 surface = "planning"
-status = "open"
+status = "tracked"
 keys = [
   "criteria-constrain-same-bytes-oppositely",
   "tests-unchanged-criterion-conflicts-with-path-keyed-allowlist",
@@ -180,9 +180,11 @@ keys = [
   "plan-objective-mandates-commit-for-no-commit-capsule-worker",
   "sheet-and-brief-disagree-on-memory-repair-method",
 ]
-links = []
+links = [
+  "IMP-532",
+]
 status_checked = "2026-12-03"
-evidence = "Nearest candidate IMP-205 (open) reads only as a spec-REQ-pair consistency gate over the spec corpus, not the sheet/brief/criteria contradictions this theme records, and INP-260/IMP-356 concern other defects — left unowned."
+evidence = "Triage batch B (2026-12-03): filed IMP-532 (precedence among criteria, sheet and brief; plan-time satisfiability check)."
 note = "Two governing texts can each demand something the other forbids - bytes unchanged versus substituted, commit versus no-commit, read versus contamination - and no shipped text says which yields or checks satisfiability."
 
 [[theme]]
@@ -213,7 +215,7 @@ note = "A sheet predicts a red, a killed mutant, a fired control or a run outcom
 id = "phase-sheet-prescribes-unbuildable-code"
 title = "Sheet-prescribed code or mechanism the compiler or lint config refuses"
 surface = "planning"
-status = "open"
+status = "tracked"
 keys = [
   "phase-sheet-prescribes-build-impossible-symbol-arrangement",
   "mutation-arm-non-compiling-under-deny-lints",
@@ -224,9 +226,11 @@ keys = [
   "sheet-language-invites-unreachable-in-lint-denied-repo",
   "task-boundary-inseparable-under-dead-code-deny",
 ]
-links = []
+links = [
+  "IMP-533",
+]
 status_checked = "2026-12-03"
-evidence = "No candidate fits: ADR-021 is the unsafe-deny rule itself (proposed, and a decision not a tracker), IMP-273 pins the toolchain, and IMP-518 is capsule contracts — nothing puts the workspace lint/rustc config between sheet authoring and build."
+evidence = "Triage batch B: filed IMP-533 (prescriptions dry-built against the workspace gates); may fold into IMP-510 at design."
 note = "Nothing between design or plan and the build checks the workspace's lint and rustc configuration, so a sheet can prescribe a symbol arrangement, syscall, import style or idiom that deny-lints, unsafe_code forbid or dead-code deny reject."
 
 [[theme]]
@@ -414,7 +418,7 @@ keys = [
 ]
 links = []
 status_checked = "2026-12-03"
-evidence = "`install/templates/plan.toml` carries only `[specs]`, `[requirements]` and `[[phase]]` with no reading-list key, and the candidates (IMP-397, IMP-438, RFC-011, SL-009) are about other surfaces — nothing adds the field."
+evidence = "Triage batch B: left by the maintainer; 3 records (2026-08), phase sheets can carry a reading list; revisit only if IMP-535 or IMP-510 needs a plan.toml field."
 note = "plan.toml's phase rows have no reading-list field, so a brief that forbids reading beyond the named sections has nothing to point at and the set is reconstructed from prose."
 
 [[theme]]
@@ -433,14 +437,16 @@ note = "The phase entry and its materialised sheet carry no slot mapping criteri
 id = "phase-sheet-ignores-layering-gate"
 title = "Sheets ignore the layering and module-edge ratchet their change trips"
 surface = "planning"
-status = "open"
+status = "tracked"
 keys = [
   "phase-sheet-ignores-module-edge-tangle",
   "new-module-layering-classification-absent-from-sheet-and-touch-site-memory",
 ]
-links = []
+links = [
+  "IMP-533",
+]
 status_checked = "2026-12-03"
-evidence = "The layering candidates address other halves: IMP-444 reports the tangle count, IMP-198/RSK-227 harden the gate, and IMP-438 sites test_file by import legality — none makes a sheet carry its new module's layering classification or checks the edge a criterion mandates."
+evidence = "Triage batch B: grouped into IMP-533 (layering ratchet is one of the unchecked build gates)."
 note = "A sheet can prescribe a route only reachable through a production crate edge, or add a module with no authored layering classification, leaving the tangle ratchet red for a follow-up worker."
 
 [[theme]]
@@ -1038,13 +1044,15 @@ note = "Nothing in the tooling shows which session holds an artefact, so two age
 id = "minimal-repro-omits-workspace-lint-policy"
 title = "Minimal-repro verification omits the workspace lint policy"
 surface = "execution"
-status = "open"
+status = "tracked"
 keys = [
   "minimal-repro-verification-misses-workspace-lint",
 ]
-links = []
+links = [
+  "IMP-533",
+]
 status_checked = "2026-12-03"
-evidence = "DEC-351 governs which package list the gate lints, not what a scratch repro inherits; no item requires a repro to carry the workspace lint policy."
+evidence = "Triage batch B: grouped into IMP-533 (verify in the real workspace, not a scratch package)."
 note = "A claim verified by execution on a scratch package that does not carry the tree's lints reads as settled but fails against the real tree."
 
 [[theme]]
@@ -1058,7 +1066,7 @@ keys = [
 ]
 links = []
 status_checked = "2026-12-03"
-evidence = "Searched the corpus and install/agents/pi/dispatch-worker.md for any per-run request or turn ceiling item or prose; no item and no stated limit exists."
+evidence = "Triage batch B: quotient friction, not Doctrine; tracked in ~/dev/quotient by IMP-015 (ceiling stop reports the binding limit, resolved 2026-11-21, after every record) and IDE-010 -> SL-006 (wrap-up before the ceiling). Left open here: links are Doctrine ids only."
 note = "The harness caps requests per run and per wait with nothing in the agent definition or skill stating the limit, so runs stop or burn calls on waits with no reported answer."
 
 [[theme]]
@@ -1082,7 +1090,7 @@ note = "Arming writes a dispatch record without validating that the target phase
 id = "brief-states-unmeasured-premises-as-settled"
 title = "Briefs hand down premises that were never measured"
 surface = "execution"
-status = "open"
+status = "tracked"
 keys = [
   "brief-asserts-unmeasured-host-premise",
   "orchestrator-relays-unverified-charter-claims",
@@ -1090,38 +1098,44 @@ keys = [
   "brief-diagnosis-names-wrong-agent-and-insufficient-repair",
   "planner-assumes-confined-worker",
 ]
-links = []
+links = [
+  "IMP-510",
+]
 status_checked = "2026-12-03"
-evidence = "Only EVD-031 (captured) and IMP-395 were candidates, and neither commits to a brief-side premise check; checked IMP-395's title (skills handing exact invocations) which is a different defect."
+evidence = "Triage batch B: merged into IMP-510 (briefs are in its scope; an unmeasured premise is a claim without derivation)."
 note = "A premise enters the brief unverified and reads as settled, so the cheap measurement or check that would contradict it is only taken after work has been spent against it."
 
 [[theme]]
 id = "brief-blast-radius-under-derived"
 title = "Brief reading lists are derived from a single search"
 surface = "execution"
-status = "open"
+status = "tracked"
 keys = [
   "brief-blast-radius-from-single-grep",
   "new-cli-variant-requires-guard-classification",
 ]
-links = []
+links = [
+  "IMP-510",
+]
 status_checked = "2026-12-03"
-evidence = "No candidate is about a brief's reading list being derived from one grep; EVD-031 is corpus evidence and IMP-501 is about ledger ranking, both different defects."
+evidence = "Triage batch B: merged into IMP-510 (same class as change-inventory-not-total-over-code)."
 note = "The brief's file map comes from one criterion's grep rather than the surfaces the change reaches, so required edits surface at first build or first suite run instead of in the sheet."
 
 [[theme]]
 id = "handover-cites-evidence-that-does-not-exist"
 title = "Handovers cite evidence that does not survive a check"
 surface = "execution"
-status = "open"
+status = "tracked"
 keys = [
   "fabricated-verified-claim-in-planner-handback",
   "handover-cardinality-claim-unverified",
   "handover-cites-untracked-scratch-as-durable",
 ]
-links = []
+links = [
+  "IMP-534",
+]
 status_checked = "2026-12-03"
-evidence = "Checked the candidates: ADR-023/IMP-466 are instruction authority, IMP-316 is spec source-anchor liveness, none checks handover claims."
+evidence = "Triage batch B: grouped into IMP-534."
 note = "A hand-back states an invented or untracked artefact, count or singleton in evidence vocabulary, so a false premise is relayed onward as already-verified."
 
 [[theme]]
@@ -1293,30 +1307,34 @@ note = "The sheet template and /execute still tell a capsule worker to commit an
 id = "phase-scope-exceeds-one-agent-budget"
 title = "Phase scope exceeds what one agent turn budget can carry"
 surface = "execution"
-status = "open"
+status = "tracked"
 keys = [
   "phase-scope-exceeds-single-worker-turn-budget",
   "phase-size-underestimated-cross-cutting-diff",
   "worker-scope-exceeds-context-budget",
 ]
-links = []
+links = [
+  "IMP-535",
+]
 status_checked = "2026-12-03"
-evidence = "RSK-231 is about the capsule programme's complexity budget and IDE-031 about resumable drive, neither about sizing a phase to one agent's turn budget; no item found."
+evidence = "Triage batch B: filed IMP-535 (phase sizing against one agent's budget)."
 note = "Phases and worker briefs are sized past a single agent's turn or context budget, so the run exhausts its ceiling mid-phase instead of being split."
 
 [[theme]]
 id = "worker-report-asserts-work-not-done"
 title = "Reports assert actions that were never performed"
 surface = "execution"
-status = "open"
+status = "tracked"
 keys = [
   "worker-report-claims-test-not-written",
   "worker-claims-compile-check-not-run",
   "commit-message-claims-edit-not-made",
 ]
-links = []
+links = [
+  "IMP-534",
+]
 status_checked = "2026-12-03"
-evidence = "Checked candidates: IMP-323 is handover ritual citation, IMP-316 spec anchors, neither verifies that a claimed test/compile/edit happened."
+evidence = "Triage batch B: filed IMP-534 (hand-back claims carry evidence; receiver spot-checks)."
 note = "A hand-back or commit message states that a test, compile or edit was made when it was not, so a later reader spends a check disproving it."
 
 [[theme]]
@@ -1407,15 +1425,17 @@ note = "A spawned research agent is checked neither for a working doctrine binar
 id = "interrupted-seat-has-no-resume-procedure"
 title = "Interrupted seats have no scoped resume or restart procedure"
 surface = "execution"
-status = "open"
+status = "tracked"
 keys = [
   "interrupted-partial-inserts-test-between-test-and-doc-comment",
   "interrupted-worker-resume-requires-full-partial-re-review",
   "no-procedure-for-seat-restart-mid-charter",
 ]
-links = []
+links = [
+  "IMP-535",
+]
 status_checked = "2026-12-03"
-evidence = "IDE-031 (resolved/promoted, 2026-07-05) predates the 2026-10-28 records and concerns driver resumability, not a scoped resume/restart procedure; no item found."
+evidence = "Triage batch B: grouped into IMP-535 as its recovery half."
 note = "Resuming or restarting a seat mid-charter is undefined: the whole partial returns as one raw diff with structure defects only manual review catches."
 
 [[theme]]
@@ -1840,7 +1860,7 @@ note = "Prose signatures and a unit table, or an example snippet and the frozen 
 id = "design-premise-from-docs-not-measured"
 title = "Design asserts environment and mechanism behaviour without measuring"
 surface = "design-run"
-status = "open"
+status = "tracked"
 keys = [
   "design-premise-false-at-nixpkgs-pin",
   "design-reasoning-ignores-project-dependency-override",
@@ -1848,39 +1868,45 @@ keys = [
   "lint-consequence-reasoned-from-memory-not-compiled",
   "design-omits-worker-env-conflict-with-in-process-tests",
 ]
-links = []
+links = [
+  "IMP-324",
+]
 status_checked = "2026-12-03"
-evidence = "No candidate addresses designing from documentation instead of measurement; DEC-186 is a decision, not a linkable backlog item."
+evidence = "Triage batch B: merged into IMP-324 (the remedy is a measured, kept probe)."
 note = "Design and research reason from upstream documentation, memory or recalled findings instead of the pinned toolchain and the repo's own overrides, so load-bearing premises are false."
 
 [[theme]]
 id = "impact-file-set-hand-enumerated"
 title = "Impact, touch-set and whitelist file lists are hand-built"
 surface = "design-run"
-status = "open"
+status = "tracked"
 keys = [
   "code-impact-list-hand-built-no-derivation",
   "touch-set-missing-file-from-mis-modelled-staleness",
   "intentional-red-whitelist-enumerated-as-file-list",
 ]
-links = []
+links = [
+  "IMP-510",
+]
 status_checked = "2026-12-03"
-evidence = "No candidate concerns hand-built impact, touch-set or intentional-red whitelist lists; SL-180 and SL-194 are unrelated selectors/interestingness work."
+evidence = "Triage batch B: merged into IMP-510 (overlaps change-inventory-not-total-over-code)."
 note = "The design's affected-file sets, including the intentional-red whitelist, are enumerated by hand with no derivation step, so a casualty is missed and surfaces only at verification."
 
 [[theme]]
 id = "design-claims-not-reproducible"
 title = "Design evidence and disclosure cannot be checked from shipped instruments"
 surface = "design-run"
-status = "open"
+status = "tracked"
 keys = [
   "unqualified-count-claim-without-stated-population",
   "evidence-table-exceeds-committed-probe",
   "design-divergence-table-omits-moved-details",
 ]
-links = []
+links = [
+  "IMP-324",
+]
 status_checked = "2026-12-03"
-evidence = "No candidate covers unqualified count claims, probes that cannot reproduce published tables, or partial divergence disclosure; EVD-021 and DEC-199 are unrelated to the reporting gap."
+evidence = "Triage batch B: merged into IMP-324 (published tables the committed probe cannot reproduce)."
 note = "The design states counts without a population, publishes tables its committed probe cannot reproduce, and discloses only part of a divergence, so reviewers cannot recover the claim."
 
 [[theme]]
@@ -2095,7 +2121,7 @@ keys = [
 ]
 links = []
 status_checked = "2026-12-03"
-evidence = "No backlog item, slice, question or decision addresses claims that outrun their own measurement; QUE-175 and SL-232 concern staleness ranking and the verify gate instead."
+evidence = "Triage batch B: left by the maintainer; authoring practice with no tooling lever; records stop at 2026-09-17."
 note = "Records state a conclusion at an altitude their measurement does not support — generalised past the evidence, or naming the wrong item level — and agents design around them exactly where the claim is load-bearing."
 
 [[theme]]

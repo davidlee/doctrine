@@ -22,5 +22,10 @@ after    = [{ to = "IMP-260", rank = 0 }, { to = "ISS-226", rank = 0 }, { to = "
 triggers = []                   # watched source globs: { globs, note? }
 
 [[relation]]
+label = "references"
+role = "concerns"
+target = "IMP-528"
+
+[[relation]]
 label = "related"
 target = "RFC-027"

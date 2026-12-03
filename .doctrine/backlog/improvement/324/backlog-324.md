@@ -60,3 +60,16 @@ accident of not matching the ignore glob, not by convention.
 Surfaced during SL-232's design round while persisting the F-37 reproduction; the
 first attempt to commit the probes was refused by `.gitignore:48`. Recorded in
 RFC-011's case notes as a token-efficiency observation before being promoted here.
+
+## Merged themes (IMP-528 triage, 2026-12-03)
+
+Two observation-ledger themes are what happens without a probe sink:
+
+- `design-premise-from-docs-not-measured` (6 records, one `blocked`): design
+  and research reason from upstream docs or recall instead of the pinned
+  toolchain and the repo's own overrides, so load-bearing premises are false.
+- `design-claims-not-reproducible` (3 records): counts with no stated
+  population, tables the committed probe cannot reproduce, partial divergence
+  disclosure.
+
+Both support answering question 1 with "authored", and question 3 with yes.

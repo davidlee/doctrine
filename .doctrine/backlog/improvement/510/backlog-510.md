@@ -23,3 +23,20 @@ This is a design question, not a ready change: route through `/slice` and
 `/design` (or settle it inside RFC-027 first). Cheap prerequisites that shrink
 the problem: IMP-260 (read one phase's criteria), ISS-226 (verify-vt false
 evidence), IMP-344 (cite symbols, not line numbers), IMP-365 (pre-run VA greps).
+
+## Merged themes (IMP-528 triage, 2026-12-03)
+
+Three observation-ledger themes are instances of the claims-without-derivation
+class and are tracked here:
+
+- `brief-states-unmeasured-premises-as-settled` (7 records): a premise enters
+  a brief unmeasured and reads as settled; the cheap check that would refute
+  it runs only after work is spent.
+- `brief-blast-radius-under-derived` (4 records, latest nemesis 2026-11-23):
+  a brief's reading list comes from one criterion's grep, not the surfaces
+  the change reaches.
+- `impact-file-set-hand-enumerated` (4 records): design impact sets and the
+  intentional-red whitelist are hand-built with no derivation step.
+
+The unstated-check sibling (prescriptions not checked against the build
+gates) is IMP-533; the hand-back sibling is IMP-534.
