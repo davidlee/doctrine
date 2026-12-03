@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23bb4-4f02-7913-9772-5a4119372c4c"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23bb4-4f02-7913-9772-5a52b96df187"
+seq = 0
+a = "IMP-431"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.8
+rater = "human"
+note = "Anchors the IMP-431/IMP-430 equal component (ISS-547)."
+date = "2026-12-03"
+basis = "IMP-528"
