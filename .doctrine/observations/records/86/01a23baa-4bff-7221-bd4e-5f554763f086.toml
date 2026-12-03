@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a23baa-4bff-7221-bd4e-5f554763f086"
+recorded_at = "2026-12-03T11:29:06.04734143Z"
+kind = "friction"
+summary = "elicit: a human equal-comparison with no human anchor demoted both items' agent values to a 1.0 gauge"
+detail = "Skill: /elicit. Recorded 'compare record IMP-431 IMP-430 --equal --rater human'. IMP-431 had an agent value anchor 2.0. Afterwards 'explain IMP-431' shows 'value 1.0 — gauge · ordered by 1 judgements, no anchor in component'; score fell from 2.1 to 0.9. The human comparison outranks the agent anchors in the component, but carries no magnitude, so the component falls to the gauge default. Nothing at record time warns that answering a comparison can lower both items."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
