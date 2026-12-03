@@ -1,7 +1,7 @@
 id = 288
 slug = "elicit-frontier-and-gauge-fallback"
 title = "Elicit frontier and gauge fallback"
-status = "proposed"
+status = "design"
 created = "2026-12-03"
 updated = "2026-12-03"
 tags = []
