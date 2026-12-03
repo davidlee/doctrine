@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23b8f-dd00-7960-903a-02e068cec6ac"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23b8f-dd00-7960-903a-02f45e3175d1"
+seq = 0
+a = "ISS-535"
+b = "ISS-516"
+response = "prefer-a"
+domain = "value"
+frame = "equal-effort"
+form = "order"
+rater = "human"
+note = "Likely fix is a default-config change (reservation allow-local-fallback, reach local), pending thought on whether that default is wise."
+date = "2026-12-03"

@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23b8f-dcfb-7361-b4f7-89da11ac8f9a"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23b8f-dcfb-7361-b4f7-89e99236c1b0"
+seq = 0
+a = "IMP-431"
+b = "IMP-430"
+response = "equal"
+domain = "value"
+frame = "equal-effort"
+form = "order"
+rater = "human"
+note = "Close. Maintainer would personally want notes first; for agents the order may be inverse."
+date = "2026-12-03"

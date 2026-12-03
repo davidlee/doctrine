@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23b8f-dcfe-7203-a068-5f36fb4d06c9"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23b8f-dcfe-7203-a068-5f43fd655c61"
+seq = 0
+a = "ISS-509"
+b = "IMP-396"
+response = "prefer-b"
+domain = "value"
+frame = "equal-effort"
+form = "order"
+rater = "human"
+note = "ISS-509 is largely project-local (this repo's gate duration); IMP-396 affects every client."
+date = "2026-12-03"

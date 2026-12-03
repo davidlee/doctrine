@@ -30,5 +30,15 @@ collision tradeoff. Fix together if taken together.
 
 1. Refusal names the fallback and the collision risk.
 2. Decide whether the fallback is advertised in `--help`.
+3. Maintainer option (2026-12-03): change the shipped default to
+
+   ```toml
+   [reservation]
+   allow-local-fallback = true
+   reach = "local"
+   ```
+
+   Open question before adopting it: whether local-first allocation is a safe
+   default, given the collision risk when the remote returns.
 
 Origin: IMP-528 theme `id-reservation-requires-reachable-git-remote`.
