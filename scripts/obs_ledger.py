@@ -170,6 +170,19 @@ def current(rows: list[dict]) -> dict[str, dict]:
   return out
 
 
+def parse_lines(text: str) -> tuple[list[dict], list[str]]:
+  """JSON lines → rows, plus one error per unparseable line (never fatal)."""
+  rows, errors = [], []
+  for n, line in enumerate(text.splitlines(), start=1):
+    if not line.strip():
+      continue
+    try:
+      rows.append(json.loads(line))
+    except json.JSONDecodeError as exc:
+      errors.append(f"line {n}: unparseable JSON ({exc.msg})")
+  return rows, errors
+
+
 def known_values(rows: list[dict], facet: str) -> dict[str, int]:
   """Current values of a text or list facet, with record counts — fed to the
   annotator so it reuses existing keys rather than coining synonyms."""
@@ -267,8 +280,11 @@ def cmd_merge(args) -> None:
   schema = load_toml(SCHEMA_PATH)
   hashes = {r["uid"]: r["content_hash"] for r in read_jsonl(RECORDS_CACHE)}
   now = datetime.now(timezone.utc).isoformat(timespec="seconds")
-  accepted, rejected = [], 0
-  for row in read_jsonl(Path(args.file)):
+  rows, parse_errors = parse_lines(Path(args.file).read_text())
+  for err in parse_errors:
+    print(f"reject {err}", file=sys.stderr)
+  accepted, rejected = [], len(parse_errors)
+  for row in rows:
     errors = validate(row, schema)
     if hashes.get(row.get("uid")) != row.get("content_hash"):
       errors.append("uid/content_hash does not match the current record")

@@ -149,6 +149,14 @@ class CurrentTest(unittest.TestCase):
     self.assertEqual(L.current(rows)["u1"], {"surface": "dispatch", "tags": ["a"]})
 
 
+class ParseLinesTest(unittest.TestCase):
+  def test_bad_json_line_is_reported_not_fatal(self):
+    rows, errors = L.parse_lines('{"uid": "a"}\n{"uid": "b" "x"}\n\n{"uid": "c"}\n')
+    self.assertEqual([r["uid"] for r in rows], ["a", "c"])
+    self.assertEqual(len(errors), 1)
+    self.assertIn("line 2", errors[0])
+
+
 class KnownValuesTest(unittest.TestCase):
   def test_counts_current_values_for_text_and_list_facets(self):
     rows = [
