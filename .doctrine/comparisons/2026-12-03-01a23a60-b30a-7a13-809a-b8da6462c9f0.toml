@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a60-b30a-7a13-809a-b8da6462c9f0"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a60-b30a-7a13-809a-b8e8f0504bdd"
+seq = 0
+a = "ISS-537"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.5
+rater = "agent"
+note = "Observation evidence: theme score 10.6 (recency-weighted cost), 3 records, 1 repos; themes: memory-record-anchor-hashes-untracked-path. value=0.5+0.8*ln(1+score), clamped 0.5-4, halves."
+date = "2026-12-03"
+basis = "IMP-528"

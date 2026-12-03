@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a60-b34a-75a3-973e-81af3489fccb"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a60-b34a-75a3-973e-81b044e8f2d5"
+seq = 0
+a = "ISS-541"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.5
+rater = "agent"
+note = "Observation evidence: theme score 2.2 (recency-weighted cost), 3 records, 2 repos; themes: knowledge-edit-id-position-inconsistent. value=0.5+0.8*ln(1+score), clamped 0.5-4, halves."
+date = "2026-12-03"
+basis = "IMP-528"

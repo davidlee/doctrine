@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a60-b2f4-7cb0-8395-244aa7b75328"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a60-b2f4-7cb0-8395-245fe31d1750"
+seq = 0
+a = "IMP-512"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.5
+rater = "agent"
+note = "Observation evidence: theme score 12.0 (recency-weighted cost), 9 records, 1 repos; themes: memory-retrieve-output-projection, memory-path-scope-file-shape. value=0.5+0.8*ln(1+score), clamped 0.5-4, halves."
+date = "2026-12-03"
+basis = "IMP-528"

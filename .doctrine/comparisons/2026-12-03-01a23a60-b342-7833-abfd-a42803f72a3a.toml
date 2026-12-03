@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a60-b342-7833-abfd-a42803f72a3a"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a60-b342-7833-abfd-a4310cd73f15"
+seq = 0
+a = "ISS-028"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.5
+rater = "agent"
+note = "Observation evidence: theme score 3.6 (recency-weighted cost), 3 records, 1 repos; themes: worker-marker-env-leaks-into-tests. value=0.5+0.8*ln(1+score), clamped 0.5-4, halves."
+date = "2026-12-03"
+basis = "IMP-528"

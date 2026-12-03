@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a60-b34c-7720-b88f-fdace339bc11"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a60-b34c-7720-b88f-fdb6979dd313"
+seq = 0
+a = "IMP-529"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.0
+rater = "agent"
+note = "No theme of its own; enables telling regressions from stale client binaries across every theme (IMP-528 batch C)."
+date = "2026-12-03"
+basis = "IMP-528"

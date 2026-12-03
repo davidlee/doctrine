@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a60-b31f-7420-a53b-34165ea28bbe"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a60-b31f-7420-a53b-3426c4a46c6a"
+seq = 0
+a = "IMP-530"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.0
+rater = "agent"
+note = "Observation evidence: theme score 5.0 (recency-weighted cost), 3 records, 2 repos; themes: text-amendment-stales-structural-acts. value=0.5+0.8*ln(1+score), clamped 0.5-4, halves."
+date = "2026-12-03"
+basis = "IMP-528"

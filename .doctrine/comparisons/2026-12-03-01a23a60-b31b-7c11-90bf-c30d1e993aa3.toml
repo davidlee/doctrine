@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a60-b31b-7c11-90bf-c30d1e993aa3"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a60-b31b-7c11-90bf-c3102eab7c3e"
+seq = 0
+a = "IMP-409"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.0
+rater = "agent"
+note = "Observation evidence: theme score 5.6 (recency-weighted cost), 3 records, 2 repos; themes: design-obligations-not-traced-to-plan-criteria. value=0.5+0.8*ln(1+score), clamped 0.5-4, halves."
+date = "2026-12-03"
+basis = "IMP-528"

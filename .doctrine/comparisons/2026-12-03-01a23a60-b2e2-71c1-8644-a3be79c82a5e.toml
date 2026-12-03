@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a60-b2e2-71c1-8644-a3be79c82a5e"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a60-b2e2-71c1-8644-a3c5fe18bbd2"
+seq = 0
+a = "IMP-365"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 3.0
+rater = "agent"
+note = "Observation evidence: theme score 17.8 (recency-weighted cost), 13 records, 2 repos; themes: criteria-counts-without-stated-method, absence-sweep-criteria-not-well-formed. value=0.5+0.8*ln(1+score), clamped 0.5-4, halves."
+date = "2026-12-03"
+basis = "IMP-528"

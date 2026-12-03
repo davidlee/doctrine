@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a60-b319-7b62-b5e0-87c28c58976d"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a60-b319-7b62-b5e0-87dcc31e9a4b"
+seq = 0
+a = "IMP-328"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.0
+rater = "agent"
+note = "Observation evidence: theme score 4.1 (recency-weighted cost), 3 records, 1 repos; themes: arm-spawn-has-no-preflight. value=0.5+0.8*ln(1+score), clamped 0.5-4, halves."
+date = "2026-12-03"
+basis = "IMP-528"

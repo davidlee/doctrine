@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a60-b30e-7e53-a4ba-aef86a0c1217"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a60-b30e-7e53-a4ba-af054d3f43db"
+seq = 0
+a = "IDE-021"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.0
+rater = "agent"
+note = "Observation evidence: theme score 7.6 (recency-weighted cost), 3 records, 3 repos; themes: concurrent-agents-cannot-see-artefact-ownership. value=0.5+0.8*ln(1+score), clamped 0.5-4, halves."
+date = "2026-12-03"
+basis = "IMP-528"

@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a60-b2fd-7f20-b715-88e4af99f13d"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a60-b2fd-7f20-b715-88fd3c63598b"
+seq = 0
+a = "ISS-307"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.5
+rater = "agent"
+note = "Observation evidence: theme score 13.3 (recency-weighted cost), 10 records, 1 repos; themes: phase-boundary-inferred-from-head-range, phase-completion-silently-skips-delta-capture. value=0.5+0.8*ln(1+score), clamped 0.5-4, halves."
+date = "2026-12-03"
+basis = "IMP-528"

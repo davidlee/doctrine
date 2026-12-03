@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a60-b31d-7542-99c2-22225eff18cd"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a60-b31d-7542-99c2-2232b7dcfe9b"
+seq = 0
+a = "IMP-438"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.0
+rater = "agent"
+note = "Observation evidence: theme score 7.7 (recency-weighted cost), 6 records, 1 repos; themes: plan-vt-test-file-placement-unvalidated. value=0.5+0.8*ln(1+score), clamped 0.5-4, halves."
+date = "2026-12-03"
+basis = "IMP-528"

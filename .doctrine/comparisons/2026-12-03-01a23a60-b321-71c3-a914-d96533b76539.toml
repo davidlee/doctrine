@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a60-b321-71c3-a914-d96533b76539"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a60-b321-71c3-a914-d97fbeb73d7f"
+seq = 0
+a = "IMP-536"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.0
+rater = "agent"
+note = "Observation evidence: theme score 6.9 (recency-weighted cost), 5 records, 1 repos; themes: memory-content-drifts-from-tree. value=0.5+0.8*ln(1+score), clamped 0.5-4, halves."
+date = "2026-12-03"
+basis = "IMP-528"

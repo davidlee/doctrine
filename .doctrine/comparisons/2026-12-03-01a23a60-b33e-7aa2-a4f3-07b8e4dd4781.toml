@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a60-b33e-7aa2-a4f3-07b8e4dd4781"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a60-b33e-7aa2-a4f3-07c9480c8c62"
+seq = 0
+a = "IMP-174"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.5
+rater = "agent"
+note = "Observation evidence: theme score 1.9 (recency-weighted cost), 3 records, 1 repos; themes: state-resolved-in-the-wrong-tree. value=0.5+0.8*ln(1+score), clamped 0.5-4, halves."
+date = "2026-12-03"
+basis = "IMP-528"

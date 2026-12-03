@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a60-b2e0-7602-bf9f-566f594b5296"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a60-b2e0-7602-bf9f-5672dc22ec38"
+seq = 0
+a = "IMP-356"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 4.0
+rater = "agent"
+note = "Observation evidence: theme score 58.0 (recency-weighted cost), 30 records, 5 repos; themes: phase-sheet-predicted-evidence-cannot-fire, change-inventory-not-total-over-code, criterion-unsatisfiable-as-authored. value=0.5+0.8*ln(1+score), clamped 0.5-4, halves."
+date = "2026-12-03"
+basis = "IMP-528"

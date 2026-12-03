@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a60-b340-75e1-b629-ee3d11aa4f9e"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a60-b340-75e1-b629-ee40a6864f59"
+seq = 0
+a = "IMP-531"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.5
+rater = "agent"
+note = "Observation evidence: theme score 3.4 (recency-weighted cost), 3 records, 2 repos; themes: verify-vt-lacks-phase-selector-and-qualified-rows. value=0.5+0.8*ln(1+score), clamped 0.5-4, halves."
+date = "2026-12-03"
+basis = "IMP-528"

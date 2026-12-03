@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a60-b32d-7da3-83bb-3f3afe9c10cd"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a60-b32d-7da3-83bb-3f4c2d9cfa67"
+seq = 0
+a = "ISS-441"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.0
+rater = "agent"
+note = "Observation evidence: theme score 7.4 (recency-weighted cost), 4 records, 3 repos; themes: verify-vt-keyword-treated-as-literal-text. value=0.5+0.8*ln(1+score), clamped 0.5-4, halves."
+date = "2026-12-03"
+basis = "IMP-528"

@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a60-b2f2-7092-93b6-ec093c936f2c"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a60-b2f2-7092-93b6-ec1fa2a716a6"
+seq = 0
+a = "IMP-498"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.5
+rater = "agent"
+note = "Observation evidence: theme score 15.3 (recency-weighted cost), 7 records, 1 repos; themes: review-severe-finding-route-only-at-lock. value=0.5+0.8*ln(1+score), clamped 0.5-4, halves."
+date = "2026-12-03"
+basis = "IMP-528"

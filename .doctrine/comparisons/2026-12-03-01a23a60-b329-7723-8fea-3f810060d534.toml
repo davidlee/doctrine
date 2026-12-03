@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a60-b329-7723-8fea-3f810060d534"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a60-b329-7723-8fea-3f9e915ef8e1"
+seq = 0
+a = "ISS-274"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.0
+rater = "agent"
+note = "Observation evidence: theme score 4.1 (recency-weighted cost), 3 records, 1 repos; themes: coord-worktree-index-desynced-after-verb. value=0.5+0.8*ln(1+score), clamped 0.5-4, halves."
+date = "2026-12-03"
+basis = "IMP-528"
