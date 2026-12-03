@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a23a53-3e62-76d3-9cc8-a2638e70ddfc"
+recorded_at = "2026-12-03T05:14:23.714413019Z"
+kind = "friction"
+summary = "backlog triage: peer link between two backlog items has no plain label"
+detail = "Linking ISS-535 to its sibling ISS-319 needed 'references --role concerns'; a first 'references' without a role was refused. For item-to-item peers the only option is a role-qualified references edge, which reads oddly for 'related defect on the same seam'."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
