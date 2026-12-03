@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f019-77a0-a6b7-eb00d677855c"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f019-77a0-a6b7-eb17d3e99d3e"
+seq = 0
+a = "IMP-534"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 10.0
+rater = "agent"
+note = "b1 d1 u2 med: Prose contract change across dispatch, capsule, orchestrate and handover skills; one real choice on prose convention versus mechanical check."
+date = "2026-12-03"
+basis = "IMP-528"

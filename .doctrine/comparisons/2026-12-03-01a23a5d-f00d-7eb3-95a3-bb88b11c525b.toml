@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f00d-7eb3-95a3-bb88b11c525b"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f00d-7eb3-95a3-bb9a0e17739a"
+seq = 0
+a = "ISS-534"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 6.0
+rater = "agent"
+note = "b2 d1 u1 low: install/templates/slice.toml:18 still teaches `doctrine link SL-NNN specs SPEC-NNN`; fix one line and add a template-wide test that every link example parses. Chooses correct label."
+date = "2026-12-03"
+basis = "IMP-528"

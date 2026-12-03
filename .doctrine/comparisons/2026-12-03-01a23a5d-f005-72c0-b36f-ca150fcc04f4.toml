@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f005-72c0-b36f-ca150fcc04f4"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f005-72c0-b36f-ca2d98b93678"
+seq = 0
+a = "ISS-461"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 6.0
+rater = "agent"
+note = "b2 d1 u1 low: backlog.rs:1822 renderer emits a fixed axis set and drops `related` rows; add the label plus sweep other kinds' show renderers. `inspect` already renders correctly."
+date = "2026-12-03"
+basis = "IMP-528"

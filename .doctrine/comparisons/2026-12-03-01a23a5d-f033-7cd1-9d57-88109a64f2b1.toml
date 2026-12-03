@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f033-7cd1-9d57-88109a64f2b1"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f033-7cd1-9d57-882328b02ba1"
+seq = 0
+a = "ISS-499"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 10.0
+rater = "agent"
+note = "b3 d1 u1 low: One shared outbound-relation renderer across kinds' show paths (slice now, backlog/rfc siblings), with tests. Direction stated; multiple modules."
+date = "2026-12-03"
+basis = "IMP-528"

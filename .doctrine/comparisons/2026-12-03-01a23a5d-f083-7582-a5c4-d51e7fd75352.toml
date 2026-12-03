@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f083-7582-a5c4-d51e7fd75352"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f083-7582-a5c4-d52a3f0716c8"
+seq = 0
+a = "IMP-498"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 10.0
+est_upper = 60.0
+rater = "agent"
+note = "b3 d3 u3 high: Gated on CHR-082 RFC-026 E15 evidence; whether to move route presence to review dispose/amend unsettled. Cross-cutting funnel+review change once decided."
+date = "2026-12-03"
+basis = "IMP-528"

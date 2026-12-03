@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f022-76f3-83a9-aa189f6db566"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f022-76f3-83a9-aa20fc8a68b3"
+seq = 0
+a = "ISS-028"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 8.0
+rater = "agent"
+note = "b2 d1 u2 low: Diagnosis settled and reproduced; fix is clearing the worker marker around local test/validate recipes (justfile) and restoring. Real choice: fix topologically vs close as already-mitigated."
+date = "2026-12-03"
+basis = "IMP-528"

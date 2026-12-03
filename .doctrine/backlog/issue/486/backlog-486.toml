@@ -5,10 +5,10 @@ id = 486
 slug = "review-prose-args-shell-expanded"
 title = "Review prose args are shell-expanded into the committed ledger (env-dump class)"
 kind = "issue"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "fixed"
 created = "2026-09-25"
-updated = "2026-10-01"
+updated = "2026-12-03"
 tags = ["observed"]
 
 # outbound-only (ADR-004). Cross-kind structural edges (e.g. references with a role

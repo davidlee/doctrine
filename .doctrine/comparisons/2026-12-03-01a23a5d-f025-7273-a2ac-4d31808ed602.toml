@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f025-7273-a2ac-4d31808ed602"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f025-7273-a2ac-4d4b02f0ea54"
+seq = 0
+a = "ISS-356"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 10.0
+rater = "agent"
+note = "b2 d1 u2 med: Render-by-seq half already true; fix is numeric-aware Ord for DesignId in ids.rs plus tests, rippling all id-sorted renderings. Triaged choice (a)/(b)."
+date = "2026-12-03"
+basis = "IMP-528"

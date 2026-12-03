@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f076-7912-90f6-098c2ab9fcdc"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f076-7912-90f6-099968598417"
+seq = 0
+a = "IMP-170"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 8.0
+est_upper = 25.0
+rater = "agent"
+note = "b4 d2 u2 med: Cross-cutting UX audit: RELATION_RULES row, 3 templates, spec doc comment, plus show/list gaps across governance, revision, spec, adr/policy/rfc list and a new revision list verb."
+date = "2026-12-03"
+basis = "IMP-528"

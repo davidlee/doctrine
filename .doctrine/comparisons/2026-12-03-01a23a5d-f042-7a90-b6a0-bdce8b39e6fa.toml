@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f042-7a90-b6a0-bdce8b39e6fa"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f042-7a90-b6a0-bddab775636d"
+seq = 0
+a = "ISS-349"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 5.0
+est_upper = 15.0
+rater = "agent"
+note = "b2 d2 u2 med: Drop value_delimiter in src/knowledge.rs facet flags and add repeat/@file route plus help text; decide compat break and what to do with already-damaged records."
+date = "2026-12-03"
+basis = "IMP-528"

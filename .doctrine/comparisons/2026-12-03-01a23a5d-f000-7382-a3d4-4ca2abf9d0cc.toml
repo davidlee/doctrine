@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f000-7382-a3d4-4ca2abf9d0cc"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f000-7382-a3d4-4cb9c2ddd880"
+seq = 0
+a = "ISS-269"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 6.0
+rater = "agent"
+note = "b2 d1 u1 low: Route phase-status read through primary_worktree beside boundaries_path; one seam in state.rs plus tests. SL-237 still ready, not landed."
+date = "2026-12-03"
+basis = "IMP-528"

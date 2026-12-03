@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f027-7e41-97dc-6b7472d233d5"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f027-7e41-97dc-6b8de0f81c36"
+seq = 0
+a = "ISS-363"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 8.0
+rater = "agent"
+note = "b2 d1 u2 low: `governance::run_show` filters edges to `related` only, dropping `references`; one render fix plus scaffold comment, but render-vs-refuse is a decision."
+date = "2026-12-03"
+basis = "IMP-528"

@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-efdd-7672-9d77-4c8e03932819"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-efdd-7672-9d77-4c9875c7e5bd"
+seq = 0
+a = "IMP-431"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 4.0
+rater = "agent"
+note = "b2 d0 u1 low: run_notes is create-only; add bare-noun read plus --set write in src/slice.rs, mirroring closed IMP-191. Optional subcommand sweep is the only scope question."
+date = "2026-12-03"
+basis = "IMP-528"

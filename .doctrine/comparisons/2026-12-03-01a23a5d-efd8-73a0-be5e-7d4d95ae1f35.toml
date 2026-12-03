@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-efd8-73a0-be5e-7d4d95ae1f35"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-efd8-73a0-be5e-7d530c64ec33"
+seq = 0
+a = "ISS-519"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+note = "b1 d0 u1 low: Fix stated: keep the flip with orchestrator, edit planner contract and phase-plan step 8 wording; three markdown files, no code."
+date = "2026-12-03"
+basis = "IMP-528"

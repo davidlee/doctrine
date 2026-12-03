@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f02a-71b3-88fb-b550e0bcf310"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f02a-71b3-88fb-b56cafe3d473"
+seq = 0
+a = "ISS-536"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 10.0
+rater = "agent"
+note = "b2 d1 u2 med: src/plan.rs Plan/PlanPhase lack unknown-key rejection; add deny_unknown_fields or DEC-252 contract walk plus tests. Risk: hand-edited plans gaining keys, so reject-vs-warn is a call."
+date = "2026-12-03"
+basis = "IMP-528"

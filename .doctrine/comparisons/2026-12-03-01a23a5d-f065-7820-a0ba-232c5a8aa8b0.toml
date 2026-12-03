@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f065-7820-a0ba-232c5a8aa8b0"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f065-7820-a0ba-2338ce1b8ce0"
+seq = 0
+a = "ISS-512"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 20.0
+rater = "agent"
+note = "b3 d2 u2 med: Scope user acceptance to its act across design_run submission/attestation/apply so only explicit design-acceptance records the act; several modules."
+date = "2026-12-03"
+basis = "IMP-528"

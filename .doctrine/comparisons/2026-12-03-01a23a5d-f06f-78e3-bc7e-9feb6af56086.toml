@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f06f-78e3-bc7e-9feb6af56086"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f06f-78e3-bc7e-9ffe084713ea"
+seq = 0
+a = "IMP-430"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 8.0
+est_upper = 25.0
+rater = "agent"
+note = "b3 d2 u3 med: Read half: design show --section + fingerprint (confirmed missing). Write half: anchored-replace declaration across payload_contract/submission/admission/gate. Sequencing and fingerprint semantics need decisions."
+date = "2026-12-03"
+basis = "IMP-528"

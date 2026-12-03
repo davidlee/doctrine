@@ -5,10 +5,10 @@ id = 518
 slug = "capsule-contracts-unnamed-orchestrator-early-planner-sheet-commit-hygiene"
 title = "Capsule contracts: unnamed orchestrator, early planner sheet, commit hygiene"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "fixed"
 created = "2026-10-17"
-updated = "2026-10-17"
+updated = "2026-12-03"
 tags = ["area:agents", "area:skills", "cluster:capsule", "harness:claude"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

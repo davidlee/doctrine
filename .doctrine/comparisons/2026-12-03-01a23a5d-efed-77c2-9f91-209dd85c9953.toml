@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-efed-77c2-9f91-209dd85c9953"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-efed-77c2-9f91-20a556f0952f"
+seq = 0
+a = "IMP-480"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 6.0
+rater = "agent"
+note = "b2 d1 u1 low: Admit RV/REC in relation target-kind tables, error text and goldens; RFC-032 D14 settled direction, owned by proposed SL-279, so not yet done."
+date = "2026-12-03"
+basis = "IMP-528"

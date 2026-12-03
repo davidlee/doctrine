@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f02d-7b63-a3d1-9cba5791b643"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f02d-7b63-a3d1-9ccdc014fab1"
+seq = 0
+a = "ISS-541"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 8.0
+rater = "agent"
+note = "b2 d1 u2 low: Unify knowledge edit id position in cli.rs grammar plus knowledge.rs dispatch and a clearer missing-id refusal; grammar change needs a back-compat decision."
+date = "2026-12-03"
+basis = "IMP-528"

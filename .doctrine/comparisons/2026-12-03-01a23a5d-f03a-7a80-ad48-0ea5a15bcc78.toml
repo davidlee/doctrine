@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f03a-7a80-ad48-0ea5a15bcc78"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f03a-7a80-ad48-0eb49e5e3e87"
+seq = 0
+a = "IMP-324"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 5.0
+est_upper = 15.0
+rater = "agent"
+note = "b2 d2 u2 med: Decide authored tier + location, gitignore carve-out, probe README template, /design prompt nudge. Small code, several unsettled convention decisions."
+date = "2026-12-03"
+basis = "IMP-528"

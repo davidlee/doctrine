@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-efdb-78b2-b4ec-3f45063fbbc1"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-efdb-78b2-b4ec-3f5fc944d30b"
+seq = 0
+a = "CHR-066"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 4.0
+rater = "agent"
+note = "b2 d0 u1 low: Move mem-surface receipts into a subdir: two path constants in src/memory.rs plus glob checks and tests. Fix is fully stated; review only."
+date = "2026-12-03"
+basis = "IMP-528"

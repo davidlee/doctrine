@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-efe0-7970-9ad8-38a03706ba8d"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-efe0-7970-9ad8-38b72573472f"
+seq = 0
+a = "IMP-344"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 2.0
+est_upper = 5.0
+rater = "agent"
+note = "b1 d1 u1 low: Body empty; convention change to cite symbol names over line numbers. Doc/skill prose edits only, one choice: whether to add a lint."
+date = "2026-12-03"
+basis = "IMP-528"

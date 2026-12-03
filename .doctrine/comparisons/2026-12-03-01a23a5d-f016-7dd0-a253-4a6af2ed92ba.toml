@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f016-7dd0-a253-4a6af2ed92ba"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f016-7dd0-a253-4a758be40a6d"
+seq = 0
+a = "ISS-543"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 6.0
+rater = "agent"
+note = "b2 d1 u1 low: Compare planned bytes to target in install_ownership plan, add unchanged action/reporting, and revise the pinned plan_writes_every_member test."
+date = "2026-12-03"
+basis = "IMP-528"

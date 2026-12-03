@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f030-7ca2-875c-49ba4bfd1ab6"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f030-7ca2-875c-49ce7dca9451"
+seq = 0
+a = "IMP-536"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 4.0
+est_upper = 12.0
+rater = "agent"
+note = "b3 d1 u1 med: New liveness mechanism: extract scope.paths and body-cited paths, test existence at HEAD, wire into memory validate plus retrieve staleness; heuristic detail is the only open choice."
+date = "2026-12-03"
+basis = "IMP-528"

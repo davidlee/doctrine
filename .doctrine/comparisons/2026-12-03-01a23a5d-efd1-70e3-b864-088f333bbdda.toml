@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-efd1-70e3-b864-088f333bbdda"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-efd1-70e3-b864-089dad6d0fa8"
+seq = 0
+a = "ISS-236"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 1.0
+est_upper = 3.0
+rater = "agent"
+note = "b1 d0 u1 low: Dedupe the legal-label list or print references(--role ...) in one relation.rs message; text and golden-test change only."
+date = "2026-12-03"
+basis = "IMP-528"

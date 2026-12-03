@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f051-7011-919f-20dea4438643"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f051-7011-919f-20ec6a67c910"
+seq = 0
+a = "IMP-532"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 20.0
+rater = "agent"
+note = "b3 d2 u2 med: Needs one stated precedence in /phase-plan and brief template, plus a new satisfiability check over mandate objects; several decisions on shape and where the check lives."
+date = "2026-12-03"
+basis = "IMP-528"

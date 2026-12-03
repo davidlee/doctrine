@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f003-7de3-98cf-3541ebcd77b5"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f003-7de3-98cf-35531cdb0ba3"
+seq = 0
+a = "ISS-274"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+note = "b2 d1 u1 med: forward_sync seam exists (dispatch.rs:5885) but is called only from verify; record-boundary, conclude_phase, reap, import still unsynced. SL-240 abandoned, defect open."
+date = "2026-12-03"
+basis = "IMP-528"

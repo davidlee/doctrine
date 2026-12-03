@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f020-7fa2-a629-96f735d9af67"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f020-7fa2-a629-9708356eec77"
+seq = 0
+a = "IMP-396"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 10.0
+rater = "agent"
+note = "b2 d1 u2 med: No `GATE:` verdict token anywhere in src/verify.rs or justfile; add a terminal line on each check plan plus one scope/format decision (gate-only vs all, prose vs token)."
+date = "2026-12-03"
+basis = "IMP-528"

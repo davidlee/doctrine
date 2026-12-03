@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f00f-7160-966a-27ed4dfe6491"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f00f-7160-966a-27f3096eb8ae"
+seq = 0
+a = "ISS-537"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+note = "b2 d1 u1 med: Anchor capture hashes untracked paths; skip non-file entries in the src/git.rs+memory.rs capture seam with tests. Shape depends on proposed SL-232/DEC-371 claim-set direction."
+date = "2026-12-03"
+basis = "IMP-528"

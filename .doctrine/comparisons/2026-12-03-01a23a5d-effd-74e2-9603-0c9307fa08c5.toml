@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-effd-74e2-9603-0c9307fa08c5"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-effd-74e2-9603-0caf7780155c"
+seq = 0
+a = "ISS-267"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+note = "b2 d1 u1 med: Shared both-legs test helper plus sweep of ~10 residual e2e files; largely gated on ISS-028 landing first, helper choice open."
+date = "2026-12-03"
+basis = "IMP-528"

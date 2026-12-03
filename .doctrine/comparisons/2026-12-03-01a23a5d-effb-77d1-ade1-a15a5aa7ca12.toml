@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-effb-77d1-ade1-a15a5aa7ca12"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-effb-77d1-ade1-a16c2afe8980"
+seq = 0
+a = "ISS-241"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 6.0
+rater = "agent"
+note = "b2 d1 u1 low: Missing second write: call state::record_source_delta in dispatch_conclude_phase alongside boundary write. Row already computed; optional drift guard."
+date = "2026-12-03"
+basis = "IMP-528"

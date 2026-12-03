@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f01b-7d63-8e62-dadda2df470b"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f01b-7d63-8e62-dae68d5596d6"
+seq = 0
+a = "ISS-535"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+note = "b1 d1 u2 low: Refusal already names allow-local-fallback config key; needs env var and collision risk added and help policy decided, jointly with ISS-319."
+date = "2026-12-03"
+basis = "IMP-528"

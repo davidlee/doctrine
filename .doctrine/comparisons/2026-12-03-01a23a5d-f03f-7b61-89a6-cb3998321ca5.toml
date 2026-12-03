@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f03f-7b61-89a6-cb3998321ca5"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f03f-7b61-89a6-cb4563e59762"
+seq = 0
+a = "IMP-535"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 5.0
+est_upper = 15.0
+rater = "agent"
+note = "b2 d2 u2 med: Sizing heuristic in /plan plus structured partial hand-back and resume rules across orchestrator skills; prose-heavy, several choices."
+date = "2026-12-03"
+basis = "IMP-528"

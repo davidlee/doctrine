@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-eff0-7fe3-b577-574192ce69aa"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-eff0-7fe3-b577-5755f32171b1"
+seq = 0
+a = "IMP-508"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 6.0
+rater = "agent"
+note = "b2 d1 u1 low: Refusal in src/relation.rs must name admissible label/role for source→target kind pair; legal-label machinery exists, needs target-kind-filtered variant plus tests."
+date = "2026-12-03"
+basis = "IMP-528"

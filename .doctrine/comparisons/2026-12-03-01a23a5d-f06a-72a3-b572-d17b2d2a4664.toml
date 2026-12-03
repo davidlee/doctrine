@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f06a-72a3-b572-d17b2d2a4664"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f06a-72a3-b572-d186f6408cda"
+seq = 0
+a = "IMP-192"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 40.0
+rater = "agent"
+note = "b3 d2 u3 high: Skill recipe + warning downgrade are small, but capsule variant needs new loan/authority mechanism across state, status and slice phases; mechanism inferred, never reproduced."
+date = "2026-12-03"
+basis = "IMP-528"

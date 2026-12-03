@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-efea-7173-a697-b4dfff0a70ac"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-efea-7173-a697-b4ebb9f9980d"
+seq = 0
+a = "IMP-328"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 6.0
+rater = "agent"
+note = "b2 d1 u1 low: Derive branch/dir from (slice,phase), pass --slice/--phase, update spawn script plus shipped skill snippets; one interface choice, tests thin."
+date = "2026-12-03"
+basis = "IMP-528"

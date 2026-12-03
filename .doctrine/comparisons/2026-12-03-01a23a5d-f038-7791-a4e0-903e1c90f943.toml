@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f038-7791-a4e0-903e1c90f943"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f038-7791-a4e0-9040cf4fc915"
+seq = 0
+a = "IMP-512"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 5.0
+est_upper = 15.0
+rater = "agent"
+note = "b3 d1 u2 med: Three fixes: compact retrieve table in retrieve.rs (4324 lines), skill wording, and --path-scope file-shape matching; one choice: compact rows versus dropping table."
+date = "2026-12-03"
+basis = "IMP-528"

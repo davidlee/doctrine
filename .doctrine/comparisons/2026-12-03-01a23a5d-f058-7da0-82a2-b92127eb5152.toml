@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f058-7da0-82a2-b92127eb5152"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f058-7da0-82a2-b9363d1ec407"
+seq = 0
+a = "ISS-357"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 20.0
+rater = "agent"
+note = "b3 d2 u2 med: Add live-corpus governance digest drift comparison and a third rendered state in design show/resume; decisions on drift granularity, snapshot compat."
+date = "2026-12-03"
+basis = "IMP-528"

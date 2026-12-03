@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-efe5-7971-b841-72497571a1ca"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-efe5-7971-b841-7253fcfbf319"
+seq = 0
+a = "IMP-260"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 6.0
+rater = "agent"
+note = "b2 d1 u1 low: New read-only verb (or --plan flag) projecting one phase's plan.toml criteria; confirmed absent (slice phase is status-only). One renderer plus tests; one shape choice."
+date = "2026-12-03"
+basis = "IMP-528"

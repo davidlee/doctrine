@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f07b-7563-98c0-26266cf8838c"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f07b-7563-98c0-26363e4d44fc"
+seq = 0
+a = "ISS-471"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 10.0
+est_upper = 30.0
+rater = "agent"
+note = "b1 d3 u3 med: Markdown only: a new scribe agent definition plus capsule-driver/audit division of labour. Four open questions (cadence, scope, audit overlap, ordering) unsettle the direction."
+date = "2026-12-03"
+basis = "IMP-528"

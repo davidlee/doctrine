@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f062-7c12-85b5-2f67d1acd985"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f063-7472-8436-6db257478169"
+seq = 0
+a = "ISS-508"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 20.0
+rater = "agent"
+note = "b3 d2 u2 med: New baseline/delta mechanism for check quick: stored standing set or last-run/merge-base diff, new output shaping; verify.rs currently just proxies."
+date = "2026-12-03"
+basis = "IMP-528"

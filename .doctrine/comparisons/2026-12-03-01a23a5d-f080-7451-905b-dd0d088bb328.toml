@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f080-7451-905b-dd0d088bb328"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f080-7451-905b-dd1c8d7fe967"
+seq = 0
+a = "IMP-409"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 10.0
+est_upper = 60.0
+rater = "agent"
+note = "b3 d3 u3 high: New authored VT-to-EX link field: row placement unsettled (VT, EX or mapping), spec-tech component spec unwritten; touches parse, validate, coverage consumers."
+date = "2026-12-03"
+basis = "IMP-528"

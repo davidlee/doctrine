@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-eff8-7351-8a92-607606e1bdc8"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-eff8-7351-8a92-6082e1b81b38"
+seq = 0
+a = "IMP-531"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 6.0
+rater = "agent"
+note = "b2 d1 u1 low: Add --phase to run_verify_vt, phase-qualified rows, phase-scoped exit code; touches slice.rs plus vtgate filter, tests exist nearby."
+date = "2026-12-03"
+basis = "IMP-528"

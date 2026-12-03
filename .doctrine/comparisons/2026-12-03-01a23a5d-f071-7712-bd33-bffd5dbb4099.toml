@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f071-7712-bd33-bffd5dbb4099"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f071-7712-bd33-c00c2e9966c9"
+seq = 0
+a = "ISS-307"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 8.0
+est_upper = 25.0
+rater = "agent"
+note = "b3 d2 u3 med: code_end_oid sourcing touches slice.rs flip, ledger, state, boundary; three unsettled decisions (source, refuse-vs-guess, start boundary) plus unaudited existing boundaries."
+date = "2026-12-03"
+basis = "IMP-528"

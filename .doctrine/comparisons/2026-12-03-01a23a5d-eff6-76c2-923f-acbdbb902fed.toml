@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-eff6-76c2-923f-acbdbb902fed"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-eff6-76c2-923f-acc504c0155d"
+seq = 0
+a = "IMP-529"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 6.0
+rater = "agent"
+note = "b2 d1 u1 low: Add version (crate + git describe) to the observation execution facet in wire/request, update SPEC-028 and fixtures. One field, one choice."
+date = "2026-12-03"
+basis = "IMP-528"

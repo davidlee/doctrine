@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f085-7af2-b2ed-243b6519918d"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f085-7af2-b2ed-2449496179fe"
+seq = 0
+a = "IDE-021"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 12.0
+est_upper = 80.0
+rater = "agent"
+note = "b4 d3 u3 high: Explicitly not a slice: needs PRD/tech spec for lease capability (TTL, heartbeat, force-acquire, gating, identity) then multiple slices atop SL-148's claim substrate."
+date = "2026-12-03"
+basis = "IMP-528"

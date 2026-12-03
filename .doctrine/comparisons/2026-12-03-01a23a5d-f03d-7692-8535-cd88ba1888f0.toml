@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f03d-7692-8535-cd88ba1888f0"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f03d-7692-8535-cd970b73020c"
+seq = 0
+a = "IMP-517"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 5.0
+est_upper = 15.0
+rater = "agent"
+note = "b2 d2 u2 med: Add route/vocabulary validation to dispose in src/review/verbs.rs, mirroring gate.rs:1346's later refusal. Warn-vs-refuse and whether amend may set routes on verified findings are maintainer choices."
+date = "2026-12-03"
+basis = "IMP-528"

@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f04a-7ea0-a254-064ae3a27e32"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f04a-7ea0-a254-065e9232f48f"
+seq = 0
+a = "IMP-438"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 6.0
+est_upper = 20.0
+rater = "agent"
+note = "b3 d2 u2 med: Operationalise DEC-140: plan-time VT test_file/tier resolution or a new doctrine check against layering.toml. Remedies unranked, undesigned; mechanism plus tests."
+date = "2026-12-03"
+basis = "IMP-528"

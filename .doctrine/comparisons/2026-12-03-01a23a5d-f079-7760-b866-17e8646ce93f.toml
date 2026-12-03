@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-f079-7760-b866-17e8646ce93f"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-f079-7760-b866-17f7d82d70dc"
+seq = 0
+a = "ISS-234"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 8.0
+est_upper = 50.0
+rater = "agent"
+note = "b3 d3 u2 high: Routed to RFC-016 Cluster 2; either read-verbs plus no-pathless-commit guard, or conditional forward-sync. Direction unsettled, depends on cluster design."
+date = "2026-12-03"
+basis = "IMP-528"

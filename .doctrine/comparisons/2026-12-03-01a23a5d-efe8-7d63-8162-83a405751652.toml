@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23a5d-efe8-7d63-8162-83a405751652"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23a5d-efe8-7d63-8162-83ba59e24262"
+seq = 0
+a = "IMP-300"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 3.0
+est_upper = 8.0
+rater = "agent"
+note = "b2 d1 u1 med: No sync-worktree anywhere; add git restore helper and wire into two MCP funnel verbs (dispatch_import, dispatch_conclude_phase) plus tests. Flag-vs-default choice."
+date = "2026-12-03"
+basis = "IMP-528"
