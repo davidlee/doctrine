@@ -75,7 +75,11 @@ query. Research tooling outside the product: `scripts/obs_ledger.py`,
 
 ## Next
 
-- Fix ISS-544 and ISS-545 (and ISS-546), then resume `compare elicit`.
+- ISS-544 fixed (`e40d2dc81`, parallel session) and ISS-545 fixed
+  (`3d71effde`). ISS-546 and ISS-547 (a human comparison with no anchor drops
+  agent values to the 1.0 gauge) are scoped as SL-288. Resume
+  `compare elicit` once SL-288 lands. Pending maintainer answer: a value for
+  IMP-431 to anchor its component with IMP-430.
 - Optionally theme `host` and `project`, and link-check the 80 two-record themes.
 - Re-run the report as new observations land; IMP-529 (version facet) would
   settle the stale-binary inferences made in batch C.
