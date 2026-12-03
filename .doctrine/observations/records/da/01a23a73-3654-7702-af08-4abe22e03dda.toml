@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a23a73-3654-7702-af08-4abe22e03dda"
+recorded_at = "2026-12-03T05:49:18.804581321Z"
+kind = "friction"
+summary = "elicit: queue empty and stalled; says 'no estimated item to calibrate against' despite 193 agent estimate anchors"
+detail = "Skill: /elicit. After IMP-528 set agent-tier cost-anchor rows on 74 items, 'doctrine compare elicit --json' returns zero entries at depth 8, 15 and 30, state stalled, detail 'no estimated item to calibrate against — estimate any item to seed sizing'. Agent anchors are invisible to the elicit sizing gate the same way they are to next/explain (ISS-544). The message reads as false: items are estimated. Curator has to fall back to nominating questions by hand."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

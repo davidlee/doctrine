@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23b93-7ec7-7750-8e87-e9556ed1f0c1"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23b93-7ec7-7750-8e87-e967a210c702"
+seq = 0
+a = "ISS-515"
+domain = "estimate"
+frame = "cost-anchor"
+form = "anchor"
+est_lower = 0.25
+est_upper = 1.0
+rater = "human"
+note = "Maintainer confirmed agent estimate."
+date = "2026-12-03"
+basis = "IMP-528"

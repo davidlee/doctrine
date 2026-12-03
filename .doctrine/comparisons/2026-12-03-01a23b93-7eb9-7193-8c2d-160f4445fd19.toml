@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23b93-7eb9-7193-8c2d-160f4445fd19"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23b93-7eb9-7193-8c2d-16140a3d08b9"
+seq = 0
+a = "RSK-232"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.5
+rater = "human"
+note = "Elicitation batch 1."
+date = "2026-12-03"
+basis = "IMP-528"

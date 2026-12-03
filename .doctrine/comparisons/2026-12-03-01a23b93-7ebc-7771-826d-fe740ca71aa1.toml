@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a23b93-7ebc-7771-826d-fe740ca71aa1"
+date = "2026-12-03"
+
+[[judgement]]
+uid = "01a23b93-7ebc-7771-826d-fe88b9605b45"
+seq = 0
+a = "IMP-356"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 3.0
+supersedes = "01a23a60-b2e0-7602-bf9f-5672dc22ec38"
+rater = "agent"
+note = "Revised from 4.0 after maintainer: unsure how often it bites; plan criteria are high impact but this is a narrow piece of improving them; 'maybe a bit high'. Number is agent's."
+date = "2026-12-03"
+basis = "IMP-528"
