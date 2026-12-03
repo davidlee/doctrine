@@ -335,7 +335,14 @@ class DumpThemesTest(unittest.TestCase):
 
 class UpdateThemesTest(unittest.TestCase):
   def test_update_overwrites_status_fields_of_existing_themes(self):
-    update = {"retrieve-query": {"status": "tracked", "links": ["IMP-001"], "status_checked": "2026-12-03"}}
+    update = {
+      "retrieve-query": {
+        "status": "tracked",
+        "links": ["IMP-001"],
+        "status_checked": "2026-12-03",
+        "evidence": "IMP-001 is open and names this defect",
+      }
+    }
     merged = L.merge_themes(THEMES, {"update": update}, "memory")
     first = merged["theme"][0]
     self.assertEqual((first["status"], first["links"], first["keys"]), ("tracked", ["IMP-001"], ["a", "b"]))
@@ -363,6 +370,37 @@ class LinkPendingTest(unittest.TestCase):
 
   def test_small_themes_wait(self):
     self.assertEqual(L.link_pending(THEMES, LINK_STATS, min_records=6), [])
+
+
+class ThemeStatsTest(unittest.TestCase):
+  def test_counts_cost_recency_and_repos_of_active_member_records(self):
+    recs = [friction("u1", "r1"), friction("u2", "r2"), friction("u3", "r1")]
+    recs[0]["recorded_at"], recs[1]["recorded_at"] = "2026-10-01T00:00:00Z", "2026-11-01T00:00:00Z"
+    recs = L.resolve(recs, [])
+    next(r for r in recs if r["uid"] == "u3")["superseded_by"] = "u9"
+    facets = {
+      "u1": {"recurrence_key": "a", "cost": "minor"},
+      "u2": {"recurrence_key": "b", "cost": "blocked"},
+      "u3": {"recurrence_key": "a", "cost": "blocked"},
+    }
+    st = L.theme_stats(recs, facets, THEMES)["retrieve-query"]
+    self.assertEqual((st["count"], st["cost"], st["repos"]), (2, 5, ["r1", "r2"]))
+    self.assertEqual(st["last_recorded"], "2026-11-01T00:00:00Z")
+
+
+class RankThemesTest(unittest.TestCase):
+  def test_score_is_cost_weight_decayed_by_age_and_fixed_themes_drop_out(self):
+    stats = {
+      "retrieve-query": {"count": 4, "cost": 8, "last_recorded": "2026-12-03T00:00:00Z"},
+      "gate-noise": {"count": 9, "cost": 20, "last_recorded": "2026-12-03T00:00:00Z"},
+    }
+    ranked = L.rank_themes(THEMES, stats, today="2026-12-03")
+    self.assertEqual([r["id"] for r in ranked], ["retrieve-query"])  # gate-noise is fixed
+    self.assertEqual(ranked[0]["score"], 8.0)
+    old = dict(
+      stats, **{"retrieve-query": dict(stats["retrieve-query"], last_recorded="2026-09-04T00:00:00Z")}
+    )
+    self.assertEqual(L.rank_themes(THEMES, old, today="2026-12-03")[0]["score"], 4.0)  # one half-life
 
 
 if __name__ == "__main__":

@@ -26,6 +26,7 @@ Subcommands:
                                validate a clustering or linking proposal; write themes.toml
   themes link-pending --out DIR [--min N]
                                one brief per surface of themes whose state needs checking
+  themes report --out FILE     markdown: unfixed themes ranked, backlog gaps, recurrences
 
 The pure functions (normalise … sample) carry no disk, clock or environment.
 """
@@ -39,7 +40,7 @@ import random
 import re
 import sqlite3
 import sys
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import tomllib
@@ -275,7 +276,7 @@ def annotator_known(rows: list[dict], themes: dict) -> dict:
   }
 
 
-UPDATABLE = ("status", "links", "fixed_in", "status_checked", "note")
+UPDATABLE = ("status", "links", "fixed_in", "status_checked", "evidence", "note")
 
 
 def merge_themes(themes: dict, proposal: dict, surface: str) -> dict:
@@ -322,7 +323,59 @@ def link_pending(themes: dict, stats: dict[str, dict], min_records: int) -> list
   return sorted(out)
 
 
-THEME_FIELDS = ("id", "title", "surface", "status", "keys", "links", "fixed_in", "status_checked", "note")
+COST_WEIGHT = {"minor": 1, "detour": 2, "rework": 3, "blocked": 4}
+HALF_LIFE_DAYS = 90
+
+
+def theme_stats(records: list[dict], facets: dict[str, dict], themes: dict) -> dict[str, dict]:
+  """theme id → record count, summed cost weight, newest record, repos, cited entity
+  ids and a few restatements, over active member records."""
+  theme_of = {k: t["id"] for t in themes.get("theme", []) for k in t["keys"]}
+  out: dict[str, dict] = {}
+  for rec in records:
+    f = facets.get(rec["uid"], {})
+    tid = theme_of.get(f.get("recurrence_key"))
+    if rec["superseded_by"] or tid is None:
+      continue
+    st = out.setdefault(
+      tid, {"count": 0, "cost": 0, "last_recorded": "", "repos": [], "refs": {}, "restatements": []}
+    )
+    st["count"] += 1
+    st["cost"] += COST_WEIGHT.get(f.get("cost", ""), 1)
+    st["last_recorded"] = max(st["last_recorded"], rec["recorded_at"])
+    st["repos"] = sorted(set(st["repos"]) | {rec["repo"]})
+    for ref in rec["refs"]:
+      st["refs"][ref] = st["refs"].get(ref, 0) + 1
+    if len(st["restatements"]) < 3 and f.get("restatement"):
+      st["restatements"].append(f["restatement"])
+  return out
+
+
+def rank_themes(themes: dict, stats: dict[str, dict], today: str) -> list[dict]:
+  """Unfixed themes by score: summed cost weight, halved for every HALF_LIFE_DAYS
+  since the newest record."""
+  out = []
+  for t in themes.get("theme", []):
+    st = stats.get(t["id"])
+    if t["status"] == "fixed" or not st:
+      continue
+    age = (date.fromisoformat(today) - date.fromisoformat(st["last_recorded"][:10])).days
+    out.append(dict(t, **st, score=round(st["cost"] * 0.5 ** (age / HALF_LIFE_DAYS), 1)))
+  return sorted(out, key=lambda r: (-r["score"], r["id"]))
+
+
+THEME_FIELDS = (
+  "id",
+  "title",
+  "surface",
+  "status",
+  "keys",
+  "links",
+  "fixed_in",
+  "status_checked",
+  "evidence",
+  "note",
+)
 
 
 def _toml_value(value) -> str:
@@ -565,8 +618,10 @@ def cmd_themes_merge(args) -> None:
   summary = key_summary(current(read_jsonl(ANNOTATIONS)))
   proposal = json.loads(Path(args.file).read_text())
   today = datetime.now(timezone.utc).date().isoformat()
-  for fields in proposal.get("update", {}).values():
+  for tid, fields in proposal.get("update", {}).items():
     fields.setdefault("status_checked", today)
+    if tid in proposal.get("evidence", {}):
+      fields.setdefault("evidence", proposal["evidence"][tid])
   merged = merge_themes(load_themes(), proposal, args.surface)
   errors = validate_themes(merged, surfaces)
   placed = {k for t in merged["theme"] for k in t["keys"]} | set(merged["loose"]["keys"])
@@ -576,30 +631,11 @@ def cmd_themes_merge(args) -> None:
     sys.exit(1)
   THEMES_PATH.write_text(dump_themes(merged))
   left = [k for k in theme_pending({k: 1 for k in summary}, merged) if summary[k]["surface"] == args.surface]
+  pending_note = f"; {len(left)} {args.surface} keys still pending" if args.surface else ""
   print(
     f"merged {len(proposal.get('themes', []))} new, {len(proposal.get('extend', {}))} extended, "
-    f"{len(proposal.get('loose', []))} loose, {len(proposal.get('update', {}))} updated; "
-    f"{len(left)} {args.surface or 'surface-less'} keys still pending"
+    f"{len(proposal.get('loose', []))} loose, {len(proposal.get('update', {}))} updated{pending_note}"
   )
-
-
-def theme_stats(records: list[dict], facets: dict[str, dict], themes: dict) -> dict[str, dict]:
-  """theme id → count, last_recorded, cited entity ids, and a few restatements."""
-  theme_of = {k: t["id"] for t in themes.get("theme", []) for k in t["keys"]}
-  out: dict[str, dict] = {}
-  for rec in records:
-    f = facets.get(rec["uid"], {})
-    tid = theme_of.get(f.get("recurrence_key"))
-    if rec["superseded_by"] or tid is None:
-      continue
-    st = out.setdefault(tid, {"count": 0, "last_recorded": "", "refs": {}, "restatements": []})
-    st["count"] += 1
-    st["last_recorded"] = max(st["last_recorded"], rec["recorded_at"])
-    for ref in rec["refs"]:
-      st["refs"][ref] = st["refs"].get(ref, 0) + 1
-    if len(st["restatements"]) < 3 and f.get("restatement"):
-      st["restatements"].append(f["restatement"])
-  return out
 
 
 def cmd_themes_link_pending(args) -> None:
@@ -620,6 +656,72 @@ def cmd_themes_link_pending(args) -> None:
     entries.sort(key=lambda e: -e["count"])
     (out / f"link-{surface}.json").write_text(json.dumps(entries, indent=1, ensure_ascii=False))
     print(f"{surface:14} {len(entries):4} themes, {sum(e['count'] for e in entries):4} records")
+
+
+def _theme_rows(rows: list[dict]) -> list[str]:
+  head = [
+    "| # | score | records | repos | newest | status | links | theme |",
+    "|---|---|---|---|---|---|---|---|",
+  ]
+  return head + [
+    f"| {i} | {r['score']} | {r['count']} | {len(r['repos'])} | {r['last_recorded'][:10]} | {r['status']} "
+    f"| {', '.join(r.get('links', []))} | `{r['id']}` — {r['title']} |"
+    for i, r in enumerate(rows, start=1)
+  ]
+
+
+def cmd_themes_report(args) -> None:
+  """Markdown report: unfixed themes ranked, then the backlog gaps and recurrences."""
+  themes = load_themes()
+  stats = theme_stats(read_jsonl(RECORDS_CACHE), current(read_jsonl(ANNOTATIONS)), themes)
+  ranked = rank_themes(themes, stats, args.today)
+  by_status: dict[str, int] = {}
+  for t in themes.get("theme", []):
+    by_status[t["status"]] = by_status.get(t["status"], 0) + 1
+  unchecked = [r for r in ranked if not r.get("status_checked")]
+  unlinked = [r for r in ranked if r.get("status_checked") and r["status"] == "open" and not r.get("links")]
+  recurred = [r for r in ranked if r["status"] == "open" and r.get("links")]
+  fixed = [t for t in themes.get("theme", []) if t["status"] == "fixed"]
+  lines = [
+    f"# Observation themes — {args.today}",
+    "",
+    "Generated by `obs_ledger.py themes report`. Score = summed cost weight (minor 1, detour 2,",
+    f"rework 3, blocked 4), halved every {HALF_LIFE_DAYS} days since the theme's newest record.",
+    "",
+    f"Themes: {len(themes.get('theme', []))} ("
+    + ", ".join(f"{n} {s}" for s, n in sorted(by_status.items()))
+    + f"); themed records: {sum(st['count'] for st in stats.values())}.",
+    "",
+    f"## Unfixed themes, top {args.top}",
+    "",
+    *_theme_rows(ranked[: args.top]),
+    "",
+    "## Open with no backlog link",
+    "",
+    "Checked against the backlog; nothing addresses these. Candidates for new items.",
+    f"{len(unchecked)} smaller themes were never checked (`themes link-pending --min`).",
+    "",
+    *_theme_rows(unlinked),
+    "",
+    "## Open with a link: the linked fix landed, records continued",
+    "",
+    "Either a regression, an incomplete fix, or client repos on an older binary",
+    "(records carry no version; IMP-529). Each theme's `evidence` says which.",
+    "",
+    *_theme_rows(recurred),
+    "",
+    "## Fixed",
+    "",
+    *[
+      f"- `{t['id']}` — fixed in {t['fixed_in']} ({stats.get(t['id'], {}).get('count', 0)} records)"
+      for t in fixed
+    ],
+    "",
+  ]
+  Path(args.out).write_text("\n".join(lines))
+  print(
+    f"{args.out}: {len(ranked)} unfixed, {len(unlinked)} unlinked, {len(recurred)} recurred, {len(fixed)} fixed"
+  )
 
 
 def cmd_stats(_args) -> None:
@@ -667,6 +769,11 @@ def main(argv: list[str] | None = None) -> None:
   tl.add_argument("--out", required=True)
   tl.add_argument("--min", type=int, default=3, help="smallest theme worth linking")
   tl.set_defaults(fn=cmd_themes_link_pending)
+  tr = th.add_parser("report")
+  tr.add_argument("--out", required=True)
+  tr.add_argument("--today", default=datetime.now(timezone.utc).date().isoformat())
+  tr.add_argument("--top", type=int, default=40)
+  tr.set_defaults(fn=cmd_themes_report)
   args = p.parse_args(argv)
   args.fn(args)
 

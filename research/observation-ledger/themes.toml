@@ -4,7 +4,7 @@
 id = "line-citations-decay-when-code-moves"
 title = "Line-number citations decay as the slice's own phases move code"
 surface = "planning"
-status = "open"
+status = "tracked"
 keys = [
   "line-cites-decay-within-slice",
   "line-number-citation-unstable-across-edits",
@@ -12,7 +12,11 @@ keys = [
   "tranche-sheet-line-ranges-stale-after-earlier-tranche",
   "design-provenance-prose-no-line-ranges",
 ]
-links = []
+links = [
+  "IMP-344",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-344 (open) is this defect exactly ('Design line-number citations rot fast — convention to cite symbol names instead'), still open since 2026-07-28, so the class is tracked but not fixed."
 note = "Designs, plans and tranche placement maps address authored prose and source by line number, which earlier phases and edits invalidate, so each planner re-resolves every cite by hand."
 
 [[theme]]
@@ -24,18 +28,27 @@ keys = [
   "plan-vt-test-file-unvalidated-placement",
   "plan-test-file-lacks-existing-test-seam",
 ]
-links = []
+links = [
+  "IMP-256",
+  "IMP-438",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-256 (resolved 2026-07-24 via SL-224) made the selector doctor flag VT test_file paths outside the design-target set — before this theme's newest record (2026-09-26) — so the unvalidated-placement defect recurred, and IMP-438 (open) owns the still-unchecked tier/test-seam axis."
 note = "A VT's test_file is accepted without checking whether the path is free, owned by the slice, or backed by an existing test seam."
 
 [[theme]]
 id = "slice-research-advisory-flags-own-files"
 title = "slice research reports the slice's own design and plan files as drift"
 surface = "planning"
-status = "open"
+status = "tracked"
 keys = [
   "slice-research-advisory-flags-own-lifecycle-files",
 ]
-links = []
+links = [
+  "ISS-358",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-358 (open) states the same mechanism — the research baseline hashes `slice-NNN.md` and `design.md`, which the managed design run legitimately rewrites, so the advisory fires on normal progression through /plan and /phase-plan from PHASE-01 onward."
 note = "The slice research drift advisory counts the slice's own lifecycle artefacts as stale research, so it fires from PHASE-01 onward regardless of the evidence."
 
 [[theme]]
@@ -48,13 +61,15 @@ keys = [
   "slice-research-inspect-name-mints-baseline",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "`doctrine slice research --help` still says 'Dir absent → mint research/ + stamp baseline.toml' and is advisory-only, so the read-shaped verb still writes state; ISS-358 only covers restamping on scope edits, not minting on read, so nothing here addresses the defect."
 note = "The research verb named like an inspection writes a research artefact and baseline, so the drift signal the read exists to surface can never fire."
 
 [[theme]]
 id = "no-read-verb-for-authored-plan-content"
 title = "No verb prints authored plan or phase content; the read-shaped verbs write"
 surface = "planning"
-status = "open"
+status = "tracked"
 keys = [
   "no-read-only-phase-show-verb",
   "slice-phase-has-no-read-verb",
@@ -62,7 +77,11 @@ keys = [
   "slice-plan-has-no-read-verb",
   "column-aligned-toml-defeats-key-anchored-grep",
 ]
-links = []
+links = [
+  "IMP-260",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-260 (open) specifies `slice phase show` for a phase's authored EX/VT/VA/VH block and states no such verb exists, and `doctrine slice phase --help` / `doctrine slice plan --help` confirm both verbs are still a status setter and a scaffolder."
 note = "Every verb that addresses a slice's plan or a single phase scaffolds or mutates, so reading authored criteria means hand-parsing aligned plan.toml that key-anchored grep cannot even reach."
 
 [[theme]]
@@ -81,14 +100,18 @@ note = "Appending a phase requires hand-editing the plan file and re-running the
 id = "phase-sheet-not-reconciled-after-amend"
 title = "Phase sheets keep no freshness signal after the plan or rulings change"
 surface = "planning"
-status = "open"
+status = "tracked"
 keys = [
   "phase-sheet-stale-after-plan-amend",
   "slice-phases-not-reconciled-with-amended-plan",
   "sheet-common-rules-stale-after-orchestrator-amend",
   "phase-sheet-task-text-stale-vs-appended-rulings",
 ]
-links = []
+links = [
+  "IMP-510",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-510 (open) is the freshness mechanism for sheets and criteria (claims carry their derivation, re-run at phase entry), which is precisely the missing signal after a plan amend; no shipped freshness check exists today."
 note = "A materialised phase sheet is never reconciled with later plan amendments or appended rulings, and nothing lets the orchestrator amend the sheet it is working from."
 
 [[theme]]
@@ -116,20 +139,26 @@ keys = [
   "slice-phases-silently-accepts-commented-out-phase-header",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "`src/plan.rs`'s `Plan`/`PlanPhase` carry `#[serde(default)]` throughout and `deny_unknown_fields` appears nowhere in the plan loader, so a commented `[[phase]]` still folds into `[requirements]` silently; ISS-333/ISS-328/ISS-327/ISS-318 are resolved for other surfaces and IMP-447 is a different concern, leaving this unowned."
 note = "The plan loader accepts unknown keys and a commented [[phase]] header without complaint, folding a whole phase into [requirements] while validate and slice phases report the plan current."
 
 [[theme]]
 id = "phase-sheet-mandates-runtime-writes-capsule-forbids"
 title = "Phase sheets order capsule workers to write runtime state they may not write"
 surface = "planning"
-status = "open"
+status = "tracked"
 keys = [
   "phase-sheet-assigns-runtime-state-write-to-worker",
   "phase-sheet-findings-step-conflicts-with-capsule-runtime-write-ban",
   "phase-sheet-mandates-writes-worker-contract-forbids",
   "sheet-directs-capsule-worker-to-write-under-doctrine-state",
 ]
-links = []
+links = [
+  "ISS-471",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-471 (open) records the same seam — capsule findings, including PHASE-01 F-1 and PHASE-03 F-a..F-f, existed only in rm-rf-able .doctrine state sheets with nothing collecting them — and it is still open."
 note = "Sheets and criteria assign the Findings/Decisions section under .doctrine/ to a capsule worker whose contract forbids runtime writes, so the findings reach nobody."
 
 [[theme]]
@@ -148,13 +177,15 @@ keys = [
   "sheet-and-brief-disagree-on-memory-repair-method",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "Nearest candidate IMP-205 (open) reads only as a spec-REQ-pair consistency gate over the spec corpus, not the sheet/brief/criteria contradictions this theme records, and INP-260/IMP-356 concern other defects — left unowned."
 note = "Two governing texts can each demand something the other forbids - bytes unchanged versus substituted, commit versus no-commit, read versus contamination - and no shipped text says which yields or checks satisfiability."
 
 [[theme]]
 id = "phase-sheet-predicted-evidence-cannot-fire"
 title = "Predicted red, mutant kill or control never occurs as the sheet states"
 surface = "planning"
-status = "open"
+status = "tracked"
 keys = [
   "mandated-red-kind-unreachable",
   "per-leg-mutation-prediction-unsatisfiable",
@@ -167,7 +198,11 @@ keys = [
   "red-step-vacuous-under-missing-module-import-error",
   "sheet-asserts-wrong-run-outcome-class",
 ]
-links = []
+links = [
+  "IMP-356",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-356 §1 (open) is the payload-vs-red-kind unreachability found in SL-233 PHASE-06's VA-5/VA-NC3, tracked but unfixed; the mutant-kill and control-red keys remain instances of the same unreachable-prediction class."
 note = "A sheet predicts a red, a killed mutant, a fired control or a run outcome that the test, guard, filter or tool default prevents, so the mandated evidence is vacuous or unobtainable and must be redesigned mid-execution."
 
 [[theme]]
@@ -186,13 +221,15 @@ keys = [
   "task-boundary-inseparable-under-dead-code-deny",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "No candidate fits: ADR-021 is the unsafe-deny rule itself (proposed, and a decision not a tracker), IMP-273 pins the toolchain, and IMP-518 is capsule contracts — nothing puts the workspace lint/rustc config between sheet authoring and build."
 note = "Nothing between design or plan and the build checks the workspace's lint and rustc configuration, so a sheet can prescribe a symbol arrangement, syscall, import style or idiom that deny-lints, unsafe_code forbid or dead-code deny reject."
 
 [[theme]]
 id = "sheet-code-claims-not-verified-against-source"
 title = "Sheets assert facts about the code from recall or prose that source disproves"
 surface = "planning"
-status = "open"
+status = "tracked"
 keys = [
   "phase-sheet-misstates-third-party-error-type",
   "phase-sheet-misstates-cross-repo-contract",
@@ -201,14 +238,18 @@ keys = [
   "phase-sheet-mandates-change-whose-context-symbol-lacks",
   "plan-cites-stale-flakes-module-path",
 ]
-links = []
+links = [
+  "IMP-510",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-510 (open) names this class verbatim — sheets asserting 'this compiles', signatures and type facts fixed at authoring time with no derivation — and it is still open and undefined ('a design question, not a ready change')."
 note = "Sheets state a type, contract, path, derive set or feasibility claim taken from recollection or design prose rather than source, so the worker meets a compile or behaviour surprise the sheet implied away."
 
 [[theme]]
 id = "sheet-named-commands-do-not-reproduce"
 title = "Commands and arguments a sheet names fail or match nothing when run"
 surface = "planning"
-status = "open"
+status = "tracked"
 keys = [
   "phase-sheet-cites-wrong-verb-for-design-prose",
   "phase-sheet-names-verb-wrong-direction",
@@ -219,14 +260,18 @@ keys = [
   "sheet-test-count-baseline-lacks-cargo-filter-string",
   "socket-path-exceeds-unix-sun-path-limit",
 ]
-links = []
+links = [
+  "IMP-510",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-510 (open) requires each sheet/plan claim to carry the command that produced it and to be re-run at phase entry, which is exactly the missing execution of a row's named verb, filter or count baseline; open, no fix landed."
 note = "A sheet names a Doctrine verb, root argument, module selector, flag combination, cargo filter or path that does not do what the row claims, and nothing executes the named command at plan time."
 
 [[theme]]
 id = "criteria-counts-without-stated-method"
 title = "Counts appear in criteria and cards without the pattern that reproduces them"
 surface = "planning"
-status = "open"
+status = "tracked"
 keys = [
   "va-criterion-predicts-count-without-stating-pattern",
   "grep-count-criterion-not-reconciled-with-own-mandated-test",
@@ -235,14 +280,19 @@ keys = [
   "usage-count-grep-includes-comment-mentions",
   "task-card-states-derived-item-count-not-command",
 ]
-links = []
+links = [
+  "IMP-510",
+  "IMP-365",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-510 (open) owns counts quoted without their generating command, and IMP-365 (open) owns the grep-count variant; both read with `doctrine show`, both still open."
 note = "Terrain, site and baseline counts are quoted as numbers rather than as the sweep that produces them, so they are unreproducible, missed by their own mandated edits, and read downstream as bounds."
 
 [[theme]]
 id = "change-inventory-not-total-over-code"
 title = "Hand-authored touch sets and inventories miss sites a census would find"
 surface = "planning"
-status = "open"
+status = "tracked"
 keys = [
   "precise-enumeration-reads-as-exhaustive",
   "hand-derived-checklist-not-total-over-census",
@@ -258,14 +308,19 @@ keys = [
   "blanket-suppression-reason-line-is-not-its-scope",
   "citation-locator-re-derived-per-phase",
 ]
-links = []
+links = [
+  "IMP-510",
+  "IMP-356",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-510 (open) explicitly owns frozen counts and file/touch-set claims with no recorded derivation — undercounts being the class — and IMP-356 §2 (open) is its fixture-radius instance, undercounting EX-12's four real sites as three; both read with `doctrine show`, neither closed."
 note = "Ownership tables, deletion scopes, mutation lists and citation sites are written from prose or memory instead of derived from a census, so consumers, helpers, guards and co-sites surface only mid-execute while the precise list reads as exhaustive."
 
 [[theme]]
 id = "absence-sweep-criteria-not-well-formed"
 title = "VA absence and grep criteria that can never hold or can never fail"
 surface = "planning"
-status = "open"
+status = "tracked"
 keys = [
   "absence-probe-substring-of-live-vocabulary",
   "absence-predicate-excludes-empty-list-facet-value",
@@ -275,7 +330,11 @@ keys = [
   "va-sweep-regex-matches-phase-id-mid-token",
   "verification-grep-substring-matches-unrelated-code",
 ]
-links = []
+links = [
+  "IMP-365",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-365 (open) is this defect's fix (execute every runnable VA grep at plan time, with anchors and a positive control), citing four SL-233 VA rows that were unsatisfiable or vacuous as worded; still open."
 note = "Absence and grep verification rows are authored without a validated pattern or scope, so they match live vocabulary, unrelated symbols or their own required edits, or assert the absence in a way that cannot fail."
 
 [[theme]]
@@ -294,38 +353,50 @@ note = "A criterion points at a declared design target or witness glyph without 
 id = "criterion-unsatisfiable-as-authored"
 title = "A criterion demands evidence its signature, input or environment cannot give"
 surface = "planning"
-status = "open"
+status = "tracked"
 keys = [
   "criterion-signature-arity-cannot-produce-mandated-output",
   "vt-row-mandates-keyword-input-cannot-produce",
   "phase-criterion-assigns-agent-sudo-only-check",
 ]
-links = []
+links = [
+  "IMP-356",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-356 §1 (open) is the authored-unreachable criterion class (a VA fixing both payload and red kind), but the sudo-only check and signature-arity keys have no owner; linked as partial tracking, not fixed."
 note = "A criterion as authored cannot be met or shown - the signature cannot see what the output must name, the named input can never exhibit the keyword, or the check only runs under sudo - and nothing validates satisfiability before approval."
 
 [[theme]]
 id = "design-obligations-not-traced-to-plan-criteria"
 title = "Nothing traces locked design obligations to phases, criteria or build"
 surface = "planning"
-status = "open"
+status = "tracked"
 keys = [
   "design-obligations-not-linked-to-plan-criteria",
   "design-mandate-uncarried-by-any-criterion",
   "design-element-has-no-build-phase",
 ]
-links = []
+links = [
+  "IMP-409",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-409 (open) is the same missing authored relation one row down (no field links a VT to the EX it proves, and no consumer can derive coverage); it is the only linkable item, the design-to-phase tier remains unauthored."
 note = "No relation links a locked design's numbered obligations and elements to plan phases and EX/VT rows, so a mandate can go uncited and a named element unbuilt until a late phase trips over it."
 
 [[theme]]
 id = "planner-turn-cap-exhausted-before-sheet"
 title = "The phase planner spends its whole turn budget and writes no sheet"
 surface = "planning"
-status = "open"
+status = "tracked"
 keys = [
   "phase-planner-turn-cap-no-sheet-written",
   "planner-turn-cap-exhausted-without-writing",
 ]
-links = []
+links = [
+  "IMP-518",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-518 §2 (open) is this defect with the same evidence (planner reads to `maxTurns: 40`, writes nothing) and the fix 'write a skeleton sheet by ~call 15'; created 2026-10-17, last record 2026-10-18, not yet landed."
 note = "Nothing requires incremental writes, so the capsule phase planner burns its turn budget on research and hands back no phase sheet."
 
 [[theme]]
@@ -338,6 +409,8 @@ keys = [
   "phase-plan-reading-list-omits-slice-artifact",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "`install/templates/plan.toml` carries only `[specs]`, `[requirements]` and `[[phase]]` with no reading-list key, and the candidates (IMP-397, IMP-438, RFC-011, SL-009) are about other surfaces — nothing adds the field."
 note = "plan.toml's phase rows have no reading-list field, so a brief that forbids reading beyond the named sections has nothing to point at and the set is reconstructed from prose."
 
 [[theme]]
@@ -362,6 +435,8 @@ keys = [
   "new-module-layering-classification-absent-from-sheet-and-touch-site-memory",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "The layering candidates address other halves: IMP-444 reports the tangle count, IMP-198/RSK-227 harden the gate, and IMP-438 sites test_file by import legality — none makes a sheet carry its new module's layering classification or checks the edge a criterion mandates."
 note = "A sheet can prescribe a route only reachable through a production crate edge, or add a module with no authored layering classification, leaving the tangle ratchet red for a follow-up worker."
 
 [[theme]]
@@ -427,24 +502,32 @@ note = "An adjudicated replacement is authored as a bare span without its surrou
 id = "phase-plan-research-step-lacks-size-threshold"
 title = "The phase-plan research step has no size threshold"
 surface = "planning"
-status = "open"
+status = "tracked"
 keys = [
   "phase-plan-research-step-lacks-proportionality-clause",
 ]
-links = []
+links = [
+  "IMP-518",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-518 §2 (open) bounds the capsule planner's reading and mandates an early sheet — the same proportionality the /phase-plan step list lacks — so the symptom is tracked there even though no item adds the clause to the skill."
 note = "The phase-plan step list mandates a slice research step with no proportionality clause, so a planner on a small phase must either overspend or knowingly deviate."
 
 [[theme]]
 id = "verify-vt-attribution-range-misses-slice-diff"
 title = "verify-vt attribution range omits files the slice committed"
 surface = "verification"
-status = "open"
+status = "tracked"
 keys = [
   "verify-vt-attribution-base-excludes-branch-delta",
   "verify-vt-attribution-misses-committed-test-file",
   "verify-vt-ignores-files-added-by-slice",
 ]
-links = []
+links = [
+  "ISS-226",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-226's body carries the SL-227 datum on this exact mechanism — for a dispatch-concluded slice the source-delta base is miscomputed by an 8-commit refresh-base that moved the fork-point, making every VT unattributable; the item is still open."
 note = "The diff range verify-vt attributes against does not span the slice's own committed delta, so files the slice touched or added read as not modified by it."
 
 [[theme]]
@@ -463,36 +546,49 @@ note = "verify-vt reads only the committed tree, so a worker holding an uncommit
 id = "verify-vt-unattributable-requires-phase-boundary"
 title = "verify-vt rows stay unattributable until the phase is flipped"
 surface = "verification"
-status = "open"
+status = "tracked"
 keys = [
   "verify-vt-unattributable-before-phase-flip",
 ]
-links = []
+links = [
+  "ISS-241",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-241 (open) documents that a skipped arm-neutral source-delta registry write — the missing boundary row — short-circuits every criterion to UNATTRIBUTABLE and exits 0, the same mechanism these records report."
 note = "A VT row reports UNATTRIBUTABLE until the phase is marked completed and a boundary row exists, and the message blames the file rather than the missing boundary."
 
 [[theme]]
 id = "verify-vt-unattributable-message-asserts-unchecked-keyword"
 title = "UNATTRIBUTABLE rows assert a keyword the gate never checked"
 surface = "verification"
-status = "open"
+status = "tracked"
 keys = [
   "verify-vt-unattributable-message-claims-keyword-present",
 ]
-links = []
+links = [
+  "ISS-226",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-226 (open) is the live item for the canned 'keyword present' clause; I grepped src/vtgate.rs and the short-circuit still emits `keyword present but `{path}` not modified by this slice` at line 124, and the duplicates ISS-365/ISS-449/ISS-464 were closed as duplicate rather than fixed."
 note = "The gate short-circuits before keyword matching yet renders a row claiming the keyword is present, so the report misstates what was verified."
 
 [[theme]]
 id = "verify-vt-keyword-treated-as-literal-text"
 title = "verify-vt matches VT keywords as literal file text"
 surface = "verification"
-status = "open"
+status = "tracked"
 keys = [
   "verify-vt-keyword-match-file-wide-not-per-test",
   "vt-keyword-literal-split-across-format-args",
   "vt-keyword-match-is-case-sensitive-on-prose",
   "verify-vt-keyword-mandate-breaks-when-helper-moves",
 ]
-links = []
+links = [
+  "ISS-441",
+  "IMP-235",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-441 (open) is the file-wide keyword leg (a row PASSes because the keyword appears anywhere in a shared test file) and IMP-235 (open) is the literal/line-anchored matching leg; both still open."
 note = "Keyword matching is literal, case-sensitive and file-wide rather than bound to the named test, so rows pass on unrelated tests and fail when the literal moves or is composed at runtime."
 
 [[theme]]
@@ -504,25 +600,31 @@ keys = [
   "verify-vt-lacks-phase-selector-and-qualified-rows",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "I ran `doctrine slice verify-vt --help` and it accepts only <ID> plus -p/--color with no --phase selector; no candidate item (ISS-449/ISS-464 closed, ISS-441, ISS-271, ISS-466) is about the missing selector or unqualified rows, so nothing tracks it."
 note = "verify-vt rejects a phase selector and prints bare VT-N rows under phase headings, so workers cannot target or read a row's phase."
 
 [[theme]]
 id = "research-baseline-scope-includes-later-stage-edits"
 title = "research baseline stamps files later stages must edit"
 surface = "verification"
-status = "open"
+status = "tracked"
 keys = [
   "research-baseline-treats-design-edits-as-drift",
   "research-baseline-includes-plan-artifacts-as-drift",
 ]
-links = []
+links = [
+  "ISS-358",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-358 (open) states the explore.research baseline hashes slice-NNN.md and design.md, which inquire.scope and materialise legitimately rewrite, so every forward stage advance is refused as drift — exactly the reported defect."
 note = "The research baseline covers artefacts that design and plan stages legitimately rewrite, so every forward stage advance is refused as drift."
 
 [[theme]]
 id = "gate-report-buries-verdict-in-expected-noise"
 title = "gate output buries the verdict in unrelated noise"
 surface = "verification"
-status = "open"
+status = "tracked"
 keys = [
   "check-gate-output-buried-in-unrelated-warnings",
   "check-quick-buries-clippy-error-in-expected-noise",
@@ -530,29 +632,42 @@ keys = [
   "gate-output-boot-snapshot-dump-and-hook-error",
   "gate-output-dominated-by-lock-diff-noise",
 ]
-links = []
+links = [
+  "ISS-508",
+  "IMP-396",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-508 (open) reports check quick/gate burying the real error and exit status in the standing warning set, and IMP-396 (open) requires a verdict line that survives a tail; neither landed."
 note = "Every rung prints expected warnings, snapshot dumps and lock diffs around the real diagnostic and never states a terminal verdict, so establishing green needs repeat runs and greps."
 
 [[theme]]
 id = "check-quick-lacks-new-vs-preexisting-delta-split"
 title = "check rungs do not separate new findings from pre-existing ones"
 surface = "verification"
-status = "open"
+status = "tracked"
 keys = [
   "check-quick-no-new-vs-preexisting-findings-split",
 ]
-links = []
+links = [
+  "ISS-508",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-508 (open, filed 2026-10-01) is precisely 'check quick reprints the full standing warning set with no delta', including the no-changed-file-scope framing in the restatements."
 note = "check quick reprints every pre-existing finding with no marker for what the current delta introduced."
 
 [[theme]]
 id = "observation-record-stdin-epipe-flake"
 title = "observation recording raises the stdin broken-pipe flake"
 surface = "verification"
-status = "open"
+status = "tracked"
 keys = [
   "observation-corpus-growth-induces-stdin-epipe-flake",
 ]
-links = []
+links = [
+  "ISS-463",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-463 (open) names the same test, tests/e2e_observation.rs::record_input_cannot_be_combined_with_the_per_field_flags, and the same EPIPE-under-parallelism cause and fix."
 note = "As the observation corpus grows, recording during a session increases the known stdin broken-pipe flake in the observation e2e test, and the abort hides later suites."
 
 [[theme]]
@@ -570,12 +685,16 @@ note = "The commit rung builds and runs the full root suite in minutes, so a fir
 id = "gate-output-piped-through-tail-loses-exit-and-log"
 title = "piping gate through tail loses its exit code and early log"
 surface = "verification"
-status = "open"
+status = "tracked"
 keys = [
   "check-gate-exit-masked-by-pipe",
   "tail-piped-capture-truncates-log-under-grep",
 ]
-links = []
+links = [
+  "IMP-396",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-396 (open) is exactly this defect: piping `check gate` into tail discards the recipe's exit code so a red gate reports success and early log lines are lost."
 note = "A worker who pipes gate output into tail keeps only the last lines and a zero exit, so both the failing status and the earlier failure vanish from the capture."
 
 [[theme]]
@@ -604,14 +723,18 @@ note = "The architecture-layering test emits a measurement only in its failure v
 id = "phase-boundary-inferred-from-head-range"
 title = "phase boundary is inferred from HEAD and raw commit range"
 surface = "verification"
-status = "open"
+status = "tracked"
 keys = [
   "phase-flip-captures-foreign-head-commit",
   "phase-flip-overwrites-recorded-boundary-row",
   "multi-commit-phase-triggers-false-foreign-commit-warning",
   "phase-range-undeclared-cell-includes-foreign-commits",
 ]
-links = []
+links = [
+  "ISS-307",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-307 (open) is the exact defect: the completed flip captures HEAD as code_end_oid so a shared tree records a foreign slice's commit; ISS-317 covers only the advisory's --commit remedy."
 note = "Completing a phase re-derives its boundary from HEAD and the whole commit range instead of the phase's own commits, so foreign commits are captured, hand-recorded rows are overwritten, and honest multi-commit phases get a false foreign-commit warning."
 
 [[theme]]
@@ -649,6 +772,8 @@ keys = [
   "conformance-reports-exact-selector-undelivered-under-glob",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "The candidates (ISS-440, ISS-248, IMP-162) are all about `slice selector doctor` redundancy warnings, not `slice conformance` crediting an edited path to a broad glob and reporting the exact selector undelivered, so none addresses this defect."
 note = "An edited path is attributed to the broadest matching design-target selector, so exact-path selectors over the same file report undelivered forever."
 
 [[theme]]
@@ -715,13 +840,18 @@ note = "The gate never builds the nix package nor runs verify-vt, so a green gat
 id = "worker-marker-env-leaks-into-tests"
 title = "the worker marker leaks into test subprocesses"
 surface = "verification"
-status = "open"
+status = "tracked"
 keys = [
   "e2e-tests-self-skip-under-worker-env",
   "fork-fixtures-pick-up-worker-marker",
   "worker-fork-marker-fails-self-gate",
 ]
-links = []
+links = [
+  "ISS-028",
+  "ISS-267",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-028 (open) covers test targets that shell the doctrine CLI tripping the worker-marker refusal inside a stamped fork, and ISS-267 (open) covers an e2e fixture failing in any --worker fork."
 note = "Tests and fixtures inherit DOCTRINE_WORKER, so they either self-skip to a vacuous green or trip the authored-write guard and redden a worker's own gate."
 
 [[theme]]
@@ -776,13 +906,18 @@ note = "Grep-based verdicts cannot tell a compile failure from a test failure, s
 id = "mutation-beat-runs-wrong-environment"
 title = "a mutation beat runs without the suite's real environment"
 surface = "verification"
-status = "open"
+status = "tracked"
 keys = [
   "mutation-harness-omits-suite-load-path",
   "mutation-arm-trips-format-check",
   "mutation-beat-on-mcp-arm-uses-real-stdin",
 ]
-links = []
+links = [
+  "IMP-511",
+  "ISS-252",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-511 (open) is the umbrella item whose body lists the mutation-not-applied / compile-error-miscredited / tail-hidden outcomes, and ISS-252 (open) is a concrete beat running against the wrong (stale) checkout for a false green."
 note = "Beats run without the suite's load path, trip an unintended check first, or route an arm through the server's real stdin, so the red or hang is not the intended control."
 
 [[theme]]
@@ -801,48 +936,67 @@ note = "Tallies read by position or total from multi-suite, interleaved output s
 id = "capsule-agent-types-not-preconditioned"
 title = "capsule-driver never checks its agent types are installed"
 surface = "execution"
-status = "open"
+status = "fixed"
 keys = [
   "capsule-agent-types-not-installed-no-precondition",
 ]
-links = []
+links = [
+  "IMP-468",
+  "SL-281",
+]
+fixed_in = "IMP-468"
+status_checked = "2026-12-03"
+evidence = "IMP-468 (resolved/fixed 2026-10-16, fulfilled by SL-281) made install project all of a harness's agent defs, and .doctrine/agents/claude/ plus .claude/agents/ now carry capsule-orchestrator, capsule-phase-planner and capsule-worker; no record post-dates the fix."
 note = "The capsule-driver skill dispatches to subagent types that only exist after `doctrine install`, and no precondition verifies they are present."
 
 [[theme]]
 id = "deny-unused-lints-block-the-red-step"
 title = "Deny-unused lints make the prescribed red shape uncompilable"
 surface = "execution"
-status = "open"
+status = "tracked"
 keys = [
   "dead-code-denial-collapses-red-green",
   "stub-based-red-blocked-by-deny-unused-lints",
 ]
-links = []
+links = [
+  "IMP-511",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-511 names the exact trap ('the mutation cannot compile under -D unused / dead_code, and the compile error is miscredited as the test convicting') and is open; no item lifts the denial itself."
 note = "Dead-code and unused-item denials mean a stub or half-wired field cannot compile, so a red test cannot precede the implementation and the red/green beat collapses."
 
 [[theme]]
 id = "capsule-handback-excludes-runtime-tier-state"
 title = "Capsule hand-back carries only the tracked diff, not runtime state"
 surface = "execution"
-status = "open"
+status = "tracked"
 keys = [
   "capsule-handback-excludes-runtime-tier-phase-state",
 ]
-links = []
+links = [
+  "ISS-471",
+  "IMP-192",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-471 records the same seam (six phases of material existing only in the gitignored phase sheets) and IMP-192 records the stale rollup after fork state never propagates; both open."
 note = "Importing only the working-tree diff leaves gitignored runtime-tier phase sheets and notes in the fork, so the rebased slice reports no progress."
 
 [[theme]]
 id = "capsule-handback-delivers-no-state"
 title = "Capsule hand-backs arrive absent, empty or as a raw envelope"
 surface = "execution"
-status = "open"
+status = "tracked"
 keys = [
   "capsule-subagent-handback-not-delivered",
   "subagent-handback-not-delivered-to-orchestrator",
   "capsule-handback-arrives-as-empty-placeholder",
   "handback-echoes-harness-notification-envelope",
 ]
-links = []
+links = [
+  "IMP-518",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-518 §1 names the exact root cause (a named orchestrator spawn makes children's SubagentHandback land at the driver or vanish) and stays open, with records running to 2026-10-18 in client repos whose installed copies predate the b6c87631c fix."
 note = "The hand-back channel that is supposed to carry phase state ends without delivery, with a placeholder, or with a verbatim harness envelope, so the orchestrator re-derives everything from the tree."
 
 [[theme]]
@@ -861,11 +1015,15 @@ note = "The fixed phase and subagent time budgets expire mid-run, so a possibly-
 id = "concurrent-agents-cannot-see-artefact-ownership"
 title = "Concurrent agents have no view of artefact ownership"
 surface = "execution"
-status = "open"
+status = "tracked"
 keys = [
   "concurrent-agents-no-way-to-see-artefact-ownership",
 ]
-links = []
+links = [
+  "IDE-021",
+]
+status_checked = "2026-12-03"
+evidence = "IDE-021 (lease-based edit-exclusion coordination, open) is the on-point tracker and is cited by the records themselves; it is deferred behind a PRD/spec."
 note = "Nothing in the tooling shows which session holds an artefact, so two agents can author the same section and one drafts ride into the other's commit."
 
 [[theme]]
@@ -877,6 +1035,8 @@ keys = [
   "minimal-repro-verification-misses-workspace-lint",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "DEC-351 governs which package list the gate lints, not what a scratch repro inherits; no item requires a repro to carry the workspace lint policy."
 note = "A claim verified by execution on a scratch package that does not carry the tree's lints reads as settled but fails against the real tree."
 
 [[theme]]
@@ -889,18 +1049,25 @@ keys = [
   "pi-wait-cap-and-undocumented-request-limit",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "Searched the corpus and install/agents/pi/dispatch-worker.md for any per-run request or turn ceiling item or prose; no item and no stated limit exists."
 note = "The harness caps requests per run and per wait with nothing in the agent definition or skill stating the limit, so runs stop or burn calls on waits with no reported answer."
 
 [[theme]]
 id = "arm-spawn-has-no-preflight"
 title = "arm-spawn arms forks it cannot later accept"
 surface = "execution"
-status = "open"
+status = "tracked"
 keys = [
   "arm-spawn-unaware-of-verified-position",
   "arm-spawn-half-arm-unbound-fork",
 ]
-links = []
+links = [
+  "IMP-359",
+  "IMP-328",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-359 is exactly this (arm-spawn accepts a phase past the worker-commit position) and IMP-328 covers the unbound fork; both open."
 note = "Arming writes a dispatch record without validating that the target phase still accepts a worker commit or that a phase is bound, so the fork is unprovable only after the whole run."
 
 [[theme]]
@@ -916,6 +1083,8 @@ keys = [
   "planner-assumes-confined-worker",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "Only EVD-031 (captured) and IMP-395 were candidates, and neither commits to a brief-side premise check; checked IMP-395's title (skills handing exact invocations) which is a different defect."
 note = "A premise enters the brief unverified and reads as settled, so the cheap measurement or check that would contradict it is only taken after work has been spent against it."
 
 [[theme]]
@@ -928,6 +1097,8 @@ keys = [
   "new-cli-variant-requires-guard-classification",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "No candidate is about a brief's reading list being derived from one grep; EVD-031 is corpus evidence and IMP-501 is about ledger ranking, both different defects."
 note = "The brief's file map comes from one criterion's grep rather than the surfaces the change reaches, so required edits surface at first build or first suite run instead of in the sheet."
 
 [[theme]]
@@ -941,6 +1112,8 @@ keys = [
   "handover-cites-untracked-scratch-as-durable",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "Checked the candidates: ADR-023/IMP-466 are instruction authority, IMP-316 is spec source-anchor liveness, none checks handover claims."
 note = "A hand-back states an invented or untracked artefact, count or singleton in evidence vocabulary, so a false premise is relayed onward as already-verified."
 
 [[theme]]
@@ -970,14 +1143,18 @@ note = "A mutation that failed to apply is indistinguishable from a non-discrimi
 id = "phase-planner-turn-budget-exhausted-no-sheet"
 title = "Phase planners spend their whole turn budget and write no sheet"
 surface = "execution"
-status = "open"
+status = "tracked"
 keys = [
   "phase-planner-turn-cap-exhausted-without-deliverable",
   "planner-turn-cap-exhausted-before-handback",
   "planner-exhausts-turn-budget-without-handback",
   "planner-turn-cap-exhausted-without-output",
 ]
-links = []
+links = [
+  "IMP-518",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-518 §2 is verbatim this defect (capsule-phase-planner maxTurns 40 with no budget guidance; write a skeleton by ~call 15) and remains open."
 note = "A planner reading a long brief exhausts its turns before writing the sheet or handing back, and the orchestrator has no channel to resume it, leaving the template empty."
 
 [[theme]]
@@ -995,12 +1172,17 @@ note = "Committing from the super-orchestrator seat without `slice record-delta`
 id = "phase-completion-silently-skips-delta-capture"
 title = "Phase completion proceeds without capturing the binding"
 surface = "execution"
-status = "open"
+status = "tracked"
 keys = [
   "phase-completion-mirror-fails-in-coord-worktree",
   "phase-completion-delta-capture-rejects-merge-head",
 ]
-links = []
+links = [
+  "IDE-028",
+  "ISS-307",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-272 (resolved 2026-07-20) fixed only the primary-tree flip reach, and records recur to 2026-09-27; IDE-028 (auto-push phase-status sheets to primary) and ISS-307 (code_end_oid captured from HEAD) are the open trackers for the silent-skip."
 note = "Flipping a phase to completed warns that the mirror or non-merge capture was skipped while still reporting success, so the phase ends with no captured code range."
 
 [[theme]]
@@ -1018,13 +1200,19 @@ note = "A worktree created on the host points at an absolute host gitdir that gi
 id = "coord-worktree-index-desynced-after-verb"
 title = "Dispatch verbs advance refs without syncing the coordination index"
 surface = "execution"
-status = "open"
+status = "tracked"
 keys = [
   "prepare-review-plumbing-leaves-staged-deletion",
   "record-boundary-leaves-staged-deletion",
   "funnel-verb-stale-index-silent-revert",
 ]
-links = []
+links = [
+  "ISS-274",
+  "IMP-300",
+  "ISS-234",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-274 (record-boundary), IMP-300 (funnel verbs) and ISS-234 (ref-advance reverse-diff) are each open and name the same stale-index-after-plumbing defect."
 note = "Verbs that write history through plumbing leave the coordination worktree's index stale, showing a phantom staged deletion or a staged diff that silently reverts a row just written."
 
 [[theme]]
@@ -1039,32 +1227,44 @@ keys = [
   "worktree-fork-guard-requires-clean-tree-under-concurrency",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "Checked `doctrine worktree fork --help` and `worktree import --help`: neither exposes a pathspec or --allow-dirty escape, and the only related items (RFC-035/DEC-371) cover `memory verify` attestation, not fork/import/land."
 note = "Fork, import and land all require a whole-tree clean check with no pathspec, so another agent's uncommitted files block path-disjoint solo work."
 
 [[theme]]
 id = "state-resolved-in-the-wrong-tree"
 title = "Paths and gates resolve against the wrong worktree"
 surface = "execution"
-status = "open"
+status = "tracked"
 keys = [
   "primary-tree-stale-path-answers-fork-citation",
   "runtime-tier-path-ambiguous-across-trees",
   "prepare-review-gate-reads-primary-tree-sheets",
 ]
-links = []
+links = [
+  "ISS-269",
+  "SL-237",
+  "IMP-174",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-269 reads boundaries from the primary tree but phase status from cwd, is open and fulfilled by SL-237 (ready); IMP-174 covers the authored-tier split-brain."
 note = "Relative authored and runtime paths exist in both the primary and dispatch trees, and no verb resolves the live one, so a brief or gate reads an older sibling copy."
 
 [[theme]]
 id = "capsule-no-seat-can-author-doctrine-edits"
 title = "No capsule seat can make an authored .doctrine/ edit"
 surface = "execution"
-status = "open"
+status = "tracked"
 keys = [
   "authored-doctrine-file-edit-has-no-cheap-owner",
   "capsule-orchestrator-owns-authored-edits-without-write-tool",
   "phase-sheet-findings-unwritable-by-any-role",
 ]
-links = []
+links = [
+  "ISS-471",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-471 is the open item for phase findings existing only in the disposable runtime sheets that no seat persists; no candidate addresses granting the orchestrator seat a write tool."
 note = "The worker contract bars authored writes and the orchestrator holds no write tool, so governance edits and sheet findings are deferred, hand-scripted, or lost between phases."
 
 [[theme]]
@@ -1090,6 +1290,8 @@ keys = [
   "worker-scope-exceeds-context-budget",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "RSK-231 is about the capsule programme's complexity budget and IDE-031 about resumable drive, neither about sizing a phase to one agent's turn budget; no item found."
 note = "Phases and worker briefs are sized past a single agent's turn or context budget, so the run exhausts its ceiling mid-phase instead of being split."
 
 [[theme]]
@@ -1103,6 +1305,8 @@ keys = [
   "commit-message-claims-edit-not-made",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "Checked candidates: IMP-323 is handover ritual citation, IMP-316 spec anchors, neither verifies that a claimed test/compile/edit happened."
 note = "A hand-back or commit message states that a test, compile or edit was made when it was not, so a later reader spends a check disproving it."
 
 [[theme]]
@@ -1200,6 +1404,8 @@ keys = [
   "no-procedure-for-seat-restart-mid-charter",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "IDE-031 (resolved/promoted, 2026-07-05) predates the 2026-10-28 records and concerns driver resumability, not a scoped resume/restart procedure; no item found."
 note = "Resuming or restarting a seat mid-charter is undefined: the whole partial returns as one raw diff with structure defects only manual review catches."
 
 [[theme]]
@@ -1242,7 +1448,7 @@ note = "An asset exists at several registry sites — install copies, harness sy
 id = "section-order-lexical-not-declaration"
 title = "Materialise orders sections by lexical id, not declaration order"
 surface = "design-run"
-status = "open"
+status = "tracked"
 keys = [
   "section-order-fixed-at-declaration-no-reorder",
   "batch-declare-claims-seq-in-id-sorted-order",
@@ -1250,32 +1456,49 @@ keys = [
   "design-section-ids-lexical-not-numeric-order",
   "materialise-orders-sections-by-id-not-declaration",
 ]
-links = []
+links = [
+  "ISS-356",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-356 (open, cited twice by the records) is the materialise section-ordering defect, still unresolved."
 note = "Design materialise renders sections sorted by sec- id instead of the declared reading order, and no order key or reorder verb exists to repair it."
 
 [[theme]]
 id = "apply-accepts-unknown-payload-fields"
 title = "Design apply silently accepts unknown payload fields"
 surface = "design-run"
-status = "open"
+status = "fixed"
 keys = [
   "design-apply-accepts-unknown-envelope-keys",
   "apply-request-accepts-unknown-fields-silently",
   "create-record-lacks-deny-unknown-fields",
 ]
-links = []
+links = [
+  "ISS-333",
+  "ISS-328",
+  "SL-259",
+]
+fixed_in = "ISS-333"
+status_checked = "2026-12-03"
+evidence = "ISS-333 (top-level ApplyRequest key) and ISS-328 (nested CreateRecord, needs QUE-219) are both resolved/fixed 2026-09-15, after the last record of 2026-08-15, and the source now carries deny_unknown_fields on the closure structs (grep of src/design_run)."
 note = "The apply envelope, its request and its nested CreateRecord lack deny_unknown_fields, so a mistyped key is dropped while the act reports success and advances the revision."
 
 [[theme]]
 id = "adopt-authored-fingerprints-not-surfaced"
 title = "Adopt authored needs fingerprints no verb emits"
 surface = "design-run"
-status = "open"
+status = "fixed"
 keys = [
   "adopt-authored-section-fingerprints-not-surfaced",
   "adopt-authored-requires-digest-reimplementation",
 ]
-links = []
+links = [
+  "ISS-348",
+  "ISS-320",
+]
+fixed_in = "ISS-348"
+status_checked = "2026-12-03"
+evidence = "ISS-348 (resolved/fixed 2026-09-24, fulfilled by SL-261) and ISS-320 (resolved/fixed 2026-09-24) both land after the last record of 2026-09-23 and state the per-section fingerprint emission was added."
 note = "The adopt_authored payload requires whole-file and per-section fingerprints Doctrine computes internally but never emits, so a caller must reimplement design.md parsing and hashing."
 
 [[theme]]
@@ -1294,7 +1517,7 @@ note = "Neither the design skill nor the reviewing fragment names the hand-edit-
 id = "top-level-acceptance-recorded-as-design-accepted"
 title = "A bare acceptance basis is recorded as a design-accepted act"
 surface = "design-run"
-status = "open"
+status = "tracked"
 keys = [
   "top-level-acceptance-in-reviewing-records-design-accepted",
   "top-level-acceptance-inferred-as-design-accepted",
@@ -1303,21 +1526,29 @@ keys = [
   "top-level-acceptance-block-silently-records-design-accepted",
   "agent-lane-attestation-acceptance-minted-as-user-act",
 ]
-links = []
+links = [
+  "ISS-512",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-512 (open, 2026-10-01) names exactly this — user-authority acceptance in reviewing also records design-accepted — and records continue to 2026-11-07."
 note = "A top-level acceptance in a reviewing-stage payload is minted as a user design-accepted act even when it is only a disposition basis, with no verb to retract it."
 
 [[theme]]
 id = "no-addressed-read-or-patch-of-design-doc"
 title = "Large design documents have no section-addressed read or patch"
 surface = "design-run"
-status = "open"
+status = "tracked"
 keys = [
   "design-show-no-per-section-read-verb",
   "design-md-no-section-addressed-read",
   "design-apply-requires-whole-section-body",
   "design-monolith-doc-local-ids-unindexed",
 ]
-links = []
+links = [
+  "IMP-430",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-430 (open) is the per-section read verb for design sections; the whole-body patch half has no item."
 note = "Neither design show nor apply can address one section of a large design.md, so reading or editing two paragraphs means grepping headings or submitting the whole body."
 
 [[theme]]
@@ -1329,20 +1560,29 @@ keys = [
   "design-envelope-omits-outstanding-runbook-steps",
   "design-envelope-shows-runbook-step-id-without-criterion",
 ]
-links = []
+links = [
+  "SL-262",
+]
+status_checked = "2026-12-03"
+evidence = "SL-262 (done 2026-09-24) added the runbook ahead/cursor to the envelope, yet records up to 2026-10-16 still report steps projected by id with no criteria, and render/envelope.rs still prints bare step ids."
 note = "Design show omits the outstanding runbook entirely, or renders steps by id alone, so completion criteria must be read out of shipped prompt files."
 
 [[theme]]
 id = "inquiry-nodes-not-projected-with-questions-and-dispositions"
 title = "Inquiry nodes are projected without questions or dispositions"
 surface = "design-run"
-status = "open"
+status = "fixed"
 keys = [
   "design-show-omits-inquiry-question-text",
   "design-show-omits-resolved-inquiry-dispositions",
   "design-show-omits-open-nodes-outside-frontier",
 ]
-links = []
+links = [
+  "SL-266",
+]
+fixed_in = "SL-266"
+status_checked = "2026-12-03"
+evidence = "SL-266 (done 2026-09-25) renders the uncapped map with question text and disposition record id + title/note, after the last record of 2026-08-17."
 note = "Design show and resume project only frontier and blocker nodes with ids, so inquiry question text, resolved dispositions and off-frontier open nodes stay invisible."
 
 [[theme]]
@@ -1356,18 +1596,25 @@ keys = [
   "stage-move-rerender-discards-unadopted-design-edit",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "No open backlog item addresses a diverged design file being reported behind or a stage-move re-render discarding an unadopted edit; DEC-279 is a decision and IDE-056 is about slice-audit regression."
 note = "Show reports a design file that has diverged ahead of its run as behind and recommends materialise, and a stage-move re-render silently discards the unadopted edit."
 
 [[theme]]
 id = "batch-payload-references-resolved-in-wrong-order"
 title = "Batch payload references are resolved in utterance order"
 surface = "design-run"
-status = "open"
+status = "tracked"
 keys = [
   "batch-declare-unresolved-in-batch-parent",
   "design-apply-lexical-declare-order-breaks-needs-edges",
 ]
-links = []
+links = [
+  "ISS-360",
+  "ISS-511",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-360 (open, batch declare refuses an in-batch parent chain) and ISS-511 (open, create-and-dispose in one apply refuses with unknown node) are the unresolved in-batch resolution defects."
 note = "Apply resolves in-batch parents and needs edges in lexical or utterance order rather than dependency order, so lawful self-contained submissions fail with unknown node."
 
 [[theme]]
@@ -1393,7 +1640,11 @@ keys = [
   "design-envelope-key-casing-differs-from-sibling-payloads",
   "design-runbook-discharge-payload-shape-undisclosed",
 ]
-links = []
+links = [
+  "SL-251",
+]
+status_checked = "2026-12-03"
+evidence = "Checked SL-251 (done 2026-08-16) — the payload-contract slice — but its last record is 2026-10-16, so the defect recurred after that fix; DEC-227 (proposed) is a decision, not a backlog item."
 note = "Only one declare example is printed, with inconsistent act tagging and key casing, so payload shapes are reverse-engineered from serde errors instead of a fetchable contract."
 
 [[theme]]
@@ -1412,37 +1663,54 @@ note = "The envelope's forward list names neither the open write path nor the lo
 id = "dispose-create-mints-empty-record"
 title = "Create dispositions mint records with no body or facets"
 surface = "design-run"
-status = "open"
+status = "fixed"
 keys = [
   "design-create-disposition-cannot-carry-record-prose",
   "design-dispose-create-mints-record-without-facets",
   "design-apply-discards-body-on-checkpoint-subject",
 ]
-links = []
+links = [
+  "SL-249",
+  "ISS-328",
+]
+fixed_in = "SL-249"
+status_checked = "2026-12-03"
+evidence = "SL-249 (done 2026-08-09) gave CreateRecord its body and facet wire slots (per ISS-328's account) and ISS-328 (fixed 2026-09-15) makes an unknown key a refusal instead of a silent drop, both after the last record of 2026-08-06."
 note = "A create disposition has no honoured wire slot for the ruling's content, so the minted record lands with an empty facet and body that must be hand-edited."
 
 [[theme]]
 id = "dispose-target-contract-undisclosed-and-narrow"
 title = "Dispose subjects and record prefixes are undisclosed and narrow"
 surface = "design-run"
-status = "open"
+status = "tracked"
 keys = [
   "inquiry-resolution-requires-cp-subject-undisclosed",
   "design-dispose-adopt-record-prefixes-exclude-backlog",
 ]
-links = []
+links = [
+  "ISS-510",
+  "ISS-318",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-510 (open) is discovering the disposal shape only through repeated refusals, and ISS-318 (fixed 2026-08-09) addressed the inert-subject half but predates the 2026-09-27 records, so the gap persists."
 note = "The declaration contract neither says which subject kind honours resolution/dispose nor that adopt-form dispose rejects backlog prefixes, so lawful targets are found by trial and error."
 
 [[theme]]
 id = "apply-success-emits-no-change-row"
 title = "A successful apply prints no change row"
 surface = "design-run"
-status = "open"
+status = "fixed"
 keys = [
   "agent-declaration-emits-no-event-row",
   "design-apply-success-prints-no-change-row",
 ]
-links = []
+links = [
+  "ISS-355",
+  "SL-256",
+]
+fixed_in = "ISS-355"
+status_checked = "2026-12-03"
+evidence = "ISS-355 (resolved/fixed 2026-09-09) is exactly this defect and SL-256 records the change row, after the last record of 2026-08-13."
 note = "A landed agent_declaration produces no event row or change-log entry, so a lawful act is indistinguishable from a silent drop at the CLI."
 
 [[theme]]
@@ -1468,20 +1736,26 @@ keys = [
   "additive-concerns-edge-stales-confirmed-governance-act",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "SL-272 and DEC-335 only made the re-word emit a change row; they do not stop text-only amendments from staling previously passed structural acts, and no open item addresses the over-invalidation."
 note = "Editing node text or adding a governance edge re-digests the graph and staleness-marks acts that no text or additive change actually invalidates, without warning."
 
 [[theme]]
 id = "freshness-projection-ignores-current-inputs"
 title = "Act and discharge freshness ignores changed inputs"
 surface = "design-run"
-status = "open"
+status = "tracked"
 keys = [
   "design-act-status-projection-ignores-observed-facts",
   "runbook-discharge-not-stale-vs-attested-document",
   "sufficiency-accepted-survives-reopen-with-new-inquiries",
   "research-baseline-hashes-intent-docs-only",
 ]
-links = []
+links = [
+  "ISS-357",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-357 (open, governance-confirmed marker is snapshot-only) is the snapshot-derived freshness defect, with ISS-359 named as a compounding false-clear."
 note = "Freshness is computed from the recorded snapshot or a narrow hash set rather than current inputs, so acts, discharges, acceptances and baselines read as current after their basis changed."
 
 [[theme]]
@@ -1499,12 +1773,17 @@ note = "The governing-context contract accepts a citation of the decision that r
 id = "pass-accounting-tied-to-current-pass"
 title = "Review pass accounting sees only the run's current pass"
 surface = "design-run"
-status = "open"
+status = "tracked"
 keys = [
   "design-run-pass-slot-cannot-name-external-pass",
   "review-disposed-evaluated-per-pass-not-per-slice",
 ]
-links = []
+links = [
+  "ISS-322",
+  "ISS-476",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-322 (open) is the run-minted pass that cannot name an externally conducted RV; ISS-476 (fixed 2026-09-23) covered RV invisibility but records at 2026-10-20 recur on it."
 note = "The pass slot can only dispose the pass the run minted, and review-disposed is evaluated against the current pass, so open blockers on other passes are masked."
 
 [[theme]]
@@ -1556,6 +1835,8 @@ keys = [
   "design-omits-worker-env-conflict-with-in-process-tests",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "No candidate addresses designing from documentation instead of measurement; DEC-186 is a decision, not a linkable backlog item."
 note = "Design and research reason from upstream documentation, memory or recalled findings instead of the pinned toolchain and the repo's own overrides, so load-bearing premises are false."
 
 [[theme]]
@@ -1569,6 +1850,8 @@ keys = [
   "intentional-red-whitelist-enumerated-as-file-list",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "No candidate concerns hand-built impact, touch-set or intentional-red whitelist lists; SL-180 and SL-194 are unrelated selectors/interestingness work."
 note = "The design's affected-file sets, including the intentional-red whitelist, are enumerated by hand with no derivation step, so a casualty is missed and surfaces only at verification."
 
 [[theme]]
@@ -1582,6 +1865,8 @@ keys = [
   "design-divergence-table-omits-moved-details",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "No candidate covers unqualified count claims, probes that cannot reproduce published tables, or partial divergence disclosure; EVD-021 and DEC-199 are unrelated to the reporting gap."
 note = "The design states counts without a population, publishes tables its committed probe cannot reproduce, and discloses only part of a divergence, so reviewers cannot recover the claim."
 
 [[theme]]
@@ -1611,13 +1896,18 @@ note = "Declared section bodies keep their trailing newline, so materialise gain
 id = "memory-query-argument-shape"
 title = "Memory verbs disagree on how a query is passed"
 surface = "memory"
-status = "open"
+status = "fixed"
 keys = [
   "memory-retrieve-positional-query",
   "memory-retrieve-tag-only-vs-search",
   "memory-search-rejects-multi-word-query",
 ]
-links = []
+links = [
+  "ISS-507",
+]
+fixed_in = "ISS-507"
+status_checked = "2026-12-03"
+evidence = "Verified by Claude 2026-12-03: `memory retrieve --help` and `memory search --help` both take a positional [QUERY]. ISS-507 fixed it 2026-10-01; the 11 later records come from other repos (org-incremental-writing, oubliette), most likely on older installed binaries. Records carry no version (IMP-529)."
 note = "`memory retrieve` rejects a positional prose query while `memory search` accepts only one positional word, and neither refusal names the sibling verb or option that carries the query."
 
 [[theme]]
@@ -1631,33 +1921,48 @@ keys = [
   "memory-search-alphanumeric-token-no-match",
   "memory-retrieve-free-text-returns-single-hit",
 ]
-links = []
+links = [
+  "ISS-465",
+  "SL-275",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-465 with SL-275 (2026-09-29) added the relevance floor and zero-hit signal after showing the identical result set was the no-limit artefact, yet a 2026-10-18 record still reports free-text retrieve returning only the top hit, so it recurred."
 note = "Search and retrieve hits are not selected by relevance to the query: unrelated rows surface for two different queries, topical hazard memories are missed, and a token present in ten items reports no match."
 
 [[theme]]
 id = "memory-search-unbounded-result-set"
 title = "Memory search has no default limit"
 surface = "memory"
-status = "open"
+status = "fixed"
 keys = [
   "memory-search-query-ignored-identical-results",
   "memory-search-has-no-default-limit",
 ]
-links = []
+links = [
+  "ISS-465",
+  "SL-275",
+]
+fixed_in = "ISS-465"
+status_checked = "2026-12-03"
+evidence = "ISS-465 (resolved fixed, implemented by SL-275 on 2026-09-29) added the default page and zero-hit signal, the theme's newest record (2026-09-27) precedes that fix, and current search pages by default."
 note = "`memory search` emits the whole surviving corpus on every query because it applies no default `--limit`, so the query-invariant row count reads as a ranking failure it does not actually commit."
 
 [[theme]]
 id = "memory-retrieve-output-projection"
 title = "Memory retrieve has no selectable per-hit projection"
 surface = "memory"
-status = "open"
+status = "tracked"
 keys = [
   "memory-retrieve-no-compact-output",
   "memory-retrieve-lacks-title-only-mode",
   "memory-retrieve-format-flag-silently-ignored",
   "memory-retrieve-omits-body-snippet",
 ]
-links = []
+links = [
+  "IMP-512",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-512 (open) names exactly the `--format table` full-body output and the missing compact candidate list, and the current help still marks `--columns` as ignored by retrieve."
 note = "Retrieve offers no projection of a hit — no compact key-and-title or title-only mode, `--format` is accepted and ignored, and body presence is inconsistent — so each candidate costs a full body or an extra `memory show` round trip."
 
 [[theme]]
@@ -1670,6 +1975,8 @@ keys = [
   "memory-path-scope-misses-topical-hazards",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "No candidate addresses file-level scoping — IMP-512 covers only the `--path` wording — and `--path-scope` returning nothing for a cited file's hazards is unowned."
 note = "Path scoping treats its argument as a corpus root, so `--path` errors obscurely and cannot be repeated per file, and `--path-scope` on a cited file returns none of the hazards stored for it."
 
 [[theme]]
@@ -1687,12 +1994,17 @@ note = "Retrieve filters hits by git remote identity and reports an empty list w
 id = "memory-verify-dirty-tree-gate"
 title = "Verify refuses on a dirty tree it cannot satisfy"
 surface = "memory"
-status = "open"
+status = "tracked"
 keys = [
   "memory-verify-whole-tree-dirty-gate",
   "memory-verify-self-dirtying-tree-gate",
 ]
-links = []
+links = [
+  "IMP-221",
+  "RFC-035",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-221 (open) names relaxing the whole-tree dirty gate in its scope C and RFC-035 (open) cites six still-open observations of it, with SL-232/DEC-371 the accepted-but-unimplemented corpus-aware replacement."
 note = "`memory verify` refuses unless the whole worktree is clean — unsatisfiable in a shared worktree and self-defeating, since verify writes its attestation into that same tree — and the refusal names no dirty path."
 
 [[theme]]
@@ -1705,6 +2017,8 @@ keys = [
   "memory-edit-body-silently-clears-verified-status",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "QUE-173 asks only whether invalidation should be digest-based and IMP-221/SL-230 cover body-write seams, so nothing addresses a metadata-only edit silently resetting a verified memory."
 note = "Any `memory edit` field change, including a metadata-only or body edit, resets the record to unverified with no notice, forcing a commit-and-verify cycle to restore a status the content still deserves."
 
 [[theme]]
@@ -1716,6 +2030,8 @@ keys = [
   "memory-record-anchor-hashes-untracked-directory",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "The closest candidate SL-012 (done 2026-06-05) only tolerates symlinks in the born anchor and ISS-059's non-file hashing fix is scoped to `review prime`, while records continue to 2026-11-17 with `git hash-object` failing on an untracked `.worktrees/` directory."
 note = "`memory record` hashes every cited path unconditionally, so an untracked path such as a linked worktree makes `git hash-object` fail and the memory cannot be minted at all."
 
 [[theme]]
@@ -1740,7 +2056,12 @@ keys = [
   "memory-attributes-corruption-to-removed-tool",
   "signpost-memory-status-vocab-stale",
 ]
-links = []
+links = [
+  "CHR-021",
+  "CHR-073",
+]
+status_checked = "2026-12-03"
+evidence = "CHR-021 (closed 2026-07-03) audited shipped-memory currency and CHR-073 (resolved 2026-09-20) re-attested five specific memories, but a record on 2026-10-16 still finds a memory naming the deleted src/skills.rs, so nothing re-validates cited paths."
 note = "Memories retain cited paths, embed roots, removed tools and status vocabularies that no longer exist, and nothing re-validates them, so load-bearing claims must be disproved by hand mid-task."
 
 [[theme]]
@@ -1753,6 +2074,8 @@ keys = [
   "memory-expect-dead-code-altitude-incomplete",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "No backlog item, slice, question or decision addresses claims that outrun their own measurement; QUE-175 and SL-232 concern staleness ranking and the verify gate instead."
 note = "Records state a conclusion at an altitude their measurement does not support — generalised past the evidence, or naming the wrong item level — and agents design around them exactly where the claim is load-bearing."
 
 [[theme]]
@@ -1771,12 +2094,16 @@ note = "Nothing in the execution flow asks the orchestrator to retire a memory w
 id = "state-dir-flat-per-session-clutter"
 title = "One flat runtime state directory mixes scratch by session and tree"
 surface = "memory"
-status = "open"
+status = "tracked"
 keys = [
   "mem-surface-receipts-clutter-state-dir",
   "flat-doctrine-state-dir-session-scratch",
 ]
-links = []
+links = [
+  "CHR-066",
+]
+status_checked = "2026-12-03"
+evidence = "`.doctrine/state/` still holds 499 `mem-surface-*.txt` receipts at its root beside boot.md and handover.md, which is exactly what CHR-066 (open) proposes to nest under `.doctrine/state/mem-surface/`."
 note = "Per-session receipts, per-tree derived files and repo-scoped slice state share a single flat state directory, so hundreds of receipt files bury the path a run needs and no survey of that tier is affordable."
 
 [[theme]]
@@ -1812,32 +2139,49 @@ keys = [
   "review-show-omits-findings",
   "review-show-hides-finding-tier",
 ]
-links = []
+links = [
+  "IMP-475",
+  "IMP-490",
+  "SL-278",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-490 (2026-09-26) and SL-278 (2026-10-05) did deliver it — `doctrine show RV-322` now prints the 18-row finding index and `review show RV-322 -f 6` prints detail — but the newest record (2026-11-22, repo `nemesis`) still had to read `.doctrine/review/112/review-112.toml` for F-6's sketch, so it recurred after the fix and the theme stays open."
 note = "review show never renders finding rows, so the structured tier carrying them is only reachable through --json and nothing in the prose output says so."
 
 [[theme]]
 id = "review-fork-guard-policy-inconsistent"
 title = "review fork guard refuses the coordination tree yet admits new in a fork"
 surface = "review"
-status = "open"
+status = "fixed"
 keys = [
   "review-verbs-refuse-in-coord-worktree",
   "review-new-ungated-in-worktree-fork",
   "unlanded-fork-cannot-host-own-review",
 ]
-links = []
+links = [
+  "SL-269",
+]
+fixed_in = "SL-269"
+status_checked = "2026-12-03"
+evidence = "SL-269 (done 2026-09-27/28, DEC-338) replaced the branch-shape guard with `admit_review(worker_process())` in `src/review/turn.rs:200` — verified the code and the guarded-verb call sites — so every non-worker tree, coord or fork, is now admitted; ISS-514 is stale against that."
 note = "the blanket linked-worktree guard is applied per verb rather than per review policy, refusing reviews in the coordination tree where the gates live while letting an unlanded slice's own fork go unreviewed."
 
 [[theme]]
 id = "review-show-json-finding-shape"
 title = "review show --json finding shape is singular and lacks a location"
 surface = "review"
-status = "open"
+status = "fixed"
 keys = [
   "review-show-json-findings-nested-singular",
   "review-show-json-findings-lack-location-field",
 ]
-links = []
+links = [
+  "IMP-476",
+  "SL-278",
+]
+fixed_in = "IMP-476"
+status_checked = "2026-12-03"
+evidence = "IMP-476 (resolved 2026-10-05, fulfilled by SL-278) unified the envelopes — verified `review show RV-322 --json` now nests plural `.review.findings`, with no singular TOML-derived key."
 note = "the JSON finding rows leak the TOML array-of-tables name as a singular key and carry no location field, so callers scrape file:line out of free-text detail."
 
 [[theme]]
@@ -1855,12 +2199,18 @@ note = "a wrong path in an authored doc reads exactly like a does-not-exist, so 
 id = "review-id-collision-across-trees"
 title = "review id allocation collides across trees, and docs omit the override"
 surface = "review"
-status = "open"
+status = "fixed"
 keys = [
   "local-reach-reservation-id-collision",
   "id-collision-workaround-misses-trunk-ref-override",
 ]
-links = []
+links = [
+  "ISS-279",
+  "SL-269",
+]
+fixed_in = "ISS-279"
+status_checked = "2026-12-03"
+evidence = "ISS-279 (resolved 2026-09-28, fulfilled by SL-269/DEC-337) made local reservation clone-wide via `refs/doctrine/reservation-local/...` CAS plus a live-worktree scan — verified in `src/reserve.rs:121` — and its body records the documented `DOCTRINE_TRUNK_REF` workaround as retired."
 note = "neither tree sees the other's untracked allocation, and the documented workaround prescribes a manual max-plus-one ritual instead of naming the trunk-ref allocation lever the engine already has."
 
 [[theme]]
@@ -1873,20 +2223,28 @@ keys = [
   "review-dispose-accepts-route-without-vocab-token",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "No candidate item covers the missing-vocabulary-token validation (ISS-510 is the inquiry-node disposal shape); `review dispose --help` now names the legal `--as` roles and disposition values, but nothing owns enforcing the required token, so the theme stays open."
 note = "the legal --as roles and the required disposition vocabulary token have no single defined vocabulary, so help refuses the obvious value and an omission passes unvalidated."
 
 [[theme]]
 id = "review-contest-rationale-not-durable"
 title = "review contest rationale is never written durably"
 surface = "review"
-status = "open"
+status = "fixed"
 keys = [
   "review-contest-no-durable-rationale-field",
   "review-contest-note-only-in-runtime-baton",
   "review-contest-rationale-ephemeral",
   "review-contest-reasoning-has-no-durable-field",
 ]
-links = []
+links = [
+  "ISS-280",
+  "SL-268",
+]
+fixed_in = "ISS-280"
+status_checked = "2026-12-03"
+evidence = "ISS-280 (resolved 2026-09-27, fulfilled by SL-268) added the per-round turn journal, verified in `.doctrine/review/418/review-418.toml` (`[[finding.turn]]`) and in `review contest --help`, which now says `--note` is 'recorded in the ledger as this turn's reasoning'."
 note = "contest takes only an ephemeral baton-log note, so the raiser's durable argument never reaches the finding it contests or any read surface."
 
 [[theme]]
@@ -1904,20 +2262,25 @@ note = "review list offers only --tag, so finding a slice's existing reviews mea
 id = "review-fork-guard-coverage-misdocumented"
 title = "fork-guard coverage is undocumented and misstated in shipped docs"
 surface = "review"
-status = "open"
+status = "fixed"
 keys = [
   "review-fork-guard-coverage-undiscoverable",
   "phase-sheet-overstates-fork-guard-coverage",
   "review-parent-tree-caveat-stale",
 ]
-links = []
+links = [
+  "SL-269",
+]
+fixed_in = "SL-269"
+status_checked = "2026-12-03"
+evidence = "SL-269 PHASE-06 (`9dbe1b8ae`, 2026-09-27) rewrote the shipped reference and published a worker-only admission memory; verified `install/review-ledger.md` now says every tree is admitted and only a `DOCTRINE_WORKER` process is refused, matching the handler code."
 note = "which review verbs pass the fork guard is knowable only by grepping handlers, and the reference and phase sheets each state coverage that the verbs contradict."
 
 [[theme]]
 id = "review-severe-finding-route-only-at-lock"
 title = "severe finding routes are demanded only at the lock gate"
 surface = "review"
-status = "open"
+status = "tracked"
 keys = [
   "severe-finding-route-demanded-only-at-lock-gate",
   "review-dispose-severe-finding-accepts-no-route",
@@ -1926,20 +2289,30 @@ keys = [
   "severity-disposition-route-token-unvalidated",
   "verified-finding-route-not-amendable",
 ]
-links = []
+links = [
+  "IMP-517",
+  "IMP-498",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-517 (open, created 2026-10-16) is exactly the lock-gate route gap seen on SL-281/RV-418, with IMP-498 (open) owning the beyond-the-lock enforcement question; `review dispose --help` still shows `--route` as optional."
 note = "no verb checks that a severe disposition carries its route token, the reviewing-to-locked gate refuses later, and amend will not touch a verified finding, so repair means reopening, re-disposing and re-verifying each one."
 
 [[theme]]
 id = "review-prose-shell-expanded-into-ledger"
 title = "prose arguments are shell-expanded into the durable ledger"
 surface = "review"
-status = "open"
+status = "tracked"
 keys = [
   "shell-substitution-in-prose-argument",
   "review-prose-payload-mangled-by-shell-metacharacters",
   "review-response-shell-backtick-mangling",
 ]
-links = []
+links = [
+  "ISS-486",
+  "IMP-377",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-486 (open) is the exact item; `review dispose --response`, `review raise --detail` and `review contest --note` now all accept `-`/`@path` (IMP-377 delivered the dispose half), but the shell-argument path and the item itself remain open."
 note = "review prose is accepted only as a shell argument, so backticks and metacharacters are expanded before the write, and the mangled text is stored as a valid, unamendable ledger value."
 
 [[theme]]
@@ -2030,22 +2403,33 @@ note = "once a finding is verified or a response disposed, turn discipline and t
 id = "slice-link-authoring-example-not-authorable"
 title = "Slice guidance exemplifies a specs label that SL cannot author"
 surface = "guidance"
-status = "open"
+status = "tracked"
 keys = [
   "slice-link-specs-example-not-authorable",
 ]
-links = []
+links = [
+  "ISS-534",
+  "IMP-049",
+  "IMP-170",
+]
+status_checked = "2026-12-03"
+evidence = "Same defect as scaffold-link-examples-teach-rejected-relation-form; verified and filed as ISS-534."
 note = "The /slice skill and the scaffolded slice TOML both teach `doctrine link SL-NNN specs SPEC-018`, a label kind the slice entity cannot author, so following the guidance fails one constraint layer at a time."
 
 [[theme]]
 id = "agents-projection-tree-treated-as-canonical"
 title = "Guidance treats the gitignored .agents projection as canonical"
 surface = "guidance"
-status = "open"
+status = "fixed"
 keys = [
   "agents-skills-projection-vs-plugins-master",
 ]
-links = []
+links = [
+  "SL-281",
+]
+fixed_in = "SL-281"
+status_checked = "2026-12-03"
+evidence = "SL-281's manifest registry declares `.agents/skills` as a link site over the `.doctrine/skills` canon root (and SL-284 stopped teaching the npx path), and a grep of `install/`, `install/agents/` and `plugins/` finds no guidance naming the projection as the skill master."
 note = "Orientation guidance points at the generated .agents skills projection as the tree to edit, so authored fixes land in output that install discards instead of the embedded plugins master."
 
 [[theme]]
@@ -2059,29 +2443,41 @@ keys = [
   "boot-snapshot-names-absent-paths-command",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "Checked `doctrine --help --boot-map` and `doctrine prompt resolve --help`: the Model band floor directive is fixed (`prompt resolve --role <role> --band model --model <id>`), but the verb table still reads `knowledge inspect edit status settle`, omitting `show` (and `new`/`list`/`paths`), and no open item (IMP-435 is size-only, ISS-208 is discoverability) addresses that fidelity."
 note = "The boot snapshot's command surface — its Model band floor directive and its verb table — disagrees with the CLI, giving invocations that fail on required arguments, omitting the verb that returns prose, and naming a paths verb that does not work."
 
 [[theme]]
 id = "install-non-tty-abort-names-no-yes-flag"
 title = "install abort on non-tty stdin names no --yes escape"
 surface = "guidance"
-status = "open"
+status = "fixed"
 keys = [
   "install-abort-omits-yes-flag-hangs-on-piped-yes",
 ]
-links = []
+links = [
+  "SL-282",
+]
+fixed_in = "SL-282"
+status_checked = "2026-12-03"
+evidence = "SL-282's single-prompt rewrite (commit 9da19bc09) made `parse_choice` accept `yes` and added `-y/--yes` to install (and memory sync); verified `printf 'yes\\n' | doctrine install` now completes instead of hanging, with no non-tty refusal left."
 note = "`doctrine install` refuses a non-tty stdin without naming its `--yes` flag, and feeding it `yes` blocks on the prompt instead of answering it, leaving an agent with no stated way to run install unattended."
 
 [[theme]]
 id = "skill-projection-fetched-from-published-remote"
 title = "Skill projection is fetched from the published remote, not local masters"
 surface = "guidance"
-status = "open"
+status = "fixed"
 keys = [
   "skill-install-delegates-to-published-repo-unstated",
   "agents-tree-npx-fetched-not-projected",
 ]
-links = []
+links = [
+  "SL-284",
+]
+fixed_in = "SL-284"
+status_checked = "2026-12-03"
+evidence = "SL-284 (done 2026-10-20) replaced the `npx skills add davidlee/doctrine` delegation with embed-sourced canon copies linked into `.agents/skills`; no `npx`/delegation path remains in `src/install.rs`."
 note = "install delegates skill projection to `npx skills add` against the published repo rather than projecting the local plugins masters, so a working-tree skill edit never reaches the .agents mirror and reads as a failed edit."
 
 [[theme]]
@@ -2110,13 +2506,17 @@ note = "A handover packet may claim the suite is green apart from one known fail
 id = "phase-plan-skill-mandates-orchestrator-phase-flip"
 title = "Phase-plan skill tells the delegated planner to flip the phase"
 surface = "guidance"
-status = "open"
+status = "tracked"
 keys = [
   "phase-plan-skill-instructs-phase-flip-owned-by-orchestrator",
   "phase-plan-skill-and-planner-contract-disagree-on-phase-flip",
   "phase-plan-skill-fixes-in-progress-flip-for-delegated-planner",
 ]
-links = []
+links = [
+  "ISS-519",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-519 is open and, via `doctrine show ISS-519`, names exactly this conflict (`plugins/doctrine/skills/phase-plan/SKILL.md:45` step 8 versus the write-only capsule-phase-planner and orchestrator loop)."
 note = "The /phase-plan skill's final step instructs the planner to set the phase to in_progress, contradicting the write-only capsule-planner contract in which the orchestrator loop owns that transition."
 
 [[theme]]
@@ -2153,20 +2553,28 @@ keys = [
   "install-dry-run-reports-removal-as-count-only",
   "install-dry-run-would-write-for-converged-tree",
 ]
-links = []
+links = [
+  "SL-281",
+]
+status_checked = "2026-12-03"
+evidence = "SL-281 did fix two of the three symptoms (link lines and named `would prune <path>` rows), but a live check shows the headline symptom persists: a second `install --dry-run` on a fully converged tree still prints 39 `would write` lines because `install_ownership::plan` seeds writes from every wanted member unconditionally."
 note = "The install dry-run reports would-write for an already converged tree, omits link lines for paths shadowed by real files, and reports removals as a bare count, so its preview can neither be trusted as a no-op check nor confirmed without a live run."
 
 [[theme]]
 id = "slice-notes-create-only-no-read-or-append"
 title = "slice notes is create-or-overwrite only, with no read or append form"
 surface = "authoring"
-status = "open"
+status = "tracked"
 keys = [
   "slice-notes-create-verb-taken-for-getter",
   "entity-prose-verb-write-only-no-read-back",
   "slice-notes-has-no-append-verb",
 ]
-links = []
+links = [
+  "IMP-431",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-431 (open) is this exact defect — 'slice notes has no read form', still the create/refuse-only verb — so the theme is tracked against it."
 note = "`doctrine slice notes` only creates (refusing an existing notes.md) or overwrites it and offers neither a read nor an append mode, so authored prose is either clobbered or diverted into disposable runtime state."
 
 [[theme]]
@@ -2180,30 +2588,40 @@ keys = [
   "reservation-remote-fetch-blocked-in-jail",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "Read ISS-319 and QUE-208: both describe the opposite failure (allocation failing open on an unreachable trunk ref), and `doctrine backlog new --help` still advertises no local reach, so nothing tracks the abort-on-unreachable-remote defect and the theme stays open."
 note = "New-entity verbs allocate ids by fetching the git reservation remote, so an unreachable remote (offline, or the jail's missing ssh wrapper) aborts `backlog new` / `knowledge new` / `revision new` and leaves the collision-safe local path unadvertised."
 
 [[theme]]
 id = "backlog-edit-cannot-author-body"
 title = "backlog edit cannot carry an item's body or tags"
 surface = "authoring"
-status = "open"
+status = "tracked"
 keys = [
   "backlog-body-edit-verb-missing",
   "backlog-edit-lacks-body-and-tags",
 ]
-links = []
+links = [
+  "IMP-509",
+]
+status_checked = "2026-12-03"
+evidence = "IMP-509 (open) 'Backlog has no body-edit verb' names the same gap with these records as its evidence, so the theme is tracked against it."
 note = "`doctrine backlog edit` transitions only status and resolution, so an item's prose body and tags must be hand-edited into the authored markdown outside the CLI."
 
 [[theme]]
 id = "knowledge-edit-list-flags-split-prose-on-comma"
 title = "knowledge edit list flags split prose at every comma"
 surface = "authoring"
-status = "open"
+status = "tracked"
 keys = [
   "knowledge-edit-comma-split-mangles-prose-items",
   "knowledge-edit-comma-split-list-flags-no-escape",
 ]
-links = []
+links = [
+  "ISS-349",
+]
+status_checked = "2026-12-03"
+evidence = "ISS-349 (open) is the live issue for comma-split prose facet flags; ISS-453 and ISS-473 were closed as duplicates (2026-10-01) of it, and `knowledge edit decision --help` still documents comma-separated --alternatives/--consequences with no escape."
 note = "`doctrine knowledge edit`'s --alternatives/--consequences flags split on every internal comma with no documented escape, silently fragmenting ordinary prose into many list items that only read-back reveals."
 
 [[theme]]
@@ -2217,18 +2635,25 @@ keys = [
   "knowledge-edit-parent-slot-swallows-id",
 ]
 links = []
+status_checked = "2026-12-03"
+evidence = "Current `doctrine knowledge edit --help`/`... decision --help` still show the split grammar ([ID] on the parent, ID after the facet subverb), and no candidate (IMP-403, DEC-173/178/179, IMP-509) addresses argument position, so the theme stays open with no link."
 note = "`doctrine knowledge edit` takes the entity id before the facet for body edits but after the facet subverb for facet edits, and a misplaced id is swallowed by the parent's optional slot, so the refusals name no cause."
 
 [[theme]]
 id = "scaffold-link-examples-teach-rejected-relation-form"
 title = "Scaffolded templates show link invocations the CLI refuses"
 surface = "authoring"
-status = "open"
+status = "tracked"
 keys = [
   "backlog-template-teaches-rejected-link-form",
   "slice-template-teaches-retired-relation-label",
 ]
-links = []
+links = [
+  "ISS-534",
+  "SL-058",
+]
+status_checked = "2026-12-03"
+evidence = "Verified by Claude 2026-12-03: install/templates/slice.toml:18 still teaches `link SL-NNN specs SPEC-NNN` and src/relation.rs:3001 asserts `specs` is no label. Filed ISS-534; SL-058 was the earlier scaffold fix."
 note = "The shipped backlog.toml and slice.toml templates demonstrate `link` calls the CLI rejects (a dynamic relation without --role; a retired relation label), so following the scaffold costs rejected calls per entity."
 
 [[theme]]
@@ -2305,32 +2730,41 @@ note = "Authored records assert external state with nothing tying the claim to a
 id = "link-refusal-hides-legal-label-role-matrix"
 title = "Link refusals never disclose the legal label, role and kind matrix"
 surface = "graph"
-status = "open"
+status = "tracked"
 keys = [
   "link-legal-label-role-matrix-undiscoverable",
   "link-references-role-taxonomy-undiscoverable",
   "link-validator-serialises-constraint-rejections",
 ]
-links = []
+links = [
+  "IMP-508",
+  "ISS-236",
+]
+status_checked = "2026-12-03"
+evidence = "Ran `doctrine show IMP-508` (open, 'Link refusal names target kinds but not the working label') and `doctrine show ISS-236` (open, duplicated role-bearing labels) and grepped src/relation.rs, which still emits one rule per refusal ('Legal labels: …' at line 1471, 'requires a role' at 1490, 'target must be one of' at 1573) with no legal label/role matrix."
 note = "`doctrine link`'s constraint rejection names one violated rule at a time without listing the legal labels, the role a `references` edge requires, or the target kinds that would accept the intended entity, so the working edge is found only by trial."
 
 [[theme]]
 id = "references-edge-rejects-review-target"
 title = "References edge refuses a review as a target kind"
 surface = "graph"
-status = "open"
+status = "tracked"
 keys = [
   "references-target-enum-omits-review",
   "references-target-kinds-exclude-rv",
 ]
-links = []
+links = [
+  "IMP-480",
+]
+status_checked = "2026-12-03"
+evidence = "Ran `doctrine show IMP-480` (open, 'Allow an RV as a cross-kind relation target'), which quotes the exact refusal 'references target must be one of [ISS, IMP, CHR, RSK, IDE, SL]' and is unfulfilled; the RV-status item IMP-433 is a different (reader-tier) defect."
 note = "The `references` label's target allowlist excludes RV, so an entity raised from a review finding cannot record its originating ledger as a machine-readable outbound edge."
 
 [[theme]]
 id = "per-kind-read-verbs-omit-edge-axes"
 title = "Per-kind read verbs omit authored edges from the graph"
 surface = "graph"
-status = "open"
+status = "tracked"
 keys = [
   "slice-show-omits-fulfils-axis",
   "backlog-inspect-omits-label-only-relations",
@@ -2338,7 +2772,13 @@ keys = [
   "revision-show-omits-originates-from-edge",
   "knowledge-show-omits-inbound-edges",
 ]
-links = []
+links = [
+  "ISS-499",
+  "ISS-461",
+  "ISS-363",
+]
+status_checked = "2026-12-03"
+evidence = "Ran `doctrine show` on ISS-499 (slice show omits fulfils), ISS-461 (backlog show omits related) and ISS-363 (rfc show omits references) — all open, each explicitly stating a kind-local show verb drops authored edges that `inspect` renders."
 note = "Each kind's `show`/`inspect` verb renders a hardcoded subset of relation axes and only the outbound direction, so edges just written by `doctrine link` are invisible to the guardrail-blessed read path, contradicting using-doctrine.md."
 
 [[theme]]
