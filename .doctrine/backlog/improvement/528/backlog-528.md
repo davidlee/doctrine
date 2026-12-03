@@ -63,9 +63,19 @@ query. Research tooling outside the product: `scripts/obs_ledger.py`,
     filed ISS-543 (install dry-run, incomplete SL-281 fix) and IMP-536
     (memory validate checks cited paths).
   - Report now: 3 unlinked (the deliberate leaves), 0 recurred, 21 fixed.
+- Sizing done: agent estimates on 74 items, agent values on 52 (commits
+  `1532327e4`, `02351eab9`).
+- Elicitation batch 1 (maintainer): 3 value comparisons, RSK-232 value 2.5,
+  human estimates for ISS-515 and IMP-431; IMP-356 revised 4.0 -> 3.0 (agent
+  number after maintainer said "maybe a bit high").
+- Elicitation paused: the priority surfaces are not yet trustworthy. Filed
+  ISS-544 (agent estimate divides the score but is never shown), ISS-545
+  (`references --role originates_from` gives the origin optionality, so
+  IMP-528 ranks first), ISS-546 (elicit probes terminal items).
 
 ## Next
 
+- Fix ISS-544 and ISS-545 (and ISS-546), then resume `compare elicit`.
 - Optionally theme `host` and `project`, and link-check the 80 two-record themes.
 - Re-run the report as new observations land; IMP-529 (version facet) would
   settle the stale-binary inferences made in batch C.
