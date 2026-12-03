@@ -333,5 +333,37 @@ class DumpThemesTest(unittest.TestCase):
     self.assertEqual(tomllib.loads(L.dump_themes(merged)), merged)
 
 
+class UpdateThemesTest(unittest.TestCase):
+  def test_update_overwrites_status_fields_of_existing_themes(self):
+    update = {"retrieve-query": {"status": "tracked", "links": ["IMP-001"], "status_checked": "2026-12-03"}}
+    merged = L.merge_themes(THEMES, {"update": update}, "memory")
+    first = merged["theme"][0]
+    self.assertEqual((first["status"], first["links"], first["keys"]), ("tracked", ["IMP-001"], ["a", "b"]))
+    self.assertEqual(L.validate_themes(merged, SURFACES), [])
+
+  def test_update_cannot_touch_identity_or_membership(self):
+    with self.assertRaises(ValueError):
+      L.merge_themes(THEMES, {"update": {"retrieve-query": {"keys": ["z"]}}}, "memory")
+    with self.assertRaises(ValueError):
+      L.merge_themes(THEMES, {"update": {"nope": {"status": "open"}}}, "memory")
+
+
+LINK_STATS = {
+  "retrieve-query": {"count": 5, "last_recorded": "2026-11-01T00:00:00Z"},
+  "gate-noise": {"count": 4, "last_recorded": "2026-12-02T00:00:00Z"},
+}
+
+
+class LinkPendingTest(unittest.TestCase):
+  def test_unchecked_and_recurred_since_check_are_pending(self):
+    # retrieve-query never checked; gate-noise checked 2026-12-03, nothing newer
+    self.assertEqual(L.link_pending(THEMES, LINK_STATS, min_records=3), ["retrieve-query"])
+    newer = dict(LINK_STATS, **{"gate-noise": {"count": 4, "last_recorded": "2026-12-04T09:00:00Z"}})
+    self.assertEqual(L.link_pending(THEMES, newer, min_records=3), ["gate-noise", "retrieve-query"])
+
+  def test_small_themes_wait(self):
+    self.assertEqual(L.link_pending(THEMES, LINK_STATS, min_records=6), [])
+
+
 if __name__ == "__main__":
   unittest.main()

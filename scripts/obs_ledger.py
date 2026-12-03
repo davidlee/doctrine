@@ -22,8 +22,10 @@ Subcommands:
   stats                        counts per repo and annotation coverage
   themes check                 validate themes.toml
   themes pending --out DIR     one brief per surface of keys in no theme and not loose
-  themes merge FILE --surface S
-                               validate a clustering proposal and write themes.toml
+  themes merge FILE [--surface S]
+                               validate a clustering or linking proposal; write themes.toml
+  themes link-pending --out DIR [--min N]
+                               one brief per surface of themes whose state needs checking
 
 The pure functions (normalise … sample) carry no disk, clock or environment.
 """
@@ -273,9 +275,12 @@ def annotator_known(rows: list[dict], themes: dict) -> dict:
   }
 
 
+UPDATABLE = ("status", "links", "fixed_in", "status_checked", "note")
+
+
 def merge_themes(themes: dict, proposal: dict, surface: str) -> dict:
-  """Apply one clustering proposal: new themes open on `surface`, `extend` adds keys
-  to existing themes, `loose` marks keys reviewed and left unthemed."""
+  """Apply one proposal: new themes open on `surface`, `extend` adds keys to existing
+  themes, `loose` marks keys reviewed and left unthemed, `update` sets state fields."""
   out = {
     "theme": [dict(t, keys=list(t["keys"])) for t in themes.get("theme", [])],
     "loose": {"keys": list(themes.get("loose", {}).get("keys", []))},
@@ -285,6 +290,10 @@ def merge_themes(themes: dict, proposal: dict, surface: str) -> dict:
     if tid not in by_id:
       raise ValueError(f"extend: no theme {tid!r}")
     by_id[tid]["keys"] += keys
+  for tid, fields in proposal.get("update", {}).items():
+    if tid not in by_id or not set(fields) <= set(UPDATABLE):
+      raise ValueError(f"update {tid!r}: unknown theme, or fields outside {', '.join(UPDATABLE)}")
+    by_id[tid].update(fields)
   for new in proposal.get("themes", []):
     out["theme"].append(
       {
@@ -299,6 +308,18 @@ def merge_themes(themes: dict, proposal: dict, surface: str) -> dict:
     )
   out["loose"]["keys"] += proposal.get("loose", [])
   return out
+
+
+def link_pending(themes: dict, stats: dict[str, dict], min_records: int) -> list[str]:
+  """Themes with at least `min_records` records whose state was never checked, or
+  that gained a record on a later day than the check."""
+  out = []
+  for t in themes.get("theme", []):
+    st = stats.get(t["id"], {"count": 0, "last_recorded": ""})
+    checked = str(t.get("status_checked") or "")
+    if st["count"] >= min_records and (not checked or st["last_recorded"][:10] > checked):
+      out.append(t["id"])
+  return sorted(out)
 
 
 THEME_FIELDS = ("id", "title", "surface", "status", "keys", "links", "fixed_in", "status_checked", "note")
@@ -538,10 +559,14 @@ def cmd_themes_pending(args) -> None:
 
 
 def cmd_themes_merge(args) -> None:
-  """Validate one surface's clustering proposal against themes.toml, then write it."""
+  """Validate a clustering or linking proposal against themes.toml, then write it.
+  Every updated theme is stamped `status_checked` today."""
   surfaces = load_toml(SCHEMA_PATH)["facets"]["surface"]["values"]
   summary = key_summary(current(read_jsonl(ANNOTATIONS)))
   proposal = json.loads(Path(args.file).read_text())
+  today = datetime.now(timezone.utc).date().isoformat()
+  for fields in proposal.get("update", {}).values():
+    fields.setdefault("status_checked", today)
   merged = merge_themes(load_themes(), proposal, args.surface)
   errors = validate_themes(merged, surfaces)
   placed = {k for t in merged["theme"] for k in t["keys"]} | set(merged["loose"]["keys"])
@@ -553,8 +578,48 @@ def cmd_themes_merge(args) -> None:
   left = [k for k in theme_pending({k: 1 for k in summary}, merged) if summary[k]["surface"] == args.surface]
   print(
     f"merged {len(proposal.get('themes', []))} new, {len(proposal.get('extend', {}))} extended, "
-    f"{len(proposal.get('loose', []))} loose; {len(left)} {args.surface} keys still pending"
+    f"{len(proposal.get('loose', []))} loose, {len(proposal.get('update', {}))} updated; "
+    f"{len(left)} {args.surface or 'surface-less'} keys still pending"
   )
+
+
+def theme_stats(records: list[dict], facets: dict[str, dict], themes: dict) -> dict[str, dict]:
+  """theme id → count, last_recorded, cited entity ids, and a few restatements."""
+  theme_of = {k: t["id"] for t in themes.get("theme", []) for k in t["keys"]}
+  out: dict[str, dict] = {}
+  for rec in records:
+    f = facets.get(rec["uid"], {})
+    tid = theme_of.get(f.get("recurrence_key"))
+    if rec["superseded_by"] or tid is None:
+      continue
+    st = out.setdefault(tid, {"count": 0, "last_recorded": "", "refs": {}, "restatements": []})
+    st["count"] += 1
+    st["last_recorded"] = max(st["last_recorded"], rec["recorded_at"])
+    for ref in rec["refs"]:
+      st["refs"][ref] = st["refs"].get(ref, 0) + 1
+    if len(st["restatements"]) < 3 and f.get("restatement"):
+      st["restatements"].append(f["restatement"])
+  return out
+
+
+def cmd_themes_link_pending(args) -> None:
+  """One brief per surface of themes whose links and status need (re)checking."""
+  themes = load_themes()
+  stats = theme_stats(read_jsonl(RECORDS_CACHE), current(read_jsonl(ANNOTATIONS)), themes)
+  todo = set(link_pending(themes, stats, args.min))
+  out = Path(args.out)
+  out.mkdir(parents=True, exist_ok=True)
+  by_surface: dict[str, list[dict]] = {}
+  for t in themes.get("theme", []):
+    if t["id"] in todo:
+      st = stats[t["id"]]
+      entry = {k: t.get(k) for k in ("id", "title", "note", "status", "links", "fixed_in", "keys")}
+      entry.update(st, last_recorded=st["last_recorded"][:10])
+      by_surface.setdefault(t["surface"], []).append(entry)
+  for surface, entries in sorted(by_surface.items()):
+    entries.sort(key=lambda e: -e["count"])
+    (out / f"link-{surface}.json").write_text(json.dumps(entries, indent=1, ensure_ascii=False))
+    print(f"{surface:14} {len(entries):4} themes, {sum(e['count'] for e in entries):4} records")
 
 
 def cmd_stats(_args) -> None:
@@ -596,8 +661,12 @@ def main(argv: list[str] | None = None) -> None:
   tp.set_defaults(fn=cmd_themes_pending)
   tm = th.add_parser("merge")
   tm.add_argument("file")
-  tm.add_argument("--surface", required=True)
+  tm.add_argument("--surface", default="", help="required when the proposal adds themes")
   tm.set_defaults(fn=cmd_themes_merge)
+  tl = th.add_parser("link-pending")
+  tl.add_argument("--out", required=True)
+  tl.add_argument("--min", type=int, default=3, help="smallest theme worth linking")
+  tl.set_defaults(fn=cmd_themes_link_pending)
   args = p.parse_args(argv)
   args.fn(args)
 
