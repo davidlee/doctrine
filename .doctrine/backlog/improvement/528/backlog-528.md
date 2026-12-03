@@ -51,9 +51,21 @@ query. Research tooling outside the product: `scripts/obs_ledger.py`,
 - Filed from the pass: IMP-529 (records carry no Doctrine version, so a
   client repo on an old binary looks like a regression) and ISS-534 (slice
   scaffold teaches a link label the CLI rejects).
+- Triage done (2026-12-03), maintainer decided each batch:
+  - A, CLI defects: filed ISS-535..542, IMP-530, IMP-531; merged into
+    IMP-512, IMP-517, ISS-358; boot-snapshot theme fixed in SL-267.
+  - B, planning and practice classes: filed IMP-532..535; merged into IMP-510
+    and IMP-324; left open `memory-claim-exceeds-measurement`,
+    `plan-phase-row-lacks-reading-list`, and `pi-run-request-ceiling-unsignalled`
+    (quotient tracks it: its IMP-015 and IDE-010/SL-006).
+  - C, recurrences: 4 marked fixed (stale client binaries or deliberate
+    design), `plan-vt-test-file-placement-unvalidated` re-pointed to IMP-438,
+    filed ISS-543 (install dry-run, incomplete SL-281 fix) and IMP-536
+    (memory validate checks cited paths).
+  - Report now: 3 unlinked (the deliberate leaves), 0 recurred, 21 fixed.
 
 ## Next
 
-- Triage the 30 checked-but-unlinked themes into backlog items (maintainer's call).
-- The 7 "fix landed, records continued" themes: confirm regression or stale binary.
 - Optionally theme `host` and `project`, and link-check the 80 two-record themes.
+- Re-run the report as new observations land; IMP-529 (version facet) would
+  settle the stale-binary inferences made in batch C.

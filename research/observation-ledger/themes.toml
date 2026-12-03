@@ -23,17 +23,16 @@ note = "Designs, plans and tranche placement maps address authored prose and sou
 id = "plan-vt-test-file-placement-unvalidated"
 title = "Plan VT test_file paths are never validated at plan time"
 surface = "planning"
-status = "open"
+status = "tracked"
 keys = [
   "plan-vt-test-file-unvalidated-placement",
   "plan-test-file-lacks-existing-test-seam",
 ]
 links = [
-  "IMP-256",
   "IMP-438",
 ]
 status_checked = "2026-12-03"
-evidence = "IMP-256 (resolved 2026-07-24 via SL-224) made the selector doctor flag VT test_file paths outside the design-target set — before this theme's newest record (2026-09-26) — so the unvalidated-placement defect recurred, and IMP-438 (open) owns the still-unchecked tier/test-seam axis."
+evidence = "Triage batch C (2026-12-03): not a recurrence: IMP-256 fixed the out-of-design-target axis; the later records are the free/owned/test-seam axes that IMP-438 owns."
 note = "A VT's test_file is accepted without checking whether the path is free, owned by the slice, or backed by an existing test seam."
 
 [[theme]]
@@ -1585,7 +1584,7 @@ note = "Neither design show nor apply can address one section of a large design.
 id = "runbook-projection-omits-steps-and-criteria"
 title = "Runbook steps and their criteria are not projected"
 surface = "design-run"
-status = "open"
+status = "fixed"
 keys = [
   "design-envelope-omits-outstanding-runbook-steps",
   "design-envelope-shows-runbook-step-id-without-criterion",
@@ -1593,8 +1592,9 @@ keys = [
 links = [
   "SL-262",
 ]
+fixed_in = "SL-262"
 status_checked = "2026-12-03"
-evidence = "SL-262 (done 2026-09-24) added the runbook ahead/cursor to the envelope, yet records up to 2026-10-16 still report steps projected by id with no criteria, and render/envelope.rs still prints bare step ids."
+evidence = "Triage batch C (2026-12-03): the envelope projects the cursor step with text; outstanding steps by id only is deliberate (SL-233 EX-14); the 10-16 record asks for a design change, not a regression."
 note = "Design show omits the outstanding runbook entirely, or renders steps by id alone, so completion criteria must be read out of shipped prompt files."
 
 [[theme]]
@@ -1665,7 +1665,7 @@ note = "The printed contract shows Provenance's enum tagging beside the field wh
 id = "apply-payload-contract-incomplete"
 title = "The apply payload contract is incomplete and inconsistent"
 surface = "design-run"
-status = "open"
+status = "fixed"
 keys = [
   "design-apply-payload-shape-undiscoverable",
   "design-act-variant-tagging-inconsistent",
@@ -1675,8 +1675,9 @@ keys = [
 links = [
   "SL-251",
 ]
+fixed_in = "SL-251"
 status_checked = "2026-12-03"
-evidence = "Checked SL-251 (done 2026-08-16) — the payload-contract slice — but its last record is 2026-10-16, so the defect recurred after that fix; DEC-227 (proposed) is a decision, not a backlog item."
+evidence = "Triage batch C (2026-12-03): design contract prints every payload type, unknown keys refused, apply --help names --input and the contract; post-fix records are minor wording residuals (declare template, batch semantics), not worth an item unless they recur."
 note = "Only one declare example is printed, with inconsistent act tagging and key casing, so payload shapes are reverse-engineered from serde errors instead of a fetchable contract."
 
 [[theme]]
@@ -1954,7 +1955,7 @@ note = "`memory retrieve` rejects a positional prose query while `memory search`
 id = "memory-search-ranking-ignores-query"
 title = "Retrieval ranking does not track the query"
 surface = "memory"
-status = "open"
+status = "fixed"
 keys = [
   "memory-search-relevance-blind",
   "memory-retrieve-topical-query-misses-engineering-memories",
@@ -1965,8 +1966,9 @@ links = [
   "ISS-465",
   "SL-275",
 ]
+fixed_in = "SL-275"
 status_checked = "2026-12-03"
-evidence = "ISS-465 with SL-275 (2026-09-29) added the relevance floor and zero-hit signal after showing the identical result set was the no-limit artefact, yet a 2026-10-18 record still reports free-text retrieve returning only the top hit, so it recurred."
+evidence = "Triage batch C (2026-12-03): memory search ranks by query today; free-text retrieve returns 8 hits; post-fix records (10-01 this repo, 10-18 oubliette) fit older binaries."
 note = "Search and retrieve hits are not selected by relevance to the query: unrelated rows surface for two different queries, topical hazard memories are missed, and a token present in ten items reports no match."
 
 [[theme]]
@@ -2095,7 +2097,7 @@ note = "`memory edit --key` binds the key only inside the record TOML without mi
 id = "memory-content-drifts-from-tree"
 title = "Stored memories keep naming things the tree no longer has"
 surface = "memory"
-status = "open"
+status = "tracked"
 keys = [
   "memory-record-stale-on-cited-paths-and-target-dir",
   "memory-pattern-claim-outdated-vs-code",
@@ -2103,11 +2105,12 @@ keys = [
   "signpost-memory-status-vocab-stale",
 ]
 links = [
+  "IMP-536",
   "CHR-021",
   "CHR-073",
 ]
 status_checked = "2026-12-03"
-evidence = "CHR-021 (closed 2026-07-03) audited shipped-memory currency and CHR-073 (resolved 2026-09-20) re-attested five specific memories, but a record on 2026-10-16 still finds a memory naming the deleted src/skills.rs, so nothing re-validates cited paths."
+evidence = "Triage batch C (2026-12-03): the CHR audits were one-off; memory validate does not check cited paths exist; filed IMP-536."
 note = "Memories retain cited paths, embed roots, removed tools and status vocabularies that no longer exist, and nothing re-validates them, so load-bearing claims must be disproved by hand mid-task."
 
 [[theme]]
@@ -2180,7 +2183,7 @@ note = "`memory edit` refuses shipped memory files and names no supported correc
 id = "review-show-omits-findings"
 title = "review show omits a review's findings, leaving a count and prose"
 surface = "review"
-status = "open"
+status = "fixed"
 keys = [
   "review-show-omits-findings",
   "review-show-hides-finding-tier",
@@ -2190,8 +2193,9 @@ links = [
   "IMP-490",
   "SL-278",
 ]
+fixed_in = "SL-278"
 status_checked = "2026-12-03"
-evidence = "IMP-490 (2026-09-26) and SL-278 (2026-10-05) did deliver it — `doctrine show RV-322` now prints the 18-row finding index and `review show RV-322 -f 6` prints detail — but the newest record (2026-11-22, repo `nemesis`) still had to read `.doctrine/review/112/review-112.toml` for F-6's sketch, so it recurred after the fix and the theme stays open."
+evidence = "Triage batch C (2026-12-03): show RV-322 prints the finding index and points to -f F-n; review findings hides verified by default and its help says so; post-fix records are client repos (oubliette 10-19, nemesis 11-22): stale binary or missed pointer."
 note = "review show never renders finding rows, so the structured tier carrying them is only reachable through --json and nothing in the prose output says so."
 
 [[theme]]
@@ -2598,17 +2602,18 @@ note = "The managed ignore block and install's suggested `git add` are generated
 id = "install-dry-run-plan-unfaithful"
 title = "install --dry-run does not report the plan the live run executes"
 surface = "guidance"
-status = "open"
+status = "tracked"
 keys = [
   "install-dry-run-omits-shadowed-managed-links",
   "install-dry-run-reports-removal-as-count-only",
   "install-dry-run-would-write-for-converged-tree",
 ]
 links = [
+  "ISS-543",
   "SL-281",
 ]
 status_checked = "2026-12-03"
-evidence = "SL-281 did fix two of the three symptoms (link lines and named `would prune <path>` rows), but a live check shows the headline symptom persists: a second `install --dry-run` on a fully converged tree still prints 39 `would write` lines because `install_ownership::plan` seeds writes from every wanted member unconditionally."
+evidence = "Triage batch C (2026-12-03): incomplete fix: SL-281 fixed two of three symptoms; dry-run on this tree prints 40 would-write rows; filed ISS-543."
 note = "The install dry-run reports would-write for an already converged tree, omits link lines for paths shadowed by real files, and reports removals as a bare count, so its preview can neither be trusted as a no-op check nor confirmed without a live run."
 
 [[theme]]
