@@ -16,7 +16,7 @@ source repos' .doctrine/observations/records/
         │  pending → pi annotates in batches → merge (validated)
         ▼
 annotations.jsonl             committed, append-only
-        │  theme pass (later)
+        │  theme pass
         ▼
 themes.toml                   committed, mutable: clusters ↔ backlog / slices
         │  db
@@ -37,6 +37,30 @@ themes.toml                   committed, mutable: clusters ↔ backlog / slices
   provenance (`annotator`, `annotated_at`). Nothing here writes to a source
   repo.
 
+## Themes
+
+`themes.toml` groups recurrence keys into themes. A theme is one defect, or one
+class of defect, that a single fix would resolve.
+
+- **Placement.** Every recurrence key is in exactly one theme, or on the
+  `loose` list (reviewed, a one-off). `themes pending` lists the keys in
+  neither, so a later pass sees only new keys.
+- **State.** `status` is `open`, `tracked` (`links` names the backlog item or
+  slice), or `fixed` (`fixed_in` names what fixed it). Each non-open status
+  carries `status_checked`, the date someone last verified it. A fixed theme
+  that gains records recorded after `status_checked` may be a regression.
+- **Granularity.** The first pass (2026-12-03, pi deepseek-flash, one run per
+  surface) often grouped a class of defect rather than a single defect. This
+  is common on `planning`, where the shared fix is usually guidance.
+  `host` and `project` were not themed.
+
+```sh
+python3 scripts/obs_ledger.py themes pending --out .cache/themes   # one brief per surface
+#   cluster each brief with theme-prompt.md (pi, judgement profile)
+python3 scripts/obs_ledger.py themes merge .cache/themes/out-<surface>.json --surface <surface>
+python3 scripts/obs_ledger.py themes check
+```
+
 ## Privacy
 
 The source repos hold no sensitive data (maintainer, 2026-12-03), so
@@ -49,8 +73,8 @@ annotations are committed without redaction. Verbatim record text stays in
 python3 scripts/obs_ledger.py ingest
 python3 scripts/obs_ledger.py stats
 python3 scripts/obs_ledger.py pending --out <scratch>/batches
-#   annotate each batch (pi, judgement profile); pass the existing
-#   recurrence keys so the annotator reuses them
+#   annotate each batch (pi, judgement profile); pass known.json (themes +
+#   recurring keys) so the annotator reuses existing keys
 python3 scripts/obs_ledger.py merge <scratch>/out-000.jsonl --annotator <model>
 python3 scripts/obs_ledger.py db
 python3 scripts/test_obs_ledger.py

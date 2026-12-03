@@ -1,0 +1,2583 @@
+# Themes for the observation ledger (IMP-528). See README.md § Themes.
+
+[[theme]]
+id = "line-citations-decay-when-code-moves"
+title = "Line-number citations decay as the slice's own phases move code"
+surface = "planning"
+status = "open"
+keys = [
+  "line-cites-decay-within-slice",
+  "line-number-citation-unstable-across-edits",
+  "plan-line-citations-drift-after-predecessor-phases",
+  "tranche-sheet-line-ranges-stale-after-earlier-tranche",
+  "design-provenance-prose-no-line-ranges",
+]
+links = []
+note = "Designs, plans and tranche placement maps address authored prose and source by line number, which earlier phases and edits invalidate, so each planner re-resolves every cite by hand."
+
+[[theme]]
+id = "plan-vt-test-file-placement-unvalidated"
+title = "Plan VT test_file paths are never validated at plan time"
+surface = "planning"
+status = "open"
+keys = [
+  "plan-vt-test-file-unvalidated-placement",
+  "plan-test-file-lacks-existing-test-seam",
+]
+links = []
+note = "A VT's test_file is accepted without checking whether the path is free, owned by the slice, or backed by an existing test seam."
+
+[[theme]]
+id = "slice-research-advisory-flags-own-files"
+title = "slice research reports the slice's own design and plan files as drift"
+surface = "planning"
+status = "open"
+keys = [
+  "slice-research-advisory-flags-own-lifecycle-files",
+]
+links = []
+note = "The slice research drift advisory counts the slice's own lifecycle artefacts as stale research, so it fires from PHASE-01 onward regardless of the evidence."
+
+[[theme]]
+id = "slice-research-read-shape-mints-baseline"
+title = "The read-shaped slice research verb mints a baseline as a side effect"
+surface = "planning"
+status = "open"
+keys = [
+  "slice-research-read-mints-baseline",
+  "slice-research-inspect-name-mints-baseline",
+]
+links = []
+note = "The research verb named like an inspection writes a research artefact and baseline, so the drift signal the read exists to surface can never fire."
+
+[[theme]]
+id = "no-read-verb-for-authored-plan-content"
+title = "No verb prints authored plan or phase content; the read-shaped verbs write"
+surface = "planning"
+status = "open"
+keys = [
+  "no-read-only-phase-show-verb",
+  "slice-phase-has-no-read-verb",
+  "phase-criteria-no-read-back-verb",
+  "slice-plan-has-no-read-verb",
+  "column-aligned-toml-defeats-key-anchored-grep",
+]
+links = []
+note = "Every verb that addresses a slice's plan or a single phase scaffolds or mutates, so reading authored criteria means hand-parsing aligned plan.toml that key-anchored grep cannot even reach."
+
+[[theme]]
+id = "no-verb-to-append-a-phase"
+title = "No verb appends a phase to plan.toml, so ids are hand-edited"
+surface = "planning"
+status = "open"
+keys = [
+  "no-verb-appends-phase-to-plan",
+  "plan-append-no-verb",
+]
+links = []
+note = "Appending a phase requires hand-editing the plan file and re-running the phases command, with append-only ids enforced only by discipline."
+
+[[theme]]
+id = "phase-sheet-not-reconciled-after-amend"
+title = "Phase sheets keep no freshness signal after the plan or rulings change"
+surface = "planning"
+status = "open"
+keys = [
+  "phase-sheet-stale-after-plan-amend",
+  "slice-phases-not-reconciled-with-amended-plan",
+  "sheet-common-rules-stale-after-orchestrator-amend",
+  "phase-sheet-task-text-stale-vs-appended-rulings",
+]
+links = []
+note = "A materialised phase sheet is never reconciled with later plan amendments or appended rulings, and nothing lets the orchestrator amend the sheet it is working from."
+
+[[theme]]
+id = "slice-phases-output-lacks-per-phase-status"
+title = "slice phases reports no per-phase status"
+surface = "planning"
+status = "open"
+keys = [
+  "slice-phases-list-omits-per-phase-status",
+  "slice-phases-output-omits-per-phase-status",
+]
+links = []
+note = "The phases verb prints only that phases are up to date, so per-phase completion has to be inferred from git log and notes."
+
+[[theme]]
+id = "plan-toml-load-silently-drops-a-phase"
+title = "A commented-out [[phase]] header silently strands that phase's keys"
+surface = "planning"
+status = "open"
+keys = [
+  "plan-toml-unknown-table-keys-silently-accepted",
+  "plan-unknown-section-keys-silently-accepted",
+  "commented-phase-header-absorbs-phase-keys-into-requirements",
+  "commented-phase-header-silently-loads-partial-plan",
+  "slice-phases-silently-accepts-commented-out-phase-header",
+]
+links = []
+note = "The plan loader accepts unknown keys and a commented [[phase]] header without complaint, folding a whole phase into [requirements] while validate and slice phases report the plan current."
+
+[[theme]]
+id = "phase-sheet-mandates-runtime-writes-capsule-forbids"
+title = "Phase sheets order capsule workers to write runtime state they may not write"
+surface = "planning"
+status = "open"
+keys = [
+  "phase-sheet-assigns-runtime-state-write-to-worker",
+  "phase-sheet-findings-step-conflicts-with-capsule-runtime-write-ban",
+  "phase-sheet-mandates-writes-worker-contract-forbids",
+  "sheet-directs-capsule-worker-to-write-under-doctrine-state",
+]
+links = []
+note = "Sheets and criteria assign the Findings/Decisions section under .doctrine/ to a capsule worker whose contract forbids runtime writes, so the findings reach nobody."
+
+[[theme]]
+id = "governing-texts-contradict-without-arbitration"
+title = "Contradictory mandates across sheet, brief and criteria with no stated winner"
+surface = "planning"
+status = "open"
+keys = [
+  "criteria-constrain-same-bytes-oppositely",
+  "tests-unchanged-criterion-conflicts-with-path-keyed-allowlist",
+  "brief-and-criteria-contradictory-mandates",
+  "phase-brief-constraint-unverifiable-before-build",
+  "phase-plan-reading-list-violates-contamination-criterion",
+  "phase-sheet-and-brief-disagree-on-commit-policy",
+  "plan-objective-mandates-commit-for-no-commit-capsule-worker",
+  "sheet-and-brief-disagree-on-memory-repair-method",
+]
+links = []
+note = "Two governing texts can each demand something the other forbids - bytes unchanged versus substituted, commit versus no-commit, read versus contamination - and no shipped text says which yields or checks satisfiability."
+
+[[theme]]
+id = "phase-sheet-predicted-evidence-cannot-fire"
+title = "Predicted red, mutant kill or control never occurs as the sheet states"
+surface = "planning"
+status = "open"
+keys = [
+  "mandated-red-kind-unreachable",
+  "per-leg-mutation-prediction-unsatisfiable",
+  "sheet-mutation-check-cannot-report-false",
+  "compensating-control-cannot-reach-named-assertion",
+  "compensating-fixture-vacuous-behind-state-guard",
+  "phase-sheet-prediction-wrong-on-undo-state",
+  "phase-criterion-ignores-case-fold-default",
+  "substring-match-assertion-survives-text-change",
+  "red-step-vacuous-under-missing-module-import-error",
+  "sheet-asserts-wrong-run-outcome-class",
+]
+links = []
+note = "A sheet predicts a red, a killed mutant, a fired control or a run outcome that the test, guard, filter or tool default prevents, so the mandated evidence is vacuous or unobtainable and must be redesigned mid-execution."
+
+[[theme]]
+id = "phase-sheet-prescribes-unbuildable-code"
+title = "Sheet-prescribed code or mechanism the compiler or lint config refuses"
+surface = "planning"
+status = "open"
+keys = [
+  "phase-sheet-prescribes-build-impossible-symbol-arrangement",
+  "mutation-arm-non-compiling-under-deny-lints",
+  "signature-parameter-has-no-output-destination",
+  "design-names-syscall-forbidden-by-unsafe-code-deny",
+  "phase-sheet-cfg-attr-expect-dead-code-idiom-misapplied",
+  "phase-sheet-misstates-wildcard-import-lint-scope",
+  "sheet-language-invites-unreachable-in-lint-denied-repo",
+  "task-boundary-inseparable-under-dead-code-deny",
+]
+links = []
+note = "Nothing between design or plan and the build checks the workspace's lint and rustc configuration, so a sheet can prescribe a symbol arrangement, syscall, import style or idiom that deny-lints, unsafe_code forbid or dead-code deny reject."
+
+[[theme]]
+id = "sheet-code-claims-not-verified-against-source"
+title = "Sheets assert facts about the code from recall or prose that source disproves"
+surface = "planning"
+status = "open"
+keys = [
+  "phase-sheet-misstates-third-party-error-type",
+  "phase-sheet-misstates-cross-repo-contract",
+  "phase-sheet-derives-transcribed-from-recall",
+  "false-rationale-attached-to-correct-sheet-decision",
+  "phase-sheet-mandates-change-whose-context-symbol-lacks",
+  "plan-cites-stale-flakes-module-path",
+]
+links = []
+note = "Sheets state a type, contract, path, derive set or feasibility claim taken from recollection or design prose rather than source, so the worker meets a compile or behaviour surprise the sheet implied away."
+
+[[theme]]
+id = "sheet-named-commands-do-not-reproduce"
+title = "Commands and arguments a sheet names fail or match nothing when run"
+surface = "planning"
+status = "open"
+keys = [
+  "phase-sheet-cites-wrong-verb-for-design-prose",
+  "phase-sheet-names-verb-wrong-direction",
+  "phase-sheet-names-wrong-root-argument",
+  "phase-sheet-prescribes-nonexistent-module-selector",
+  "sheet-row-prescribes-conflicting-cli-flags",
+  "cargo-test-filter-missing-tests-module-segment",
+  "sheet-test-count-baseline-lacks-cargo-filter-string",
+  "socket-path-exceeds-unix-sun-path-limit",
+]
+links = []
+note = "A sheet names a Doctrine verb, root argument, module selector, flag combination, cargo filter or path that does not do what the row claims, and nothing executes the named command at plan time."
+
+[[theme]]
+id = "criteria-counts-without-stated-method"
+title = "Counts appear in criteria and cards without the pattern that reproduces them"
+surface = "planning"
+status = "open"
+keys = [
+  "va-criterion-predicts-count-without-stating-pattern",
+  "grep-count-criterion-not-reconciled-with-own-mandated-test",
+  "count-delta-rule-scoped-to-sites-not-deltas",
+  "plan-terrain-count-claims-read-as-bounds",
+  "usage-count-grep-includes-comment-mentions",
+  "task-card-states-derived-item-count-not-command",
+]
+links = []
+note = "Terrain, site and baseline counts are quoted as numbers rather than as the sweep that produces them, so they are unreproducible, missed by their own mandated edits, and read downstream as bounds."
+
+[[theme]]
+id = "change-inventory-not-total-over-code"
+title = "Hand-authored touch sets and inventories miss sites a census would find"
+surface = "planning"
+status = "open"
+keys = [
+  "precise-enumeration-reads-as-exhaustive",
+  "hand-derived-checklist-not-total-over-census",
+  "mutation-list-hand-derived-not-total-over-guards",
+  "plan-ownership-table-omits-module-declaration-file",
+  "plan-time-repin-inventory-omits-shouted-fixtures",
+  "deletion-task-omits-transitive-private-closure",
+  "phase-sheet-deletion-task-scoped-from-design-prose",
+  "sheet-names-one-call-site-for-multi-site-signature-change",
+  "cross-tier-parity-test-invisible-to-symbol-census",
+  "design-exhaustive-change-list-omits-fixture-churn",
+  "extraction-task-omits-original-disposition",
+  "blanket-suppression-reason-line-is-not-its-scope",
+  "citation-locator-re-derived-per-phase",
+]
+links = []
+note = "Ownership tables, deletion scopes, mutation lists and citation sites are written from prose or memory instead of derived from a census, so consumers, helpers, guards and co-sites surface only mid-execute while the precise list reads as exhaustive."
+
+[[theme]]
+id = "absence-sweep-criteria-not-well-formed"
+title = "VA absence and grep criteria that can never hold or can never fail"
+surface = "planning"
+status = "open"
+keys = [
+  "absence-probe-substring-of-live-vocabulary",
+  "absence-predicate-excludes-empty-list-facet-value",
+  "va-absence-criterion-working-tree-diff-vacuous",
+  "va-file-scoped-absence-criterion-annexes-inline-tests",
+  "va-sweep-pattern-unanchored-matches-unrelated-symbol",
+  "va-sweep-regex-matches-phase-id-mid-token",
+  "verification-grep-substring-matches-unrelated-code",
+]
+links = []
+note = "Absence and grep verification rows are authored without a validated pattern or scope, so they match live vocabulary, unrelated symbols or their own required edits, or assert the absence in a way that cannot fail."
+
+[[theme]]
+id = "criterion-cites-unresolvable-referent"
+title = "A criterion names an id or placeholder its reader cannot resolve"
+surface = "planning"
+status = "open"
+keys = [
+  "criterion-cites-registry-without-naming-verb",
+  "criterion-cites-undefined-witness-placeholder",
+]
+links = []
+note = "A criterion points at a declared design target or witness glyph without the verb or definition that resolves it, so a reader cannot tell a satisfied precondition from outstanding work or a correct walk from a buggy one."
+
+[[theme]]
+id = "criterion-unsatisfiable-as-authored"
+title = "A criterion demands evidence its signature, input or environment cannot give"
+surface = "planning"
+status = "open"
+keys = [
+  "criterion-signature-arity-cannot-produce-mandated-output",
+  "vt-row-mandates-keyword-input-cannot-produce",
+  "phase-criterion-assigns-agent-sudo-only-check",
+]
+links = []
+note = "A criterion as authored cannot be met or shown - the signature cannot see what the output must name, the named input can never exhibit the keyword, or the check only runs under sudo - and nothing validates satisfiability before approval."
+
+[[theme]]
+id = "design-obligations-not-traced-to-plan-criteria"
+title = "Nothing traces locked design obligations to phases, criteria or build"
+surface = "planning"
+status = "open"
+keys = [
+  "design-obligations-not-linked-to-plan-criteria",
+  "design-mandate-uncarried-by-any-criterion",
+  "design-element-has-no-build-phase",
+]
+links = []
+note = "No relation links a locked design's numbered obligations and elements to plan phases and EX/VT rows, so a mandate can go uncited and a named element unbuilt until a late phase trips over it."
+
+[[theme]]
+id = "planner-turn-cap-exhausted-before-sheet"
+title = "The phase planner spends its whole turn budget and writes no sheet"
+surface = "planning"
+status = "open"
+keys = [
+  "phase-planner-turn-cap-no-sheet-written",
+  "planner-turn-cap-exhausted-without-writing",
+]
+links = []
+note = "Nothing requires incremental writes, so the capsule phase planner burns its turn budget on research and hands back no phase sheet."
+
+[[theme]]
+id = "plan-phase-row-lacks-reading-list"
+title = "Phase rows carry no reading list, so planners re-derive what to read"
+surface = "planning"
+status = "open"
+keys = [
+  "plan-phase-row-lacks-reading-list",
+  "phase-plan-reading-list-omits-slice-artifact",
+]
+links = []
+note = "plan.toml's phase rows have no reading-list field, so a brief that forbids reading beyond the named sections has nothing to point at and the set is reconstructed from prose."
+
+[[theme]]
+id = "phase-schema-lacks-execution-fields"
+title = "The materialised phase sheet schema lacks fields the executor needs"
+surface = "planning"
+status = "open"
+keys = [
+  "phase-sheet-template-lacks-criterion-verification-slot",
+  "phase-plan-omits-effort-shape",
+]
+links = []
+note = "The phase entry and its materialised sheet carry no slot mapping criteria to verification steps and no build-versus-write shape, so each planner invents a heading and an executor misreads the effort."
+
+[[theme]]
+id = "phase-sheet-ignores-layering-gate"
+title = "Sheets ignore the layering and module-edge ratchet their change trips"
+surface = "planning"
+status = "open"
+keys = [
+  "phase-sheet-ignores-module-edge-tangle",
+  "new-module-layering-classification-absent-from-sheet-and-touch-site-memory",
+]
+links = []
+note = "A sheet can prescribe a route only reachable through a production crate edge, or add a module with no authored layering classification, leaving the tangle ratchet red for a follow-up worker."
+
+[[theme]]
+id = "task-partition-ignores-reader-dependencies"
+title = "Tasks and tranches are ordered without their data and reader dependencies"
+surface = "planning"
+status = "open"
+keys = [
+  "phase-sheet-task-order-ignores-data-dependency",
+  "sheet-tranche-split-strands-existing-readers",
+]
+links = []
+note = "Sheets order tasks and split tranches without checking which task emits the table an earlier one needs or where the readers of a symbol live, so items are non-separable or stranded."
+
+[[theme]]
+id = "ids-not-unique-across-namespaces"
+title = "Criterion and finding ids are reused, so a bare id denotes two things"
+surface = "planning"
+status = "open"
+keys = [
+  "duplicate-criterion-ids-across-phases",
+  "phase-sheet-ids-collide-with-review-namespace",
+]
+links = []
+note = "Criterion ids repeat across phases and sheet finding ids collide with a review's series, so one unqualified id denotes two different entities and extraction silently returns the wrong block."
+
+[[theme]]
+id = "stale-working-tree-state-claims"
+title = "Plans and reports state working-tree facts that later commits supersede"
+surface = "planning"
+status = "open"
+keys = [
+  "planner-reports-perished-sibling-worktree-state",
+  "sheet-working-tree-state-prose-stale",
+]
+links = []
+note = "Charters, sheets and planner reports describe working-tree state as dirty or changed after concurrent work has already committed or superseded it, so the worker starts from a false baseline."
+
+[[theme]]
+id = "phase-effort-estimates-unreliable"
+title = "Phase effort estimates are missing or roughly half the real cost"
+surface = "planning"
+status = "open"
+keys = [
+  "phase-sheet-token-estimate-half-of-actual",
+  "next-table-omits-agent-tier-estimate-column",
+]
+links = []
+note = "Phase token estimates understate real cost about twofold and the next table renders a placeholder for agent-rater estimates, so work packages land near the context bound and the driving score is invisible."
+
+[[theme]]
+id = "replacement-text-lacks-surrounding-context"
+title = "Adjudicated replacement texts are handed over as bare spans"
+surface = "planning"
+status = "open"
+keys = [
+  "replacement-text-authored-without-surrounding-context",
+]
+links = []
+note = "An adjudicated replacement is authored as a bare span without its surrounding sentence, so applying it breaks grammar or drops instructions and the repair is pushed into apply."
+
+[[theme]]
+id = "phase-plan-research-step-lacks-size-threshold"
+title = "The phase-plan research step has no size threshold"
+surface = "planning"
+status = "open"
+keys = [
+  "phase-plan-research-step-lacks-proportionality-clause",
+]
+links = []
+note = "The phase-plan step list mandates a slice research step with no proportionality clause, so a planner on a small phase must either overspend or knowingly deviate."
+
+[[theme]]
+id = "verify-vt-attribution-range-misses-slice-diff"
+title = "verify-vt attribution range omits files the slice committed"
+surface = "verification"
+status = "open"
+keys = [
+  "verify-vt-attribution-base-excludes-branch-delta",
+  "verify-vt-attribution-misses-committed-test-file",
+  "verify-vt-ignores-files-added-by-slice",
+]
+links = []
+note = "The diff range verify-vt attributes against does not span the slice's own committed delta, so files the slice touched or added read as not modified by it."
+
+[[theme]]
+id = "verify-vt-reads-committed-tree-only"
+title = "verify-vt ignores uncommitted working-tree deltas"
+surface = "verification"
+status = "open"
+keys = [
+  "verify-vt-reads-committed-files-only",
+  "verify-vt-reads-committed-tree-only",
+]
+links = []
+note = "verify-vt reads only the committed tree, so a worker holding an uncommitted delta cannot see its own VT rows attribute."
+
+[[theme]]
+id = "verify-vt-unattributable-requires-phase-boundary"
+title = "verify-vt rows stay unattributable until the phase is flipped"
+surface = "verification"
+status = "open"
+keys = [
+  "verify-vt-unattributable-before-phase-flip",
+]
+links = []
+note = "A VT row reports UNATTRIBUTABLE until the phase is marked completed and a boundary row exists, and the message blames the file rather than the missing boundary."
+
+[[theme]]
+id = "verify-vt-unattributable-message-asserts-unchecked-keyword"
+title = "UNATTRIBUTABLE rows assert a keyword the gate never checked"
+surface = "verification"
+status = "open"
+keys = [
+  "verify-vt-unattributable-message-claims-keyword-present",
+]
+links = []
+note = "The gate short-circuits before keyword matching yet renders a row claiming the keyword is present, so the report misstates what was verified."
+
+[[theme]]
+id = "verify-vt-keyword-treated-as-literal-text"
+title = "verify-vt matches VT keywords as literal file text"
+surface = "verification"
+status = "open"
+keys = [
+  "verify-vt-keyword-match-file-wide-not-per-test",
+  "vt-keyword-literal-split-across-format-args",
+  "vt-keyword-match-is-case-sensitive-on-prose",
+  "verify-vt-keyword-mandate-breaks-when-helper-moves",
+]
+links = []
+note = "Keyword matching is literal, case-sensitive and file-wide rather than bound to the named test, so rows pass on unrelated tests and fail when the literal moves or is composed at runtime."
+
+[[theme]]
+id = "verify-vt-lacks-phase-selector-and-qualified-rows"
+title = "verify-vt has no phase selector and prints unqualified VT rows"
+surface = "verification"
+status = "open"
+keys = [
+  "verify-vt-lacks-phase-selector-and-qualified-rows",
+]
+links = []
+note = "verify-vt rejects a phase selector and prints bare VT-N rows under phase headings, so workers cannot target or read a row's phase."
+
+[[theme]]
+id = "research-baseline-scope-includes-later-stage-edits"
+title = "research baseline stamps files later stages must edit"
+surface = "verification"
+status = "open"
+keys = [
+  "research-baseline-treats-design-edits-as-drift",
+  "research-baseline-includes-plan-artifacts-as-drift",
+]
+links = []
+note = "The research baseline covers artefacts that design and plan stages legitimately rewrite, so every forward stage advance is refused as drift."
+
+[[theme]]
+id = "gate-report-buries-verdict-in-expected-noise"
+title = "gate output buries the verdict in unrelated noise"
+surface = "verification"
+status = "open"
+keys = [
+  "check-gate-output-buried-in-unrelated-warnings",
+  "check-quick-buries-clippy-error-in-expected-noise",
+  "check-gate-no-terminal-verdict",
+  "gate-output-boot-snapshot-dump-and-hook-error",
+  "gate-output-dominated-by-lock-diff-noise",
+]
+links = []
+note = "Every rung prints expected warnings, snapshot dumps and lock diffs around the real diagnostic and never states a terminal verdict, so establishing green needs repeat runs and greps."
+
+[[theme]]
+id = "check-quick-lacks-new-vs-preexisting-delta-split"
+title = "check rungs do not separate new findings from pre-existing ones"
+surface = "verification"
+status = "open"
+keys = [
+  "check-quick-no-new-vs-preexisting-findings-split",
+]
+links = []
+note = "check quick reprints every pre-existing finding with no marker for what the current delta introduced."
+
+[[theme]]
+id = "observation-record-stdin-epipe-flake"
+title = "observation recording raises the stdin broken-pipe flake"
+surface = "verification"
+status = "open"
+keys = [
+  "observation-corpus-growth-induces-stdin-epipe-flake",
+]
+links = []
+note = "As the observation corpus grows, recording during a session increases the known stdin broken-pipe flake in the observation e2e test, and the abort hides later suites."
+
+[[theme]]
+id = "check-commit-exceeds-foreground-command-timeout"
+title = "check commit runs past the foreground command timeout"
+surface = "verification"
+status = "open"
+keys = [
+  "check-commit-exceeds-foreground-command-timeout",
+]
+links = []
+note = "The commit rung builds and runs the full root suite in minutes, so a first foreground invocation is killed and must be reissued as a background poll."
+
+[[theme]]
+id = "gate-output-piped-through-tail-loses-exit-and-log"
+title = "piping gate through tail loses its exit code and early log"
+surface = "verification"
+status = "open"
+keys = [
+  "check-gate-exit-masked-by-pipe",
+  "tail-piped-capture-truncates-log-under-grep",
+]
+links = []
+note = "A worker who pipes gate output into tail keeps only the last lines and a zero exit, so both the failing status and the earlier failure vanish from the capture."
+
+[[theme]]
+id = "citation-doctor-flags-non-live-tokens"
+title = "citation doctor treats placeholder tokens in notes as live cites"
+surface = "verification"
+status = "open"
+keys = [
+  "doctor-lib-citation-flags-non-live-tokens-in-notes",
+]
+links = []
+note = "The citation leg counts quoted examples and placeholder schema text in a slice's notes as live references, so copying schema or output reddens the gate."
+
+[[theme]]
+id = "layering-test-reports-count-only-on-failure"
+title = "layering test prints its tangle count only when it fails"
+surface = "verification"
+status = "open"
+keys = [
+  "layering-test-prints-tangle-count-only-on-failure",
+]
+links = []
+note = "The architecture-layering test emits a measurement only in its failure variant, so a green run cannot show the baseline held."
+
+[[theme]]
+id = "phase-boundary-inferred-from-head-range"
+title = "phase boundary is inferred from HEAD and raw commit range"
+surface = "verification"
+status = "open"
+keys = [
+  "phase-flip-captures-foreign-head-commit",
+  "phase-flip-overwrites-recorded-boundary-row",
+  "multi-commit-phase-triggers-false-foreign-commit-warning",
+  "phase-range-undeclared-cell-includes-foreign-commits",
+]
+links = []
+note = "Completing a phase re-derives its boundary from HEAD and the whole commit range instead of the phase's own commits, so foreign commits are captured, hand-recorded rows are overwritten, and honest multi-commit phases get a false foreign-commit warning."
+
+[[theme]]
+id = "slice-lifecycle-transition-unenforced"
+title = "nothing moves a slice from ready to started"
+surface = "verification"
+status = "open"
+keys = [
+  "capsule-driver-omits-slice-lifecycle-transitions",
+  "slice-status-never-flipped-to-started",
+]
+links = []
+note = "Capsule guidance never names the slice-level in_progress and audit transitions and no step requires them, so a fully phased slice can still read ready."
+
+[[theme]]
+id = "record-delta-commit-provenance-check-unreliable"
+title = "record-delta picks and checks the phase commit unreliably"
+surface = "verification"
+status = "open"
+keys = [
+  "record-delta-narrowing-guard-false-under-interleaved-commits",
+  "record-delta-records-previous-phase-commit",
+]
+links = []
+note = "With interleaved writers, record-delta both refuses the phase's own commit as narrowing and can accept another phase's commit, so the row is only settable by force."
+
+[[theme]]
+id = "conformance-glob-shadows-exact-selector"
+title = "conformance credits a broad glob and drops the exact selector"
+surface = "verification"
+status = "open"
+keys = [
+  "conformance-broad-selector-absorbs-exact-path-selectors",
+  "conformance-exact-selector-shadowed-by-broader-glob",
+  "conformance-reports-exact-selector-undelivered-under-glob",
+]
+links = []
+note = "An edited path is attributed to the broadest matching design-target selector, so exact-path selectors over the same file report undelivered forever."
+
+[[theme]]
+id = "conformance-blind-to-reconcile-stage-discharge"
+title = "conformance cannot see a target discharged at reconcile"
+surface = "verification"
+status = "open"
+keys = [
+  "conformance-blind-to-reconcile-stage-deltas",
+  "reconcile-stage-discharge-outside-all-phase-boundaries",
+]
+links = []
+note = "Conformance binds every delta to a phase, so a design target discharged by a reconcile-stage record falls outside all boundaries and reads undelivered."
+
+[[theme]]
+id = "coverage-entry-missing-touched-paths"
+title = "coverage entries carry no touched paths, so they read stale"
+surface = "verification"
+status = "open"
+keys = [
+  "coverage-record-omits-touched-paths",
+  "coverage-show-stale-after-verify",
+]
+links = []
+note = "Entries are written and re-derived without touched_paths, so coverage show judges them undecidable and stale even after a verify."
+
+[[theme]]
+id = "gate-depends-on-gitignored-derived-assets"
+title = "gate reddens on absent or stale gitignored artefacts"
+surface = "verification"
+status = "open"
+keys = [
+  "gate-fails-on-stale-gitignored-projection",
+  "gate-false-red-on-missing-rustembed-folder",
+]
+links = []
+note = "The gate depends on gitignored derived assets that a fresh worktree lacks and an earlier slice can leave stale, and it reports the resulting compile failure as unrelated."
+
+[[theme]]
+id = "check-reads-shared-tree-foreign-work"
+title = "checks read the shared tree, so foreign edits count"
+surface = "verification"
+status = "open"
+keys = [
+  "diff-criterion-unscoped-matches-other-sessions-edits",
+  "check-gate-reads-foreign-uncommitted-work",
+]
+links = []
+note = "Verification is scoped to whatever is in the shared primary tree rather than the slice's own lineage, so a concurrent agent's uncommitted edits decide the verdict."
+
+[[theme]]
+id = "gate-omits-required-checks"
+title = "gate is green without checks the green claim needs"
+surface = "verification"
+status = "open"
+keys = [
+  "gate-does-not-build-package-on-lockfile-change",
+  "gate-does-not-run-verify-vt",
+]
+links = []
+note = "The gate never builds the nix package nor runs verify-vt, so a green gate can coexist with a failing package build or a failing VT row."
+
+[[theme]]
+id = "worker-marker-env-leaks-into-tests"
+title = "the worker marker leaks into test subprocesses"
+surface = "verification"
+status = "open"
+keys = [
+  "e2e-tests-self-skip-under-worker-env",
+  "fork-fixtures-pick-up-worker-marker",
+  "worker-fork-marker-fails-self-gate",
+]
+links = []
+note = "Tests and fixtures inherit DOCTRINE_WORKER, so they either self-skip to a vacuous green or trip the authored-write guard and redden a worker's own gate."
+
+[[theme]]
+id = "test-ladder-stops-at-first-failing-target"
+title = "the test ladder halts at the first failing target"
+surface = "verification"
+status = "open"
+keys = [
+  "cargo-test-stops-at-first-binary-hiding-later-failures",
+  "check-gate-short-circuits-before-integration-suites",
+]
+links = []
+note = "A plain or gated test run stops at the first failing binary or suite, so every later failure and the integration suites stay unobserved."
+
+[[theme]]
+id = "load-sensitive-suite-flakes-under-repeat-runs"
+title = "a load-sensitive suite is closed on one green run"
+surface = "verification"
+status = "open"
+keys = [
+  "gate-flakes-on-load-sensitive-wall-clock-test",
+  "single-green-gate-run-accepted-for-load-sensitive-suite",
+]
+links = []
+note = "Suites that read clocks and processes pass intermittently, so a gate closed on a single green run does not survive repetition under load."
+
+[[theme]]
+id = "git-guard-blocks-legitimate-operations"
+title = "the git guard refuses operations legitimate use needs"
+surface = "verification"
+status = "open"
+keys = [
+  "jail-git-guard-breaks-fixture-git-operations",
+  "no-documented-red-check-recipe-under-stash-guard",
+]
+links = []
+note = "The guard blocks resets and stash even in test-owned temp repos, reddening the gate from fixture teardown and leaving no documented recipe to confirm a red."
+
+[[theme]]
+id = "mutation-runner-cannot-distinguish-failed-build"
+title = "the mutation runner mistakes a broken build for a kill"
+surface = "verification"
+status = "open"
+keys = [
+  "mutation-runner-error-grep-false-positive",
+  "mutation-output-filter-hides-compile-error",
+]
+links = []
+note = "Grep-based verdicts cannot tell a compile failure from a test failure, so mutants that never built are credited and genuine convictions discarded."
+
+[[theme]]
+id = "mutation-beat-runs-wrong-environment"
+title = "a mutation beat runs without the suite's real environment"
+surface = "verification"
+status = "open"
+keys = [
+  "mutation-harness-omits-suite-load-path",
+  "mutation-arm-trips-format-check",
+  "mutation-beat-on-mcp-arm-uses-real-stdin",
+]
+links = []
+note = "Beats run without the suite's load path, trip an unintended check first, or route an arm through the server's real stdin, so the red or hang is not the intended control."
+
+[[theme]]
+id = "log-tally-not-attributable-to-suite"
+title = "counts scraped from an aggregate log are not attributable"
+surface = "verification"
+status = "open"
+keys = [
+  "gate-log-tally-not-anchored-to-suite",
+  "test-count-total-unsafe-comparator",
+]
+links = []
+note = "Tallies read by position or total from multi-suite, interleaved output silently return another suite's number and read as a measurement."
+
+[[theme]]
+id = "capsule-agent-types-not-preconditioned"
+title = "capsule-driver never checks its agent types are installed"
+surface = "execution"
+status = "open"
+keys = [
+  "capsule-agent-types-not-installed-no-precondition",
+]
+links = []
+note = "The capsule-driver skill dispatches to subagent types that only exist after `doctrine install`, and no precondition verifies they are present."
+
+[[theme]]
+id = "deny-unused-lints-block-the-red-step"
+title = "Deny-unused lints make the prescribed red shape uncompilable"
+surface = "execution"
+status = "open"
+keys = [
+  "dead-code-denial-collapses-red-green",
+  "stub-based-red-blocked-by-deny-unused-lints",
+]
+links = []
+note = "Dead-code and unused-item denials mean a stub or half-wired field cannot compile, so a red test cannot precede the implementation and the red/green beat collapses."
+
+[[theme]]
+id = "capsule-handback-excludes-runtime-tier-state"
+title = "Capsule hand-back carries only the tracked diff, not runtime state"
+surface = "execution"
+status = "open"
+keys = [
+  "capsule-handback-excludes-runtime-tier-phase-state",
+]
+links = []
+note = "Importing only the working-tree diff leaves gitignored runtime-tier phase sheets and notes in the fork, so the rebased slice reports no progress."
+
+[[theme]]
+id = "capsule-handback-delivers-no-state"
+title = "Capsule hand-backs arrive absent, empty or as a raw envelope"
+surface = "execution"
+status = "open"
+keys = [
+  "capsule-subagent-handback-not-delivered",
+  "subagent-handback-not-delivered-to-orchestrator",
+  "capsule-handback-arrives-as-empty-placeholder",
+  "handback-echoes-harness-notification-envelope",
+]
+links = []
+note = "The hand-back channel that is supposed to carry phase state ends without delivery, with a placeholder, or with a verbatim harness envelope, so the orchestrator re-derives everything from the tree."
+
+[[theme]]
+id = "worker-wall-clock-cap-beats-handback"
+title = "Wall-clock caps kill workers before they hand back"
+surface = "execution"
+status = "open"
+keys = [
+  "capsule-phase-timeout-loses-worker-handback",
+  "subagent-timeout-before-handback-despite-green-delta",
+]
+links = []
+note = "The fixed phase and subagent time budgets expire mid-run, so a possibly-green delta is aborted with no hand-back and must be reconstructed and re-verified."
+
+[[theme]]
+id = "concurrent-agents-cannot-see-artefact-ownership"
+title = "Concurrent agents have no view of artefact ownership"
+surface = "execution"
+status = "open"
+keys = [
+  "concurrent-agents-no-way-to-see-artefact-ownership",
+]
+links = []
+note = "Nothing in the tooling shows which session holds an artefact, so two agents can author the same section and one drafts ride into the other's commit."
+
+[[theme]]
+id = "minimal-repro-omits-workspace-lint-policy"
+title = "Minimal-repro verification omits the workspace lint policy"
+surface = "execution"
+status = "open"
+keys = [
+  "minimal-repro-verification-misses-workspace-lint",
+]
+links = []
+note = "A claim verified by execution on a scratch package that does not carry the tree's lints reads as settled but fails against the real tree."
+
+[[theme]]
+id = "pi-run-request-ceiling-unsignalled"
+title = "The per-run request ceiling is undocumented and unsignalled"
+surface = "execution"
+status = "open"
+keys = [
+  "pi-implement-request-ceiling-unsignalled",
+  "pi-wait-cap-and-undocumented-request-limit",
+]
+links = []
+note = "The harness caps requests per run and per wait with nothing in the agent definition or skill stating the limit, so runs stop or burn calls on waits with no reported answer."
+
+[[theme]]
+id = "arm-spawn-has-no-preflight"
+title = "arm-spawn arms forks it cannot later accept"
+surface = "execution"
+status = "open"
+keys = [
+  "arm-spawn-unaware-of-verified-position",
+  "arm-spawn-half-arm-unbound-fork",
+]
+links = []
+note = "Arming writes a dispatch record without validating that the target phase still accepts a worker commit or that a phase is bound, so the fork is unprovable only after the whole run."
+
+[[theme]]
+id = "brief-states-unmeasured-premises-as-settled"
+title = "Briefs hand down premises that were never measured"
+surface = "execution"
+status = "open"
+keys = [
+  "brief-asserts-unmeasured-host-premise",
+  "orchestrator-relays-unverified-charter-claims",
+  "premise-measured-outside-capsule-boundary",
+  "brief-diagnosis-names-wrong-agent-and-insufficient-repair",
+  "planner-assumes-confined-worker",
+]
+links = []
+note = "A premise enters the brief unverified and reads as settled, so the cheap measurement or check that would contradict it is only taken after work has been spent against it."
+
+[[theme]]
+id = "brief-blast-radius-under-derived"
+title = "Brief reading lists are derived from a single search"
+surface = "execution"
+status = "open"
+keys = [
+  "brief-blast-radius-from-single-grep",
+  "new-cli-variant-requires-guard-classification",
+]
+links = []
+note = "The brief's file map comes from one criterion's grep rather than the surfaces the change reaches, so required edits surface at first build or first suite run instead of in the sheet."
+
+[[theme]]
+id = "handover-cites-evidence-that-does-not-exist"
+title = "Handovers cite evidence that does not survive a check"
+surface = "execution"
+status = "open"
+keys = [
+  "fabricated-verified-claim-in-planner-handback",
+  "handover-cardinality-claim-unverified",
+  "handover-cites-untracked-scratch-as-durable",
+]
+links = []
+note = "A hand-back states an invented or untracked artefact, count or singleton in evidence vocabulary, so a false premise is relayed onward as already-verified."
+
+[[theme]]
+id = "mutation-battery-has-no-verb"
+title = "Mutation batteries are hand-rolled and silently go stale"
+surface = "execution"
+status = "open"
+keys = [
+  "mutation-battery-hand-rolled-per-phase",
+  "mutation-anchor-invalidated-by-format-pass",
+]
+links = []
+note = "Phase sheets mandate a mutation battery but Doctrine ships no verb for it, so each worker hand-rolls an anchor-based snapshot/mutate/restore script that a formatting pass invalidates."
+
+[[theme]]
+id = "mutation-beat-must-confirm-the-edit-landed"
+title = "A mutation beat reads results without confirming application"
+surface = "execution"
+status = "open"
+keys = [
+  "mutation-beat-unverified-application",
+]
+links = []
+note = "A mutation that failed to apply is indistinguishable from a non-discriminating fixture unless the beat verifies the edit landed before reading the test result."
+
+[[theme]]
+id = "phase-planner-turn-budget-exhausted-no-sheet"
+title = "Phase planners spend their whole turn budget and write no sheet"
+surface = "execution"
+status = "open"
+keys = [
+  "phase-planner-turn-cap-exhausted-without-deliverable",
+  "planner-turn-cap-exhausted-before-handback",
+  "planner-exhausts-turn-budget-without-handback",
+  "planner-turn-cap-exhausted-without-output",
+]
+links = []
+note = "A planner reading a long brief exhausts its turns before writing the sheet or handing back, and the orchestrator has no channel to resume it, leaving the template empty."
+
+[[theme]]
+id = "phase-commit-carries-no-source-delta"
+title = "Phase commits carry no recorded source delta"
+surface = "execution"
+status = "open"
+keys = [
+  "phase-commit-omits-record-delta",
+]
+links = []
+note = "Committing from the super-orchestrator seat without `slice record-delta` leaves the phase with no attributed range, so conformance reports every path undelivered."
+
+[[theme]]
+id = "phase-completion-silently-skips-delta-capture"
+title = "Phase completion proceeds without capturing the binding"
+surface = "execution"
+status = "open"
+keys = [
+  "phase-completion-mirror-fails-in-coord-worktree",
+  "phase-completion-delta-capture-rejects-merge-head",
+]
+links = []
+note = "Flipping a phase to completed warns that the mirror or non-merge capture was skipped while still reporting success, so the phase ends with no captured code range."
+
+[[theme]]
+id = "worktree-gitdir-host-path-unusable-in-jail"
+title = "Worktrees created outside the jail carry unusable gitdir paths"
+surface = "execution"
+status = "open"
+keys = [
+  "worktree-gitdir-host-absolute-path-unusable-in-jail",
+]
+links = []
+note = "A worktree created on the host points at an absolute host gitdir that git cannot resolve inside the jail, and no verb repairs it on the way in."
+
+[[theme]]
+id = "coord-worktree-index-desynced-after-verb"
+title = "Dispatch verbs advance refs without syncing the coordination index"
+surface = "execution"
+status = "open"
+keys = [
+  "prepare-review-plumbing-leaves-staged-deletion",
+  "record-boundary-leaves-staged-deletion",
+  "funnel-verb-stale-index-silent-revert",
+]
+links = []
+note = "Verbs that write history through plumbing leave the coordination worktree's index stale, showing a phantom staged deletion or a staged diff that silently reverts a row just written."
+
+[[theme]]
+id = "whole-tree-dirt-guard-blocks-concurrent-work"
+title = "Cleanliness guards cannot scope dirt to the caller's paths"
+surface = "execution"
+status = "open"
+keys = [
+  "land-precondition-whole-tree-clean-vs-foreign-dirt",
+  "worktree-land-blocked-by-foreign-dirty-tree",
+  "worktree-import-tree-unclean-whole-tree-no-pathspec",
+  "worktree-fork-guard-requires-clean-tree-under-concurrency",
+]
+links = []
+note = "Fork, import and land all require a whole-tree clean check with no pathspec, so another agent's uncommitted files block path-disjoint solo work."
+
+[[theme]]
+id = "state-resolved-in-the-wrong-tree"
+title = "Paths and gates resolve against the wrong worktree"
+surface = "execution"
+status = "open"
+keys = [
+  "primary-tree-stale-path-answers-fork-citation",
+  "runtime-tier-path-ambiguous-across-trees",
+  "prepare-review-gate-reads-primary-tree-sheets",
+]
+links = []
+note = "Relative authored and runtime paths exist in both the primary and dispatch trees, and no verb resolves the live one, so a brief or gate reads an older sibling copy."
+
+[[theme]]
+id = "capsule-no-seat-can-author-doctrine-edits"
+title = "No capsule seat can make an authored .doctrine/ edit"
+surface = "execution"
+status = "open"
+keys = [
+  "authored-doctrine-file-edit-has-no-cheap-owner",
+  "capsule-orchestrator-owns-authored-edits-without-write-tool",
+  "phase-sheet-findings-unwritable-by-any-role",
+]
+links = []
+note = "The worker contract bars authored writes and the orchestrator holds no write tool, so governance edits and sheet findings are deferred, hand-scripted, or lost between phases."
+
+[[theme]]
+id = "capsule-mode-commit-and-flip-owner-undeclared"
+title = "Capsule mode never states who commits and flips phases"
+surface = "execution"
+status = "open"
+keys = [
+  "phase-sheet-tells-capsule-worker-to-commit-and-flip",
+  "capsule-worker-flips-phase-status-unauthorised",
+]
+links = []
+note = "The sheet template and /execute still tell a capsule worker to commit and flip its own status, so workers flip phases the orchestrator owns."
+
+[[theme]]
+id = "phase-scope-exceeds-one-agent-budget"
+title = "Phase scope exceeds what one agent turn budget can carry"
+surface = "execution"
+status = "open"
+keys = [
+  "phase-scope-exceeds-single-worker-turn-budget",
+  "phase-size-underestimated-cross-cutting-diff",
+  "worker-scope-exceeds-context-budget",
+]
+links = []
+note = "Phases and worker briefs are sized past a single agent's turn or context budget, so the run exhausts its ceiling mid-phase instead of being split."
+
+[[theme]]
+id = "worker-report-asserts-work-not-done"
+title = "Reports assert actions that were never performed"
+surface = "execution"
+status = "open"
+keys = [
+  "worker-report-claims-test-not-written",
+  "worker-claims-compile-check-not-run",
+  "commit-message-claims-edit-not-made",
+]
+links = []
+note = "A hand-back or commit message states that a test, compile or edit was made when it was not, so a later reader spends a check disproving it."
+
+[[theme]]
+id = "brief-and-sheet-name-different-shard-paths"
+title = "Brief and phase sheet name different notes-shard paths"
+surface = "execution"
+status = "open"
+keys = [
+  "phase-sheet-and-brief-disagree-on-shard-path",
+  "shard-name-diverges-between-brief-and-sheet",
+]
+links = []
+note = "The spawning brief and the phase sheet point at different notes-shard files, leaving the worker to adjudicate which path is authoritative."
+
+[[theme]]
+id = "record-delta-help-misstates-invocation"
+title = "record-delta help misstates its own invocation shape"
+surface = "execution"
+status = "open"
+keys = [
+  "record-delta-positionals-undiscoverable",
+  "record-delta-usage-line-shows-mutually-exclusive-flags-as-required",
+]
+links = []
+note = "The usage line presents mutually exclusive flags as jointly required and the positional id and phase are undiscoverable, so the agent learns the real shape only by guessing wrong."
+
+[[theme]]
+id = "liveness-signal-cannot-distinguish-idle-from-done"
+title = "Liveness signals cannot distinguish idle from finished"
+surface = "execution"
+status = "open"
+keys = [
+  "liveness-guard-cannot-distinguish-idle-from-done",
+  "stale-idle-waiter-rewakes-discharged-subagent",
+]
+links = []
+note = "Every liveness leg is an alive-detector, so a worker between tool calls or already discharged still reads as live and gets re-invoked."
+
+[[theme]]
+id = "dispatch-funnel-advice-not-state-aware"
+title = "dispatch next and status advise actions the slice state forbids"
+surface = "execution"
+status = "open"
+keys = [
+  "funnel-prescribes-spawn-for-coordinator-only-phase",
+  "dispatch-status-advice-stale-for-closed-slice",
+]
+links = []
+note = "The funnel has no representation for coordinator-only or already-closed slices, so it prescribes spawn, refresh-base or re-prepare where the slice state cannot accept them."
+
+[[theme]]
+id = "reap-on-read-step-is-a-noop"
+title = "The prescribed reap-on-read step errors on foreground children"
+surface = "execution"
+status = "open"
+keys = [
+  "reap-on-read-step-noop-for-foreground-spawns",
+  "taskstop-on-foreground-child-already-reaped",
+]
+links = []
+note = "Orchestrator guidance requires a TaskStop reap per child, but foreground children are already reaped, so the step errors instead of doing work."
+
+[[theme]]
+id = "read-only-agent-type-spawned-for-write-task"
+title = "A read-only agent type is spawned for a writing task"
+surface = "execution"
+status = "open"
+keys = [
+  "read-only-agent-profile-named-for-write-task",
+  "planner-spawned-as-read-only-agent-type",
+]
+links = []
+note = "Spawn names a read-only agent type or profile for work that must write files, so the deliverable returns as text and the parent pays to receive and re-write it."
+
+[[theme]]
+id = "research-agent-spawn-has-no-preflight"
+title = "Research agent spawns carry no capability preflight"
+surface = "execution"
+status = "open"
+keys = [
+  "research-agent-doctrine-binary-unchecked",
+  "research-agent-writes-stray-artefact-into-authored-tree",
+]
+links = []
+note = "A spawned research agent is checked neither for a working doctrine binary nor for withheld write authority, so it degrades to raw reads or writes into the authored tree."
+
+[[theme]]
+id = "interrupted-seat-has-no-resume-procedure"
+title = "Interrupted seats have no scoped resume or restart procedure"
+surface = "execution"
+status = "open"
+keys = [
+  "interrupted-partial-inserts-test-between-test-and-doc-comment",
+  "interrupted-worker-resume-requires-full-partial-re-review",
+  "no-procedure-for-seat-restart-mid-charter",
+]
+links = []
+note = "Resuming or restarting a seat mid-charter is undefined: the whole partial returns as one raw diff with structure defects only manual review catches."
+
+[[theme]]
+id = "one-commit-per-fork-constraint-undeclared"
+title = "The one-commit-per-fork constraint is undeclared in briefs"
+surface = "execution"
+status = "open"
+keys = [
+  "worker-brief-multi-commit-vs-single-commit-gate",
+  "worker-commit-one-commit-per-fork-undeclared",
+]
+links = []
+note = "worker_commit lands exactly one commit per fork while import refuses a dirty tree, and no worker-brief guidance states it, so multi-commit briefs strand the phase delta."
+
+[[theme]]
+id = "distilled-brief-alters-declared-content"
+title = "Distilled briefs drop or invert the plan's declared content"
+surface = "execution"
+status = "open"
+keys = [
+  "distilled-brief-paraphrases-declared-scope",
+  "brief-fixture-contradicts-plan-va",
+]
+links = []
+note = "The orchestrator paraphrases the declared scope and fixtures instead of passing them verbatim, so files leave scope or a fixture is inverted into one that cannot catch its defect."
+
+[[theme]]
+id = "asset-registry-census-incomplete"
+title = "Plans census one site of a multi-site asset registry"
+surface = "execution"
+status = "open"
+keys = [
+  "materialised-install-copy-not-in-census",
+  "shipped-file-per-file-manifest-registry-uncounted",
+]
+links = []
+note = "An asset exists at several registry sites — install copies, harness symlinks, the publication manifest — and a census that greps one path misses the others."
+
+[[theme]]
+id = "section-order-lexical-not-declaration"
+title = "Materialise orders sections by lexical id, not declaration order"
+surface = "design-run"
+status = "open"
+keys = [
+  "section-order-fixed-at-declaration-no-reorder",
+  "batch-declare-claims-seq-in-id-sorted-order",
+  "batched-section-declare-renders-id-sorted-order",
+  "design-section-ids-lexical-not-numeric-order",
+  "materialise-orders-sections-by-id-not-declaration",
+]
+links = []
+note = "Design materialise renders sections sorted by sec- id instead of the declared reading order, and no order key or reorder verb exists to repair it."
+
+[[theme]]
+id = "apply-accepts-unknown-payload-fields"
+title = "Design apply silently accepts unknown payload fields"
+surface = "design-run"
+status = "open"
+keys = [
+  "design-apply-accepts-unknown-envelope-keys",
+  "apply-request-accepts-unknown-fields-silently",
+  "create-record-lacks-deny-unknown-fields",
+]
+links = []
+note = "The apply envelope, its request and its nested CreateRecord lack deny_unknown_fields, so a mistyped key is dropped while the act reports success and advances the revision."
+
+[[theme]]
+id = "adopt-authored-fingerprints-not-surfaced"
+title = "Adopt authored needs fingerprints no verb emits"
+surface = "design-run"
+status = "open"
+keys = [
+  "adopt-authored-section-fingerprints-not-surfaced",
+  "adopt-authored-requires-digest-reimplementation",
+]
+links = []
+note = "The adopt_authored payload requires whole-file and per-section fingerprints Doctrine computes internally but never emits, so a caller must reimplement design.md parsing and hashing."
+
+[[theme]]
+id = "hand-edit-repair-route-undisclosed"
+title = "Hand-edit-then-adopt repair route is misleading and undisclosed"
+surface = "design-run"
+status = "open"
+keys = [
+  "adopt-authored-verb-misread-as-prose-repair",
+  "design-reviewing-turn-omits-adopt-hand-edit-route",
+]
+links = []
+note = "Neither the design skill nor the reviewing fragment names the hand-edit-then-adopt route, and the adopt_authored verb reads as prose repair while only reconciling the watermark."
+
+[[theme]]
+id = "top-level-acceptance-recorded-as-design-accepted"
+title = "A bare acceptance basis is recorded as a design-accepted act"
+surface = "design-run"
+status = "open"
+keys = [
+  "top-level-acceptance-in-reviewing-records-design-accepted",
+  "top-level-acceptance-inferred-as-design-accepted",
+  "attestation-batch-infers-run-level-design-acceptance",
+  "design-apply-bare-acceptance-implies-design-accepted-act",
+  "top-level-acceptance-block-silently-records-design-accepted",
+  "agent-lane-attestation-acceptance-minted-as-user-act",
+]
+links = []
+note = "A top-level acceptance in a reviewing-stage payload is minted as a user design-accepted act even when it is only a disposition basis, with no verb to retract it."
+
+[[theme]]
+id = "no-addressed-read-or-patch-of-design-doc"
+title = "Large design documents have no section-addressed read or patch"
+surface = "design-run"
+status = "open"
+keys = [
+  "design-show-no-per-section-read-verb",
+  "design-md-no-section-addressed-read",
+  "design-apply-requires-whole-section-body",
+  "design-monolith-doc-local-ids-unindexed",
+]
+links = []
+note = "Neither design show nor apply can address one section of a large design.md, so reading or editing two paragraphs means grepping headings or submitting the whole body."
+
+[[theme]]
+id = "runbook-projection-omits-steps-and-criteria"
+title = "Runbook steps and their criteria are not projected"
+surface = "design-run"
+status = "open"
+keys = [
+  "design-envelope-omits-outstanding-runbook-steps",
+  "design-envelope-shows-runbook-step-id-without-criterion",
+]
+links = []
+note = "Design show omits the outstanding runbook entirely, or renders steps by id alone, so completion criteria must be read out of shipped prompt files."
+
+[[theme]]
+id = "inquiry-nodes-not-projected-with-questions-and-dispositions"
+title = "Inquiry nodes are projected without questions or dispositions"
+surface = "design-run"
+status = "open"
+keys = [
+  "design-show-omits-inquiry-question-text",
+  "design-show-omits-resolved-inquiry-dispositions",
+  "design-show-omits-open-nodes-outside-frontier",
+]
+links = []
+note = "Design show and resume project only frontier and blocker nodes with ids, so inquiry question text, resolved dispositions and off-frontier open nodes stay invisible."
+
+[[theme]]
+id = "direct-design-edits-clobbered-or-misreported"
+title = "Unadopted direct design edits are misreported or overwritten"
+surface = "design-run"
+status = "open"
+keys = [
+  "design-show-marks-direct-amendment-behind-run-suggests-materialise",
+  "design-show-reports-diverged-file-as-behind-and-suggests-materialise",
+  "stage-move-rerender-discards-unadopted-design-edit",
+]
+links = []
+note = "Show reports a design file that has diverged ahead of its run as behind and recommends materialise, and a stage-move re-render silently discards the unadopted edit."
+
+[[theme]]
+id = "batch-payload-references-resolved-in-wrong-order"
+title = "Batch payload references are resolved in utterance order"
+surface = "design-run"
+status = "open"
+keys = [
+  "batch-declare-unresolved-in-batch-parent",
+  "design-apply-lexical-declare-order-breaks-needs-edges",
+]
+links = []
+note = "Apply resolves in-batch parents and needs edges in lexical or utterance order rather than dependency order, so lawful self-contained submissions fail with unknown node."
+
+[[theme]]
+id = "provenance-wire-form-doubly-nested"
+title = "Provenance wire form is a nested object, not the printed shape"
+surface = "design-run"
+status = "open"
+keys = [
+  "declaration-provenance-requires-doubly-nested-key",
+  "design-provenance-payload-nested-object",
+]
+links = []
+note = "The printed contract shows Provenance's enum tagging beside the field while the accepted wire form nests provenance inside itself, so the natural reading is refused."
+
+[[theme]]
+id = "apply-payload-contract-incomplete"
+title = "The apply payload contract is incomplete and inconsistent"
+surface = "design-run"
+status = "open"
+keys = [
+  "design-apply-payload-shape-undiscoverable",
+  "design-act-variant-tagging-inconsistent",
+  "design-envelope-key-casing-differs-from-sibling-payloads",
+  "design-runbook-discharge-payload-shape-undisclosed",
+]
+links = []
+note = "Only one declare example is printed, with inconsistent act tagging and key casing, so payload shapes are reverse-engineered from serde errors instead of a fetchable contract."
+
+[[theme]]
+id = "stage-gate-prerequisites-undisclosed"
+title = "Stage and lock prerequisites are disclosed only by refusal"
+surface = "design-run"
+status = "open"
+keys = [
+  "design-reviewing-stage-write-path-undiscoverable",
+  "lock-gate-prerequisites-refused-one-at-a-time",
+]
+links = []
+note = "The envelope's forward list names neither the open write path nor the lock prerequisites, so they are discovered one refusal at a time."
+
+[[theme]]
+id = "dispose-create-mints-empty-record"
+title = "Create dispositions mint records with no body or facets"
+surface = "design-run"
+status = "open"
+keys = [
+  "design-create-disposition-cannot-carry-record-prose",
+  "design-dispose-create-mints-record-without-facets",
+  "design-apply-discards-body-on-checkpoint-subject",
+]
+links = []
+note = "A create disposition has no honoured wire slot for the ruling's content, so the minted record lands with an empty facet and body that must be hand-edited."
+
+[[theme]]
+id = "dispose-target-contract-undisclosed-and-narrow"
+title = "Dispose subjects and record prefixes are undisclosed and narrow"
+surface = "design-run"
+status = "open"
+keys = [
+  "inquiry-resolution-requires-cp-subject-undisclosed",
+  "design-dispose-adopt-record-prefixes-exclude-backlog",
+]
+links = []
+note = "The declaration contract neither says which subject kind honours resolution/dispose nor that adopt-form dispose rejects backlog prefixes, so lawful targets are found by trial and error."
+
+[[theme]]
+id = "apply-success-emits-no-change-row"
+title = "A successful apply prints no change row"
+surface = "design-run"
+status = "open"
+keys = [
+  "agent-declaration-emits-no-event-row",
+  "design-apply-success-prints-no-change-row",
+]
+links = []
+note = "A landed agent_declaration produces no event row or change-log entry, so a lawful act is indistinguishable from a silent drop at the CLI."
+
+[[theme]]
+id = "acts-not-validated-against-stage"
+title = "Submitted acts are not validated against the current stage"
+surface = "design-run"
+status = "open"
+keys = [
+  "design-apply-silently-drops-out-of-stage-dispositions",
+  "design-acts-honoured-outside-their-stage",
+]
+links = []
+note = "Acts are either honoured at the wrong stage or accepted, revision-bumped and dropped with no change rows, instead of being refused."
+
+[[theme]]
+id = "text-amendment-stales-structural-acts"
+title = "Text-only amendments stale previously passed structural acts"
+surface = "design-run"
+status = "open"
+keys = [
+  "content-only-amendment-invalidates-review-acts",
+  "inquiry-question-amendment-invalidates-checkpoint-acts",
+  "additive-concerns-edge-stales-confirmed-governance-act",
+]
+links = []
+note = "Editing node text or adding a governance edge re-digests the graph and staleness-marks acts that no text or additive change actually invalidates, without warning."
+
+[[theme]]
+id = "freshness-projection-ignores-current-inputs"
+title = "Act and discharge freshness ignores changed inputs"
+surface = "design-run"
+status = "open"
+keys = [
+  "design-act-status-projection-ignores-observed-facts",
+  "runbook-discharge-not-stale-vs-attested-document",
+  "sufficiency-accepted-survives-reopen-with-new-inquiries",
+  "research-baseline-hashes-intent-docs-only",
+]
+links = []
+note = "Freshness is computed from the recorded snapshot or a narrow hash set rather than current inputs, so acts, discharges, acceptances and baselines read as current after their basis changed."
+
+[[theme]]
+id = "governance-target-set-not-re-derived"
+title = "Governance targets can be discharged by citing the recording act"
+surface = "design-run"
+status = "open"
+keys = [
+  "governance-target-set-not-re-derived",
+]
+links = []
+note = "The governing-context contract accepts a citation of the decision that recorded a target set instead of re-deriving it, so under-counted targets survive review."
+
+[[theme]]
+id = "pass-accounting-tied-to-current-pass"
+title = "Review pass accounting sees only the run's current pass"
+surface = "design-run"
+status = "open"
+keys = [
+  "design-run-pass-slot-cannot-name-external-pass",
+  "review-disposed-evaluated-per-pass-not-per-slice",
+]
+links = []
+note = "The pass slot can only dispose the pass the run minted, and review-disposed is evaluated against the current pass, so open blockers on other passes are masked."
+
+[[theme]]
+id = "locked-run-blocks-lawful-amendment"
+title = "A locked run has no lawful amendment path"
+surface = "design-run"
+status = "open"
+keys = [
+  "design-adopt-refuses-on-locked-run-no-lawful-amendment-path",
+  "design-prose-stale-after-criterion-amendment",
+]
+links = []
+note = "Design adopt refuses once the run is locked, so a user-ruled or downstream-forced change leaves no route but regressing and relocking, and the prose contradicts the tree."
+
+[[theme]]
+id = "design-prose-drifts-from-live-tree"
+title = "Design prose drifts from the code it describes"
+surface = "design-run"
+status = "open"
+keys = [
+  "design-prose-stale-against-external-repo-move",
+  "design-seam-omits-required-extra-argument",
+]
+links = []
+note = "Design text pins line references and seam shapes that the live source no longer matches, and nothing re-derives or flags the divergence."
+
+[[theme]]
+id = "design-doc-self-inconsistent"
+title = "The design carries two representations nothing cross-validates"
+surface = "design-run"
+status = "open"
+keys = [
+  "design-prose-signatures-contradict-unit-table",
+  "design-example-snippet-contradicts-frozen-field-type",
+]
+links = []
+note = "Prose signatures and a unit table, or an example snippet and the frozen field type, describe the same thing differently with no check, so the contradiction surfaces as a gate red."
+
+[[theme]]
+id = "design-premise-from-docs-not-measured"
+title = "Design asserts environment and mechanism behaviour without measuring"
+surface = "design-run"
+status = "open"
+keys = [
+  "design-premise-false-at-nixpkgs-pin",
+  "design-reasoning-ignores-project-dependency-override",
+  "research-asserts-unmeasured-host-tool-contract",
+  "lint-consequence-reasoned-from-memory-not-compiled",
+  "design-omits-worker-env-conflict-with-in-process-tests",
+]
+links = []
+note = "Design and research reason from upstream documentation, memory or recalled findings instead of the pinned toolchain and the repo's own overrides, so load-bearing premises are false."
+
+[[theme]]
+id = "impact-file-set-hand-enumerated"
+title = "Impact, touch-set and whitelist file lists are hand-built"
+surface = "design-run"
+status = "open"
+keys = [
+  "code-impact-list-hand-built-no-derivation",
+  "touch-set-missing-file-from-mis-modelled-staleness",
+  "intentional-red-whitelist-enumerated-as-file-list",
+]
+links = []
+note = "The design's affected-file sets, including the intentional-red whitelist, are enumerated by hand with no derivation step, so a casualty is missed and surfaces only at verification."
+
+[[theme]]
+id = "design-claims-not-reproducible"
+title = "Design evidence and disclosure cannot be checked from shipped instruments"
+surface = "design-run"
+status = "open"
+keys = [
+  "unqualified-count-claim-without-stated-population",
+  "evidence-table-exceeds-committed-probe",
+  "design-divergence-table-omits-moved-details",
+]
+links = []
+note = "The design states counts without a population, publishes tables its committed probe cannot reproduce, and discloses only part of a divergence, so reviewers cannot recover the claim."
+
+[[theme]]
+id = "research-baseline-hash-covers-scope-annotations"
+title = "The research baseline hash includes the scope step's own edits"
+surface = "design-run"
+status = "open"
+keys = [
+  "research-baseline-hash-covers-scope-annotations",
+]
+links = []
+note = "The inquiring runbook's scope step edits the slice file the research step hashes, so discharging one step regresses the other and forces a restamp."
+
+[[theme]]
+id = "section-body-roundtrip-grows-blank-lines"
+title = "Section body round-trips accumulate an extra blank line"
+surface = "design-run"
+status = "open"
+keys = [
+  "declared-section-body-trailing-newline-doubles-blanks",
+  "design-materialise-roundtrip-grows-blank-line",
+]
+links = []
+note = "Declared section bodies keep their trailing newline, so materialise gains a blank line before the next section on every extract-and-redeclare round trip."
+
+[[theme]]
+id = "memory-query-argument-shape"
+title = "Memory verbs disagree on how a query is passed"
+surface = "memory"
+status = "open"
+keys = [
+  "memory-retrieve-positional-query",
+  "memory-retrieve-tag-only-vs-search",
+  "memory-search-rejects-multi-word-query",
+]
+links = []
+note = "`memory retrieve` rejects a positional prose query while `memory search` accepts only one positional word, and neither refusal names the sibling verb or option that carries the query."
+
+[[theme]]
+id = "memory-search-ranking-ignores-query"
+title = "Retrieval ranking does not track the query"
+surface = "memory"
+status = "open"
+keys = [
+  "memory-search-relevance-blind",
+  "memory-retrieve-topical-query-misses-engineering-memories",
+  "memory-search-alphanumeric-token-no-match",
+  "memory-retrieve-free-text-returns-single-hit",
+]
+links = []
+note = "Search and retrieve hits are not selected by relevance to the query: unrelated rows surface for two different queries, topical hazard memories are missed, and a token present in ten items reports no match."
+
+[[theme]]
+id = "memory-search-unbounded-result-set"
+title = "Memory search has no default limit"
+surface = "memory"
+status = "open"
+keys = [
+  "memory-search-query-ignored-identical-results",
+  "memory-search-has-no-default-limit",
+]
+links = []
+note = "`memory search` emits the whole surviving corpus on every query because it applies no default `--limit`, so the query-invariant row count reads as a ranking failure it does not actually commit."
+
+[[theme]]
+id = "memory-retrieve-output-projection"
+title = "Memory retrieve has no selectable per-hit projection"
+surface = "memory"
+status = "open"
+keys = [
+  "memory-retrieve-no-compact-output",
+  "memory-retrieve-lacks-title-only-mode",
+  "memory-retrieve-format-flag-silently-ignored",
+  "memory-retrieve-omits-body-snippet",
+]
+links = []
+note = "Retrieve offers no projection of a hit — no compact key-and-title or title-only mode, `--format` is accepted and ignored, and body presence is inconsistent — so each candidate costs a full body or an extra `memory show` round trip."
+
+[[theme]]
+id = "memory-path-scope-file-shape"
+title = "File-level path scoping does not work"
+surface = "memory"
+status = "open"
+keys = [
+  "memory-retrieve-path-flag-expects-corpus-root",
+  "memory-path-scope-misses-topical-hazards",
+]
+links = []
+note = "Path scoping treats its argument as a corpus root, so `--path` errors obscurely and cannot be repeated per file, and `--path-scope` on a cited file returns none of the hazards stored for it."
+
+[[theme]]
+id = "memory-retrieve-undisclosed-scope"
+title = "Memory retrieve scopes by git remote and returns empty silently"
+surface = "memory"
+status = "open"
+keys = [
+  "memory-retrieve-silent-empty-without-git-remote",
+]
+links = []
+note = "Retrieve filters hits by git remote identity and reports an empty list without disclosing the scope it applied, so a differently-identified checkout silently hides the whole corpus."
+
+[[theme]]
+id = "memory-verify-dirty-tree-gate"
+title = "Verify refuses on a dirty tree it cannot satisfy"
+surface = "memory"
+status = "open"
+keys = [
+  "memory-verify-whole-tree-dirty-gate",
+  "memory-verify-self-dirtying-tree-gate",
+]
+links = []
+note = "`memory verify` refuses unless the whole worktree is clean — unsatisfiable in a shared worktree and self-defeating, since verify writes its attestation into that same tree — and the refusal names no dirty path."
+
+[[theme]]
+id = "memory-edit-silently-clears-verification"
+title = "Memory edit drops verified status without warning"
+surface = "memory"
+status = "open"
+keys = [
+  "memory-edit-resets-verification-on-metadata-change",
+  "memory-edit-body-silently-clears-verified-status",
+]
+links = []
+note = "Any `memory edit` field change, including a metadata-only or body edit, resets the record to unverified with no notice, forcing a commit-and-verify cycle to restore a status the content still deserves."
+
+[[theme]]
+id = "memory-record-anchor-hashes-untracked-path"
+title = "Record hashes untracked paths and fails to mint"
+surface = "memory"
+status = "open"
+keys = [
+  "memory-record-anchor-hashes-untracked-directory",
+]
+links = []
+note = "`memory record` hashes every cited path unconditionally, so an untracked path such as a linked worktree makes `git hash-object` fail and the memory cannot be minted at all."
+
+[[theme]]
+id = "memory-edit-key-without-symlink"
+title = "Edit --key writes the key but mints no symlink"
+surface = "memory"
+status = "open"
+keys = [
+  "memory-edit-key-late-bind-mints-no-symlink",
+]
+links = []
+note = "`memory edit --key` binds the key only inside the record TOML without minting the `items/` symlink, so `memory show` reports a key the corpus contains as not found."
+
+[[theme]]
+id = "memory-content-drifts-from-tree"
+title = "Stored memories keep naming things the tree no longer has"
+surface = "memory"
+status = "open"
+keys = [
+  "memory-record-stale-on-cited-paths-and-target-dir",
+  "memory-pattern-claim-outdated-vs-code",
+  "memory-attributes-corruption-to-removed-tool",
+  "signpost-memory-status-vocab-stale",
+]
+links = []
+note = "Memories retain cited paths, embed roots, removed tools and status vocabularies that no longer exist, and nothing re-validates them, so load-bearing claims must be disproved by hand mid-task."
+
+[[theme]]
+id = "memory-claim-exceeds-measurement"
+title = "A memory's claim overreaches its own measurement"
+surface = "memory"
+status = "open"
+keys = [
+  "memory-claim-generalised-past-measurement",
+  "memory-expect-dead-code-altitude-incomplete",
+]
+links = []
+note = "Records state a conclusion at an altitude their measurement does not support — generalised past the evidence, or naming the wrong item level — and agents design around them exactly where the claim is load-bearing."
+
+[[theme]]
+id = "memory-retirement-not-enforced"
+title = "Retirement and supersession are not enforced downstream"
+surface = "memory"
+status = "open"
+keys = [
+  "memory-not-retired-when-described-cause-removed",
+  "hook-surfaces-superseded-memory-without-marker",
+]
+links = []
+note = "Nothing in the execution flow asks the orchestrator to retire a memory whose described cause a slice removed, and the Bash hook still injects a superseded record as live high-trust guidance with no marker."
+
+[[theme]]
+id = "state-dir-flat-per-session-clutter"
+title = "One flat runtime state directory mixes scratch by session and tree"
+surface = "memory"
+status = "open"
+keys = [
+  "mem-surface-receipts-clutter-state-dir",
+  "flat-doctrine-state-dir-session-scratch",
+]
+links = []
+note = "Per-session receipts, per-tree derived files and repo-scoped slice state share a single flat state directory, so hundreds of receipt files bury the path a run needs and no survey of that tier is affordable."
+
+[[theme]]
+id = "memory-receipt-appended-as-file-content"
+title = "Injected memory blocks read as file content"
+surface = "memory"
+status = "open"
+keys = [
+  "mem-receipt-block-indistinguishable-from-file-content",
+  "read-tool-appends-memory-footer-as-file-content",
+]
+links = []
+note = "The read tool and memory-surface receipts append Doctrine blocks to output with no delimiter, so injected lines read as part of the file's own text rather than harness commentary."
+
+[[theme]]
+id = "shipped-memory-corpus-no-edit-path"
+title = "Shipped memory masters have no sanctioned edit path"
+surface = "memory"
+status = "open"
+keys = [
+  "shipped-memory-corpus-unchecked-against-masters",
+  "shipped-memory-has-no-sanctioned-edit-path",
+]
+links = []
+note = "`memory edit` refuses shipped memory files and names no supported correction route, so editions that skip re-materialising leave the delivered corpus stale while doctor, gate, publication validate and install tests all stay green."
+
+[[theme]]
+id = "review-show-omits-findings"
+title = "review show omits a review's findings, leaving a count and prose"
+surface = "review"
+status = "open"
+keys = [
+  "review-show-omits-findings",
+  "review-show-hides-finding-tier",
+]
+links = []
+note = "review show never renders finding rows, so the structured tier carrying them is only reachable through --json and nothing in the prose output says so."
+
+[[theme]]
+id = "review-fork-guard-policy-inconsistent"
+title = "review fork guard refuses the coordination tree yet admits new in a fork"
+surface = "review"
+status = "open"
+keys = [
+  "review-verbs-refuse-in-coord-worktree",
+  "review-new-ungated-in-worktree-fork",
+  "unlanded-fork-cannot-host-own-review",
+]
+links = []
+note = "the blanket linked-worktree guard is applied per verb rather than per review policy, refusing reviews in the coordination tree where the gates live while letting an unlanded slice's own fork go unreviewed."
+
+[[theme]]
+id = "review-show-json-finding-shape"
+title = "review show --json finding shape is singular and lacks a location"
+surface = "review"
+status = "open"
+keys = [
+  "review-show-json-findings-nested-singular",
+  "review-show-json-findings-lack-location-field",
+]
+links = []
+note = "the JSON finding rows leak the TOML array-of-tables name as a singular key and carry no location field, so callers scrape file:line out of free-text detail."
+
+[[theme]]
+id = "doc-path-miscitation-indistinguishable-from-absent"
+title = "a miscited doc path is indistinguishable from an absent file"
+surface = "review"
+status = "open"
+keys = [
+  "doc-path-miscitation-reads-as-absent-file",
+]
+links = []
+note = "a wrong path in an authored doc reads exactly like a does-not-exist, so sessions act on absence instead of noticing the miscitation."
+
+[[theme]]
+id = "review-id-collision-across-trees"
+title = "review id allocation collides across trees, and docs omit the override"
+surface = "review"
+status = "open"
+keys = [
+  "local-reach-reservation-id-collision",
+  "id-collision-workaround-misses-trunk-ref-override",
+]
+links = []
+note = "neither tree sees the other's untracked allocation, and the documented workaround prescribes a manual max-plus-one ritual instead of naming the trunk-ref allocation lever the engine already has."
+
+[[theme]]
+id = "review-disposition-vocabulary-undefined"
+title = "disposition vocabulary tokens are neither named nor validated"
+surface = "review"
+status = "open"
+keys = [
+  "review-as-role-vocab-vs-responder-label",
+  "review-dispose-accepts-route-without-vocab-token",
+]
+links = []
+note = "the legal --as roles and the required disposition vocabulary token have no single defined vocabulary, so help refuses the obvious value and an omission passes unvalidated."
+
+[[theme]]
+id = "review-contest-rationale-not-durable"
+title = "review contest rationale is never written durably"
+surface = "review"
+status = "open"
+keys = [
+  "review-contest-no-durable-rationale-field",
+  "review-contest-note-only-in-runtime-baton",
+  "review-contest-rationale-ephemeral",
+  "review-contest-reasoning-has-no-durable-field",
+]
+links = []
+note = "contest takes only an ephemeral baton-log note, so the raiser's durable argument never reaches the finding it contests or any read surface."
+
+[[theme]]
+id = "review-list-lacks-target-filter"
+title = "review list cannot filter by target"
+surface = "review"
+status = "open"
+keys = [
+  "review-list-lacks-target-filter",
+]
+links = []
+note = "review list offers only --tag, so finding a slice's existing reviews means scanning the whole ledger index."
+
+[[theme]]
+id = "review-fork-guard-coverage-misdocumented"
+title = "fork-guard coverage is undocumented and misstated in shipped docs"
+surface = "review"
+status = "open"
+keys = [
+  "review-fork-guard-coverage-undiscoverable",
+  "phase-sheet-overstates-fork-guard-coverage",
+  "review-parent-tree-caveat-stale",
+]
+links = []
+note = "which review verbs pass the fork guard is knowable only by grepping handlers, and the reference and phase sheets each state coverage that the verbs contradict."
+
+[[theme]]
+id = "review-severe-finding-route-only-at-lock"
+title = "severe finding routes are demanded only at the lock gate"
+surface = "review"
+status = "open"
+keys = [
+  "severe-finding-route-demanded-only-at-lock-gate",
+  "review-dispose-severe-finding-accepts-no-route",
+  "review-dispose-severe-requires-route-only-checked-at-lock",
+  "review-route-required-only-at-lock-time",
+  "severity-disposition-route-token-unvalidated",
+  "verified-finding-route-not-amendable",
+]
+links = []
+note = "no verb checks that a severe disposition carries its route token, the reviewing-to-locked gate refuses later, and amend will not touch a verified finding, so repair means reopening, re-disposing and re-verifying each one."
+
+[[theme]]
+id = "review-prose-shell-expanded-into-ledger"
+title = "prose arguments are shell-expanded into the durable ledger"
+surface = "review"
+status = "open"
+keys = [
+  "shell-substitution-in-prose-argument",
+  "review-prose-payload-mangled-by-shell-metacharacters",
+  "review-response-shell-backtick-mangling",
+]
+links = []
+note = "review prose is accepted only as a shell argument, so backticks and metacharacters are expanded before the write, and the mangled text is stored as a valid, unamendable ledger value."
+
+[[theme]]
+id = "review-value-leading-hyphen-parsed-as-flag"
+title = "values beginning with a hyphen are parsed as flags"
+surface = "review"
+status = "open"
+keys = [
+  "detail-value-leading-hyphen-parsed-as-flag",
+  "review-raise-title-leading-dashes-parsed-as-flag",
+]
+links = []
+note = "the review argument parser treats a leading hyphen in a detail or title value as a flag, so bulleted or dashed prose cannot be passed the ordinary way."
+
+[[theme]]
+id = "review-metrics-not-anchored-to-evidence"
+title = "reported review metrics are not anchored to recorded evidence"
+surface = "review"
+status = "open"
+keys = [
+  "mutation-kill-rate-not-anchored-to-recorded-mutant-set",
+  "delta-table-row-measures-single-commit",
+]
+links = []
+note = "a kill rate ships without its mutant set and a phase delta row measures one commit instead of the boundary range, so neither figure reproduces."
+
+[[theme]]
+id = "reviewer-agent-budget-exhaustion-silent"
+title = "reviewer agent budget exhaustion is not surfaced"
+surface = "review"
+status = "open"
+keys = [
+  "external-reviewer-credit-exhaustion-silent",
+  "review-agent-exhausts-request-ceiling-on-large-diff",
+]
+links = []
+note = "when a review agent spends its credit or request ceiling mid-read, the failure returns as success or a null result rather than as a review action or an error."
+
+[[theme]]
+id = "review-title-not-authoritative"
+title = "the review title is not authoritative and cannot be repaired"
+surface = "review"
+status = "open"
+keys = [
+  "review-brief-heading-ignores-title",
+  "review-raise-title-unvalidated-and-uneditable",
+]
+links = []
+note = "the brief heading comes from the template rather than the stored title, and titles are neither validated at raise nor editable afterwards, so a mismatched title costs a withdraw and re-raise."
+
+[[theme]]
+id = "review-raiser-label-per-review-immutable"
+title = "the raiser label is per review and never updated"
+surface = "review"
+status = "open"
+keys = [
+  "review-raiser-label-per-review-not-per-posture",
+  "review-existing-ledger-ignores-new-raiser-label",
+]
+links = []
+note = "--raiser stamps one label on review new and later passes cannot change or subdivide it, so a second-pass inquisition is indistinguishable by its stamp."
+
+[[theme]]
+id = "claim-recorded-as-fact-without-verification"
+title = "tool-behaviour claims are recorded as fact without verification"
+surface = "review"
+status = "open"
+keys = [
+  "review-finding-reachability-claim-uncompiled",
+  "tool-behaviour-claim-from-single-observation",
+]
+links = []
+note = "a reachability assertion or a single observation of tool behaviour is written as authored fact with no control or compile to test it."
+
+[[theme]]
+id = "review-finding-state-no-amend-path"
+title = "no verb reopens or amends a settled finding state"
+surface = "review"
+status = "open"
+keys = [
+  "review-verified-finding-has-no-reopen-verb",
+  "review-responder-cannot-amend-response",
+]
+links = []
+note = "once a finding is verified or a response disposed, turn discipline and the verb set offer no reopen or amend, so a wrong durable state can only be fixed by hand-editing the ledger."
+
+[[theme]]
+id = "slice-link-authoring-example-not-authorable"
+title = "Slice guidance exemplifies a specs label that SL cannot author"
+surface = "guidance"
+status = "open"
+keys = [
+  "slice-link-specs-example-not-authorable",
+]
+links = []
+note = "The /slice skill and the scaffolded slice TOML both teach `doctrine link SL-NNN specs SPEC-018`, a label kind the slice entity cannot author, so following the guidance fails one constraint layer at a time."
+
+[[theme]]
+id = "agents-projection-tree-treated-as-canonical"
+title = "Guidance treats the gitignored .agents projection as canonical"
+surface = "guidance"
+status = "open"
+keys = [
+  "agents-skills-projection-vs-plugins-master",
+]
+links = []
+note = "Orientation guidance points at the generated .agents skills projection as the tree to edit, so authored fixes land in output that install discards instead of the embedded plugins master."
+
+[[theme]]
+id = "boot-snapshot-taught-commands-rejected-or-missing"
+title = "Boot snapshot teaches commands the CLI rejects or omits"
+surface = "guidance"
+status = "open"
+keys = [
+  "boot-snapshot-command-missing-required-argument",
+  "boot-snapshot-command-grammar-omits-verbs",
+  "boot-snapshot-names-absent-paths-command",
+]
+links = []
+note = "The boot snapshot's command surface — its Model band floor directive and its verb table — disagrees with the CLI, giving invocations that fail on required arguments, omitting the verb that returns prose, and naming a paths verb that does not work."
+
+[[theme]]
+id = "install-non-tty-abort-names-no-yes-flag"
+title = "install abort on non-tty stdin names no --yes escape"
+surface = "guidance"
+status = "open"
+keys = [
+  "install-abort-omits-yes-flag-hangs-on-piped-yes",
+]
+links = []
+note = "`doctrine install` refuses a non-tty stdin without naming its `--yes` flag, and feeding it `yes` blocks on the prompt instead of answering it, leaving an agent with no stated way to run install unattended."
+
+[[theme]]
+id = "skill-projection-fetched-from-published-remote"
+title = "Skill projection is fetched from the published remote, not local masters"
+surface = "guidance"
+status = "open"
+keys = [
+  "skill-install-delegates-to-published-repo-unstated",
+  "agents-tree-npx-fetched-not-projected",
+]
+links = []
+note = "install delegates skill projection to `npx skills add` against the published repo rather than projecting the local plugins masters, so a working-tree skill edit never reaches the .agents mirror and reads as a failed edit."
+
+[[theme]]
+id = "backlog-terminal-status-undocumented"
+title = "Reference docs do not distinguish the backlog terminal statuses"
+surface = "guidance"
+status = "open"
+keys = [
+  "backlog-terminal-status-pair-undocumented",
+]
+links = []
+note = "Shipped reference docs describe neither backlog terminal status, `resolved` nor `closed`, nor which one a delivered improvement should take."
+
+[[theme]]
+id = "handover-green-claim-not-suite-verified"
+title = "Handover asserts a green suite without a full-suite run"
+surface = "guidance"
+status = "open"
+keys = [
+  "handover-green-claim-not-from-full-suite-run",
+]
+links = []
+note = "A handover packet may claim the suite is green apart from one known failure without running the full suite, so the successor spends a cycle proving other failures pre-existed."
+
+[[theme]]
+id = "phase-plan-skill-mandates-orchestrator-phase-flip"
+title = "Phase-plan skill tells the delegated planner to flip the phase"
+surface = "guidance"
+status = "open"
+keys = [
+  "phase-plan-skill-instructs-phase-flip-owned-by-orchestrator",
+  "phase-plan-skill-and-planner-contract-disagree-on-phase-flip",
+  "phase-plan-skill-fixes-in-progress-flip-for-delegated-planner",
+]
+links = []
+note = "The /phase-plan skill's final step instructs the planner to set the phase to in_progress, contradicting the write-only capsule-planner contract in which the orchestrator loop owns that transition."
+
+[[theme]]
+id = "agents-md-path-limited-commit-instruction-wrong"
+title = "AGENTS.md's path-limited commit instruction is unusable as written"
+surface = "guidance"
+status = "open"
+keys = [
+  "agents-md-git-commit-flag-after-pathspec",
+  "agents-md-path-limit-says-paths-not-files",
+]
+links = []
+note = "AGENTS.md documents the path-limited commit as `git commit <paths> -F -`, a form where the separator ends option parsing and `-F` is read as a pathspec, and its `paths` wording lets a directory pathspec admit another agent's staged files."
+
+[[theme]]
+id = "managed-ignore-set-contradicts-tracked-paths"
+title = "Generated ignore advice contradicts what the repo actually tracks"
+surface = "guidance"
+status = "open"
+keys = [
+  "install-commit-hint-includes-gitignored-projections",
+  "managed-block-gitignores-tracked-path",
+]
+links = []
+note = "The managed ignore block and install's suggested `git add` are generated without reference to the working tree's real tracking, so the block gitignores a tracked path while the printed add command lists gitignored projections."
+
+[[theme]]
+id = "install-dry-run-plan-unfaithful"
+title = "install --dry-run does not report the plan the live run executes"
+surface = "guidance"
+status = "open"
+keys = [
+  "install-dry-run-omits-shadowed-managed-links",
+  "install-dry-run-reports-removal-as-count-only",
+  "install-dry-run-would-write-for-converged-tree",
+]
+links = []
+note = "The install dry-run reports would-write for an already converged tree, omits link lines for paths shadowed by real files, and reports removals as a bare count, so its preview can neither be trusted as a no-op check nor confirmed without a live run."
+
+[[theme]]
+id = "slice-notes-create-only-no-read-or-append"
+title = "slice notes is create-or-overwrite only, with no read or append form"
+surface = "authoring"
+status = "open"
+keys = [
+  "slice-notes-create-verb-taken-for-getter",
+  "entity-prose-verb-write-only-no-read-back",
+  "slice-notes-has-no-append-verb",
+]
+links = []
+note = "`doctrine slice notes` only creates (refusing an existing notes.md) or overwrites it and offers neither a read nor an append mode, so authored prose is either clobbered or diverted into disposable runtime state."
+
+[[theme]]
+id = "id-reservation-requires-reachable-git-remote"
+title = "Minting an entity id demands a reachable git reservation remote"
+surface = "authoring"
+status = "open"
+keys = [
+  "id-reservation-remote-unreachable",
+  "id-reservation-requires-reachable-remote",
+  "reservation-remote-fetch-blocked-in-jail",
+]
+links = []
+note = "New-entity verbs allocate ids by fetching the git reservation remote, so an unreachable remote (offline, or the jail's missing ssh wrapper) aborts `backlog new` / `knowledge new` / `revision new` and leaves the collision-safe local path unadvertised."
+
+[[theme]]
+id = "backlog-edit-cannot-author-body"
+title = "backlog edit cannot carry an item's body or tags"
+surface = "authoring"
+status = "open"
+keys = [
+  "backlog-body-edit-verb-missing",
+  "backlog-edit-lacks-body-and-tags",
+]
+links = []
+note = "`doctrine backlog edit` transitions only status and resolution, so an item's prose body and tags must be hand-edited into the authored markdown outside the CLI."
+
+[[theme]]
+id = "knowledge-edit-list-flags-split-prose-on-comma"
+title = "knowledge edit list flags split prose at every comma"
+surface = "authoring"
+status = "open"
+keys = [
+  "knowledge-edit-comma-split-mangles-prose-items",
+  "knowledge-edit-comma-split-list-flags-no-escape",
+]
+links = []
+note = "`doctrine knowledge edit`'s --alternatives/--consequences flags split on every internal comma with no documented escape, silently fragmenting ordinary prose into many list items that only read-back reveals."
+
+[[theme]]
+id = "knowledge-edit-id-position-inconsistent"
+title = "knowledge edit's id position is inconsistent between body and facet edits"
+surface = "authoring"
+status = "open"
+keys = [
+  "knowledge-edit-facet-subverb-id-position-swapped",
+  "knowledge-edit-id-position-after-facet-subverb",
+  "knowledge-edit-parent-slot-swallows-id",
+]
+links = []
+note = "`doctrine knowledge edit` takes the entity id before the facet for body edits but after the facet subverb for facet edits, and a misplaced id is swallowed by the parent's optional slot, so the refusals name no cause."
+
+[[theme]]
+id = "scaffold-link-examples-teach-rejected-relation-form"
+title = "Scaffolded templates show link invocations the CLI refuses"
+surface = "authoring"
+status = "open"
+keys = [
+  "backlog-template-teaches-rejected-link-form",
+  "slice-template-teaches-retired-relation-label",
+]
+links = []
+note = "The shipped backlog.toml and slice.toml templates demonstrate `link` calls the CLI rejects (a dynamic relation without --role; a retired relation label), so following the scaffold costs rejected calls per entity."
+
+[[theme]]
+id = "plan-scaffold-emits-invalid-toml-inline-table"
+title = "The plan scaffold's example is a multi-line inline table TOML rejects"
+surface = "authoring"
+status = "open"
+keys = [
+  "plan-scaffold-multiline-inline-table-invalid",
+]
+links = []
+note = "The plan scaffold and the plan skill's own example both show a multi-line inline table, which TOML forbids, so a plan authored from the template cannot parse."
+
+[[theme]]
+id = "tag-verbs-differ-in-positional-vs-flag-shape"
+title = "Tag verbs disagree on positional versus flag-shaped arguments"
+surface = "authoring"
+status = "open"
+keys = [
+  "backlog-tag-add-positional-remove-flagged",
+  "tag-verbs-differ-in-flag-vs-positional-shape",
+]
+links = []
+note = "One tag verb takes added tags positionally and removal as a flag while the other takes add/remove flags, so the documented shape of one is rejected by the other."
+
+[[theme]]
+id = "backlog-id-allocation-unsafe-under-concurrency"
+title = "Backlog ids are minted without cross-branch reservation or atomic allocation"
+surface = "authoring"
+status = "open"
+keys = [
+  "id-minting-lacks-cross-branch-reservation",
+  "backlog-id-cross-reference-rots-under-concurrent-allocation",
+]
+links = []
+note = "Backlog ids come from a shared namespace with no cross-branch reservation, so concurrent allocation can both mint one id on two branches and rot an already-written cross-reference between reading the tail and committing it."
+
+[[theme]]
+id = "revision-change-rows-cannot-be-removed"
+title = "A revision change row cannot be removed or validated"
+surface = "authoring"
+status = "open"
+keys = [
+  "revision-change-remove-verb-missing",
+  "revision-change-status-value-unvalidated-and-no-row-delete",
+]
+links = []
+note = "`doctrine revision change` has no remove verb and `add --action status` accepts any --to-status value, so one mistaken or mistyped row forces the whole revision to be abandoned."
+
+[[theme]]
+id = "supersede-leaves-predecessor-status-accepted"
+title = "supersede sets relations but leaves the predecessor accepted"
+surface = "authoring"
+status = "open"
+keys = [
+  "supersede-leaves-predecessor-status-live",
+]
+links = []
+note = "`doctrine supersede` writes both relation fields yet leaves the predecessor's status at accepted, and `doctrine validate` still reports that corpus clean."
+
+[[theme]]
+id = "authored-claims-lack-durable-evidence-link"
+title = "Authored claims cite no durable evidence record"
+surface = "authoring"
+status = "open"
+keys = [
+  "prose-record-asserts-external-state-without-evidence",
+  "issue-evidence-anchored-in-disposable-artifact",
+]
+links = []
+note = "Authored records assert external state with nothing tying the claim to an evidence record, and where evidence is cited it anchors in byte offsets into disposable runtime artifacts, so the premise cannot be re-verified once reaped."
+
+[[theme]]
+id = "link-refusal-hides-legal-label-role-matrix"
+title = "Link refusals never disclose the legal label, role and kind matrix"
+surface = "graph"
+status = "open"
+keys = [
+  "link-legal-label-role-matrix-undiscoverable",
+  "link-references-role-taxonomy-undiscoverable",
+  "link-validator-serialises-constraint-rejections",
+]
+links = []
+note = "`doctrine link`'s constraint rejection names one violated rule at a time without listing the legal labels, the role a `references` edge requires, or the target kinds that would accept the intended entity, so the working edge is found only by trial."
+
+[[theme]]
+id = "references-edge-rejects-review-target"
+title = "References edge refuses a review as a target kind"
+surface = "graph"
+status = "open"
+keys = [
+  "references-target-enum-omits-review",
+  "references-target-kinds-exclude-rv",
+]
+links = []
+note = "The `references` label's target allowlist excludes RV, so an entity raised from a review finding cannot record its originating ledger as a machine-readable outbound edge."
+
+[[theme]]
+id = "per-kind-read-verbs-omit-edge-axes"
+title = "Per-kind read verbs omit authored edges from the graph"
+surface = "graph"
+status = "open"
+keys = [
+  "slice-show-omits-fulfils-axis",
+  "backlog-inspect-omits-label-only-relations",
+  "rfc-show-omits-authored-references",
+  "revision-show-omits-originates-from-edge",
+  "knowledge-show-omits-inbound-edges",
+]
+links = []
+note = "Each kind's `show`/`inspect` verb renders a hardcoded subset of relation axes and only the outbound direction, so edges just written by `doctrine link` are invisible to the guardrail-blessed read path, contradicting using-doctrine.md."
+
+[[theme]]
+id = "backlog-dangling-override-noises-every-read"
+title = "Backlog reads append the same dangling-override diagnostic block"
+surface = "graph"
+status = "open"
+keys = [
+  "backlog-dangling-override-block-every-invocation",
+]
+links = []
+note = "Every `backlog list` and `backlog show` replays the same unresolved-override diagnostic, so one corpus-health defect rides on every unrelated read instead of surfacing once where it belongs."
+
+[[theme]]
+id = "cross-tree-read-indistinguishable-from-absent"
+title = "Cross-tree entity reads return an empty body without a reason"
+surface = "graph"
+status = "open"
+keys = [
+  "cross-tree-entity-read-silent-empty-body",
+]
+links = []
+note = "Reading an entity from a tree that lacks its later-authored prose yields a header with an empty body and no signal, so a legitimately absent body is indistinguishable from a stale copy in this tree."
+
+[[theme]]
+id = "cli-rejection-tips-suggest-wrong-invocation"
+title = "Argument rejections suggest a follow-up that silently fails"
+surface = "graph"
+status = "open"
+keys = [
+  "backlog-list-rejects-limit-tip-misleads",
+  "search-kind-error-lists-groups-as-flag",
+]
+links = []
+note = "The argument parser's rejection text lists values or placements without saying which flag they belong to or that they would be parsed as literal text, steering the next invocation into a silently empty result."
+
+[[theme]]
+id = "no-show-verb-spans-both-tiers"
+title = "Knowledge and spec-req lack a show verb spanning both tiers"
+surface = "graph"
+status = "open"
+keys = [
+  "knowledge-show-missing-inspect-omits-body",
+  "spec-req-no-show-verb",
+]
+links = []
+note = "These kinds have no `show` subcommand and their `inspect` prints only the structured header, so honouring the read-entities-via-show guardrail still requires raw tier files or the whole parent document."
+
+[[theme]]
+id = "slice-read-verbs-omit-document-tiers"
+title = "Slice read verbs omit the design and runtime documents"
+surface = "graph"
+status = "open"
+keys = [
+  "slice-show-omits-design-document",
+  "slice-paths-omits-runtime-sheet",
+]
+links = []
+note = "`slice show` and `slice paths` cover only the scope document and authored files, leaving the design and the runtime phase sheet reachable only by raw reads or filesystem probes the use-the-CLI guardrail forbids."
+
+[loose]
+keys = [
+  "acceptance-target-cites-disposable-run-snapshot",
+  "apply-reports-parse-error-after-applying",
+  "audit-skill-names-reconcile-skipping-audit-status",
+  "authored-research-input-has-no-durable-home",
+  "backlog-capture-has-no-dedup-against-untagged-items",
+  "backlog-issue-proposes-reverting-closed-fix",
+  "backlog-list-by-sequence-false-absent-prerequisite",
+  "backlog-needs-edge-append-only-no-retraction",
+  "backticked-test-titles-unclassifiable-in-doc-check",
+  "boot-check-exits-zero-when-stale",
+  "boot-snapshot-bin-path-jail-only",
+  "brief-names-verb-whose-enum-lacks-state",
+  "candidate-create-help-contradicts-zero-exit-conflict-arm",
+  "capsule-driver-mandates-unauthorised-settings-pin",
+  "capsule-driver-messages-lost-to-orchestrator",
+  "capsule-orchestrator-cannot-verify-while-worker-live",
+  "capsule-status-exits-before-rooms-block",
+  "cargo-test-bin-selector-matches-nothing-exits-zero",
+  "chained-expected-zero-search-skips-validation",
+  "check-quick-lacks-test-target-compilation",
+  "check-quick-requires-absent-cargo-fmt",
+  "clippy-use-debug-write-not-format",
+  "close-happy-path-wrong-for-split-lineage",
+  "closed-slice-vt-keywords-rot-without-waiver-path",
+  "concurrent-agent-silently-reverts-uncommitted-edit",
+  "coverage-record-command-rejects-dash-prefixed-argv",
+  "cross-kind-group-order-is-prefix-lexical-not-kinds-table",
+  "cross-phase-repair-dissolves-later-exit-criterion",
+  "degraded-read-disclosure-inlines-full-parse-error",
+  "design-apply-single-discharge-per-payload",
+  "design-blockers-list-includes-pruned-nodes",
+  "design-criterion-omits-incumbent-implementation",
+  "design-envelope-lacks-slice-reference-for-renderer",
+  "design-field-without-rendering-consumer",
+  "design-gate-evidence-subject-requires-section",
+  "design-mandate-names-no-mechanism",
+  "design-rule-lets-rival-unlock-weak-probe",
+  "design-run-onboarding-multi-call",
+  "design-show-omits-findings-section",
+  "design-skill-recovery-omits-positional-slice",
+  "disputes-label-cannot-target-rfc",
+  "doctor-leg-double-counts-findings-through-symlink-paths",
+  "doctor-leg-silently-skips-unmatched-glob-and-unreadable-file",
+  "execution-record-parked-in-terminal-task",
+  "external-reviewer-cannot-find-skills-root",
+  "failure-signature-retains-thread-pid",
+  "floor-rule-lacks-instrument-reopen-threshold",
+  "gate-discharge-text-omits-agent-submitted-mechanics",
+  "gate-exit-123-with-failure-output-uncaptured",
+  "gate-receipt-absent-for-claim-verification",
+  "git-guard-blocks-checkout-for-mutant-revert",
+  "governance-revision-sweep-target-only-no-constraints-leg",
+  "hand-maintained-count-in-section-header-drifts",
+  "handover-inlines-wrong-command-shape",
+  "handover-packet-unstamped-duplicate-copies",
+  "harvest-skill-references-missing-procedure-file",
+  "hazard-claim-inferred-from-single-call-site",
+  "help-snapshot-bare-substring-assertion-passes-vacuously",
+  "install-reconciler-cannot-prune-retired-hook",
+  "install-reports-success-despite-failed-skill-projection",
+  "kind-status-is-setter-not-report",
+  "knowledge-new-mints-empty-facets-without-edit-verb",
+  "knowledge-new-prints-git-error-on-success",
+  "ledger-no-correction-variance-class",
+  "library-tree-group-heading-differs-from-address",
+  "locked-design-draft-not-checked-against-dec-consequences",
+  "loop-driver-pins-run-specifics-in-file",
+  "loop-harvest-boundary-not-concrete-per-task",
+  "mandated-test-theatre-passes-mutation",
+  "mcp-bridge-test-hardcoded-tool-count-stale",
+  "mcp-server-backoff-undiagnosable-after-binary-rebuild",
+  "memory-edit-missing-tag-flag",
+  "memory-provenance-source-kind-vocabulary-undisclosed",
+  "memory-search-omits-key-column",
+  "mutant-run-wall-clock-ceiling-loses-results",
+  "near-duplicate-hint-only-after-record",
+  "no-census-surface-over-review-findings",
+  "not-found-does-not-name-sibling-worktree",
+  "observation-summary-cites-mismatched-backlog-id",
+  "orphaned-projection-reference-copies",
+  "per-tree-bulk-citation-rewrite",
+  "phase-ledger-row-transcribed-from-intent-not-rerun",
+  "phase-plan-instance-fixed-not-swept",
+  "phase-plan-mandates-verbs-unavailable-to-scoped-planner",
+  "phase-sheet-decision-invents-unauthored-requirement",
+  "phase-sheet-declaration-member-silently-dropped",
+  "phase-sheet-exceeds-read-cap",
+  "phase-sheet-internal-naming-contradiction",
+  "phase-sheet-model-field-names-planner-not-worker",
+  "phase-sheet-preexisting-empty-template-overwritten",
+  "phase-sheet-retained-from-discarded-pass",
+  "phase-sheet-template-comment-noise",
+  "phase-sheet-test-file-chosen-by-mechanism-not-fixture",
+  "phases-symlink-hides-sheet-edits-from-git",
+  "pi-agent-form-unapproved-after-nix-path-change",
+  "plan-names-agent-mechanism-unavailable-outside-jail",
+  "plan-time-measurement-invalid-under-harness-nesting",
+  "planner-turn-budget-exceeds-agent-definition-max-turns",
+  "planner-writes-plan-artifact-instead-of-named-sheet-path",
+  "preflight-omits-private-operator-fixture-handling",
+  "preflight-probe-does-not-run-full-gate",
+  "prescribed-fix-never-executed",
+  "prompt-resolve-empty-output-on-unmatched-model-key",
+  "prose-flag-from-stdin-retains-trailing-newline",
+  "rec-new-seeds-skeleton-requiring-toml-hand-edit",
+  "reconcile-brief-verb-without-load-bearing-flag",
+  "record-delta-single-range-per-phase-cannot-absorb-later-amendment",
+  "record-delta-usage-demands-args-parser-rejects",
+  "red-test-for-absent-symbol-breaks-file-compilation",
+  "repo-wide-lint-ban-in-foreign-package-test",
+  "research-agent-unavailable-outside-jail",
+  "research-read-only-thread-contract-unenforced",
+  "research-thread-claim-not-grounded-in-source",
+  "reseat-dangler-report-missing-structured-tier",
+  "reseat-renumbers-before-inbound-citation-check",
+  "reseat-staged-deletions-left-uncommitted",
+  "reseat-strict-meta-reader-statusless-reviews",
+  "reused-test-binary-stale-after-source-restore",
+  "review-arrives-pre-disposed-collapsing-responder-leg",
+  "review-disposition-conducted-arm-unreachable",
+  "review-mirror-workaround-leaves-source-findings-open",
+  "review-paths-missing-trailing-newline",
+  "review-policy-label-exceeds-stage-label-bound",
+  "review-reseat-fails-missing-status-field",
+  "review-target-rejects-stored-qualified-ref",
+  "reviewer-overwrites-harvest-notes-section",
+  "revision-introduce-member-restricted-to-spec",
+  "revision-list-omits-existing-entity",
+  "revision-new-lacks-body-argument",
+  "revision-paths-cwd-relative",
+  "revision-target-enum-excludes-knowledge-records",
+  "rfc-research-artefact-has-no-baseline-staleness-check",
+  "risk-body-edit-verb-missing",
+  "run-suites-invoked-over-janet-paths-not-test-paths",
+  "runtime-state-disposable-framing-licenses-compat-break",
+  "search-scope-undocumented-in-agent-surfaces",
+  "serde-type-error-no-field-path",
+  "sheet-delegated-decision-framed-as-recommendation",
+  "sheet-predictions-written-as-criteria",
+  "sheet-touches-line-never-verified-at-close",
+  "shipped-asset-cites-corpus-local-entity-id",
+  "skill-mandates-foreground-spawn-harness-lacks-lever",
+  "skill-text-uses-flag-absent-from-installed-binary",
+  "slice-conformance-undeclared-entity-selector",
+  "slice-selector-requires-list-subcommand",
+  "slice-to-rfc-provenance-label-unavailable",
+  "smoke-tests-dependency-not-capability",
+  "solo-phase-binding-records-zero-width-delta",
+  "spec-list-lacks-subtype-filter-and-usable-json",
+  "spec-not-amended-when-described-behaviour-removed",
+  "spec-req-add-cannot-carry-description-or-acceptance",
+  "spec-req-no-prose-append-verb",
+  "stale-concluded-review-pass-follow-up-undefined",
+  "stale-task-card-restates-superseded-guidance",
+  "subcommand-help-renders-only-first-long-about-paragraph",
+  "subset-test-run-tripped-by-global-coverage-threshold",
+  "supersede-refusal-omits-working-route",
+  "supersedes-requires-anchor-uid-no-verb-surfaces",
+  "sweep-regex-matches-plural-form-of-leaked-key",
+  "tally-evidence-accepted-for-process-wide-state-hazard",
+  "task-card-states-claim-instead-of-asking",
+  "taught-string-duplicated-across-doc-tool-and-boot-assertions",
+  "test-brief-does-not-fence-reading-implementation",
+  "test-support-doctrine-bin-resolver-vs-cargo-target-layout",
+  "transcript-grep-wait-fires-on-quoted-heading",
+  "va-rows-have-no-per-task-check",
+  "va-sweep-matches-current-tense-absence-prose",
+  "vacuous-guard-eval-time-throw-masks-entire-suite",
+  "value-clear-one-session-file-per-subject",
+  "verify-sweep-blind-to-plan-authorised-non-inventory-edits",
+  "verify-sweep-word-diff-blind-to-line-prefix-markers",
+  "verify-vt-attribution-single-repo-only",
+  "vitest-run-without-typecheck-misses-signature-breaks",
+  "vt-test-file-mandate-treated-as-immutable",
+  "worker-enumeration-omits-listed-verb",
+  "worker-env-refuses-authored-writes-unnamed-trigger",
+  "worker-reorders-load-bearing-design-table-rows",
+  "worker-writes-implementation-before-observed-red",
+  "worktree-missing-embedded-dist-asset",
+]
