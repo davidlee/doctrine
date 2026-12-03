@@ -14,8 +14,8 @@ Layers (see research/observation-ledger/README.md):
 Subcommands:
   ingest                       rebuild the record cache from sources.toml
   sample N [--seed S]          stratified sample of active records (JSONL)
-  pending [--batch-size B] --out DIR [--limit N]
-                               write annotation batches for missing facet versions
+  pending --out DIR [--batch-size B] [--limit N] [--sample N --seed S]
+                               write annotation batches (+ known.json of reusable keys)
   merge FILE --annotator NAME  validate a batch's output rows and append them
   db                           build the sqlite query cache
   stats                        counts per repo and annotation coverage
@@ -49,6 +49,8 @@ FRICTION_KIND = "friction"
 SUPERSESSION_KIND = "supersession"
 REF_PATTERN = re.compile(r"\b[A-Z]{2,4}-\d{3,4}\b")
 HASH_LEN = 16
+KNOWN_FACETS = ("recurrence_key", "conditions")  # open values the annotator should reuse
+KEBAB = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 
 
 # ── pure layer ──────────────────────────────────────────────────────────
@@ -101,6 +103,18 @@ def resolve(frictions: list[dict], controls: list[dict]) -> list[dict]:
   return sorted(by_uid.values(), key=lambda r: (r["recorded_at"], r["uid"]))
 
 
+def _bad_keyed(value, keys: list[str]) -> list[str]:
+  """Entries of a keyed facet that are not `<known key>:<kebab-value>`."""
+  if not isinstance(value, list):
+    return [repr(value)]
+  bad = []
+  for entry in value:
+    key, _, val = str(entry).partition(":")
+    if key not in keys or not KEBAB.fullmatch(val):
+      bad.append(str(entry))
+  return bad
+
+
 def validate(row: dict, schema: dict) -> list[str]:
   errors = [f"missing {k}" for k in ("uid", "content_hash") if not row.get(k)]
   specs = schema["facets"]
@@ -114,6 +128,8 @@ def validate(row: dict, schema: dict) -> list[str]:
       isinstance(value, list) and all(v in spec["values"] for v in value)
     ):
       errors.append(f"{name}: {value!r} has values outside vocabulary")
+    elif spec["type"] == "keyed" and (bad := _bad_keyed(value, spec["keys"])):
+      errors.append(f"{name}: {', '.join(bad)} not namespace:kebab-value with a known namespace")
     elif spec["type"] == "list" and not isinstance(value, list):
       errors.append(f"{name}: expected a list")
     elif spec["type"] == "text" and not isinstance(value, str):
@@ -152,6 +168,17 @@ def current(rows: list[dict]) -> dict[str, dict]:
   for row in rows:
     out.setdefault(row["uid"], {}).update(row.get("facets", {}))
   return out
+
+
+def known_values(rows: list[dict], facet: str) -> dict[str, int]:
+  """Current values of a text or list facet, with record counts — fed to the
+  annotator so it reuses existing keys rather than coining synonyms."""
+  counts: dict[str, int] = {}
+  for values in current(rows).values():
+    value = values.get(facet)
+    for v in value if isinstance(value, list) else [value] if value else []:
+      counts[v] = counts.get(v, 0) + 1
+  return dict(sorted(counts.items()))
 
 
 def sample(records: list[dict], n: int, seed: int) -> list[dict]:
@@ -214,10 +241,18 @@ def cmd_sample(args) -> None:
 
 def cmd_pending(args) -> None:
   records = {r["uid"]: r for r in read_jsonl(RECORDS_CACHE)}
-  todo = list(pending(list(records.values()), read_jsonl(ANNOTATIONS), load_toml(SCHEMA_PATH)).items())
+  rows = read_jsonl(ANNOTATIONS)
+  todo = list(pending(list(records.values()), rows, load_toml(SCHEMA_PATH)).items())
+  if args.sample:
+    active = [r for r in records.values() if not r["superseded_by"]]
+    chosen = {r["uid"] for r in sample(active, args.sample, args.seed)}
+    todo = [t for t in todo if t[0] in chosen]
   if args.limit:
     todo = todo[: args.limit]
   out = Path(args.out)
+  out.mkdir(parents=True, exist_ok=True)
+  known = {f: known_values(rows, f) for f in KNOWN_FACETS}
+  (out / "known.json").write_text(json.dumps(known, indent=1, ensure_ascii=False))
   for i in range(0, len(todo), args.batch_size):
     batch = [
       {"uid": uid, "content_hash": records[uid]["content_hash"], "facets_wanted": facets,
@@ -297,6 +332,8 @@ def main(argv: list[str] | None = None) -> None:
   pe.add_argument("--out", required=True)
   pe.add_argument("--batch-size", type=int, default=25)
   pe.add_argument("--limit", type=int, default=0)
+  pe.add_argument("--sample", type=int, default=0, help="restrict to a stratified sample of N")
+  pe.add_argument("--seed", type=int, default=0)
   pe.set_defaults(fn=cmd_pending)
   m = sub.add_parser("merge")
   m.add_argument("file")

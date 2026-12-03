@@ -37,15 +37,11 @@ themes.toml                   committed, mutable: clusters ↔ backlog / slices
   provenance (`annotator`, `annotated_at`). Nothing here writes to a source
   repo.
 
-## Privacy rule
+## Privacy
 
-`sources.toml` marks each repo `public` or `private`.
-
-- Verbatim record text is never committed here; it lives only in `.cache/`.
-- Committed annotations are closed-vocabulary facets, a recurrence key, free
-  tags, and a one-sentence restatement.
-- For `private` records, the restatement and tags describe Doctrine behaviour
-  only and name no project domain detail. Repo names may appear.
+The source repos hold no sensitive data (maintainer, 2026-12-03), so
+annotations are committed without redaction. Verbatim record text stays in
+`.cache/` only because it is derived, and the source repos already hold it.
 
 ## Workflow
 

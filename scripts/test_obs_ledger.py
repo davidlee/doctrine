@@ -47,6 +47,7 @@ SCHEMA = {
     "surface": {"version": 1, "type": "enum", "values": ["graph", "dispatch"]},
     "tags": {"version": 1, "type": "list"},
     "restatement": {"version": 1, "type": "text"},
+    "conditions": {"version": 1, "type": "keyed", "keys": ["skill", "lang"]},
   }
 }
 
@@ -100,6 +101,13 @@ class ValidateTest(unittest.TestCase):
     errors = L.validate(row, SCHEMA)
     self.assertEqual(len(errors), 2)
 
+  def test_keyed_values_need_a_known_namespace_and_a_kebab_value(self):
+    ok = {"uid": "u1", "content_hash": "h", "facets": {"conditions": ["skill:execute", "lang:go"]}}
+    self.assertEqual(L.validate(ok, SCHEMA), [])
+    bad = {"uid": "u1", "content_hash": "h", "facets": {"conditions": ["mood:grumpy", "lang:Go Lang", "go"]}}
+    self.assertEqual(len(L.validate(bad, SCHEMA)), 1)
+    self.assertIn("mood:grumpy", L.validate(bad, SCHEMA)[0])
+
   def test_rejects_missing_identity(self):
     self.assertTrue(L.validate({"facets": {}}, SCHEMA))
 
@@ -112,13 +120,14 @@ class PendingTest(unittest.TestCase):
       "versions": {"surface": 1, "tags": 1, "restatement": 1},
       "facets": {"surface": "graph", "tags": [], "restatement": "x"},
     }]
-    self.assertEqual(L.pending([r1, r2], done, SCHEMA), {"u2": ["restatement", "surface", "tags"]})
+    self.assertEqual(L.pending([r1, r2], done, SCHEMA), {
+      "u1": ["conditions"], "u2": ["conditions", "restatement", "surface", "tags"]})
 
   def test_bumped_facet_version_is_pending_alone(self):
     r1 = friction("u1")
     done = [{
       "uid": "u1", "content_hash": r1["content_hash"],
-      "versions": {"surface": 1, "tags": 1, "restatement": 1}, "facets": {},
+      "versions": {"surface": 1, "tags": 1, "restatement": 1, "conditions": 1}, "facets": {},
     }]
     schema = {"facets": dict(SCHEMA["facets"], surface={"version": 2, "type": "enum", "values": ["graph"]})}
     self.assertEqual(L.pending([r1], done, schema), {"u1": ["surface"]})
@@ -138,6 +147,17 @@ class CurrentTest(unittest.TestCase):
        "facets": {"surface": "dispatch"}},
     ]
     self.assertEqual(L.current(rows)["u1"], {"surface": "dispatch", "tags": ["a"]})
+
+
+class KnownValuesTest(unittest.TestCase):
+  def test_counts_current_values_for_text_and_list_facets(self):
+    rows = [
+      {"uid": "u1", "facets": {"recurrence_key": "a", "conditions": ["skill:execute"]}},
+      {"uid": "u2", "facets": {"recurrence_key": "a", "conditions": ["skill:execute", "lang:go"]}},
+      {"uid": "u2", "facets": {"recurrence_key": "b"}},
+    ]
+    self.assertEqual(L.known_values(rows, "recurrence_key"), {"a": 1, "b": 1})
+    self.assertEqual(L.known_values(rows, "conditions"), {"lang:go": 1, "skill:execute": 2})
 
 
 class SampleTest(unittest.TestCase):

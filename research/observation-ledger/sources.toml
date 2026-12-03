@@ -1,50 +1,40 @@
 # Source repos for the observation ledger (IMP-528).
-# `path` is relative to this directory. `visibility` drives the privacy rule in
-# README.md: annotations of `private` records describe Doctrine behaviour only.
+# `path` is relative to this directory.
 # Worktrees of one repo (nemesis-alt, nemesis-ide-013) are omitted: records are
 # deduplicated by uid, and the primary checkout holds the superset.
 
 [[source]]
 name = "doctrine"
 path = "../.."
-visibility = "public"
 
 [[source]]
 name = "satan"
 path = "../../../satan"
-visibility = "public"
 
 [[source]]
 name = "oubliette"
 path = "../../../oubliette"
-visibility = "public"
 
 [[source]]
 name = "org-incremental-writing"
 path = "../../../org-incremental-writing"
-visibility = "public"
 
 [[source]]
 name = "malebolge"
 path = "../../../malebolge"
-visibility = "public"
 
 [[source]]
 name = "screwtape"
 path = "../../../screwtape"
-visibility = "public"
 
 [[source]]
 name = "smut"
 path = "../../../smut"
-visibility = "public"
 
 [[source]]
 name = "nemesis"
 path = "../../../nemesis"
-visibility = "private"
 
 [[source]]
 name = "deck_of_dwarf"
 path = "../../../deck_of_dwarf"
-visibility = "private"

@@ -4,8 +4,8 @@
 # that facet pending for every record; the other facets stay as annotated.
 # Types: enum (one value), multi (several values), list (free strings), text.
 #
-# DRAFT v1 — drafted from a 50-record stratified sample (seed 7); awaiting
-# maintainer review before the full run.
+# v1 — drafted from a 50-record stratified sample (seed 7), reviewed by the
+# maintainer 2026-12-03; piloted before the full run.
 
 [facets.surface]
 version = 1
@@ -60,7 +60,7 @@ values = [
 [facets.cost]
 version = 1
 type = "enum"
-description = "Ordinal cost of the incident, as described."
+description = "Ordinal size of the incident, as described. Its kind is `impact`."
 values = [
   "minor",    # one retry or a short detour
   "detour",   # several turns or minutes of investigation
@@ -68,18 +68,33 @@ values = [
   "blocked",  # needed a human, a manual workaround, or stopped the work
 ]
 
-[facets.skill]
+[facets.impact]
 version = 1
-type = "enum"
-description = "The skill in use when it happened, if the record says or clearly implies one."
+type = "multi"
+description = "What kind of harm, beyond its size (`cost`). Every value that applies."
 values = [
-  "none", "other",
-  "audit", "backlog", "canon", "capsule-driver", "close", "code-review", "consult",
-  "design", "dispatch", "elicit", "execute", "feedback", "handover", "harvest",
-  "inquisition", "knowledge", "pair", "phase-plan", "pi-orchestrate", "plan",
-  "preflight", "reconcile", "record-memory", "research", "retrieve-memory",
-  "reviewing-memory", "route", "slice", "spec-product", "spec-tech",
-  "super-orchestrator", "walkthrough", "worktree", "loop",
+  "correctness",   # a wrong result was produced, shipped, or nearly accepted
+  "authority",     # a user act or decision recorded or implied without assent
+  "information",   # the agent or human lacked, got late, or was misled about something it needed
+  "trust",         # a tool's output can no longer be taken at face value
+  "tokens",        # context or token spend
+  "time",          # wall-clock or turns
+  "attention",     # human attention was needed or interrupted
+]
+
+[facets.conditions]
+version = 1
+type = "keyed"
+description = """Circumstances in which the friction surfaced, as namespace:kebab-value.
+Record only what the record states or clearly implies. Reuse values from known.json."""
+keys = [
+  "skill",    # skill in use: skill:execute, skill:design
+  "role",     # agent role: role:orchestrator, role:worker, role:phase-planner, role:subagent
+  "harness",  # harness:claude-code, harness:pi, harness:codex
+  "mode",     # execution mode: mode:capsule, mode:dispatch, mode:loop, mode:solo
+  "lang",     # language or stack of the work: lang:rust, lang:go, lang:janet, lang:shell
+  "scale",    # size pressure: scale:large-design, scale:large-file, scale:many-phases, scale:long-session
+  "setting",  # environment: setting:jail, setting:worktree, setting:concurrent-agents
 ]
 
 [facets.recurrence_key]
@@ -91,8 +106,7 @@ records of the same defect (e.g. memory-retrieve-positional-query). Seeds themes
 [facets.restatement]
 version = 1
 type = "text"
-description = """One sentence describing the friction in terms of Doctrine behaviour.
-For records from private repos, name no project domain detail."""
+description = "One sentence describing the friction in terms of Doctrine behaviour."
 
 [facets.tags]
 version = 1
