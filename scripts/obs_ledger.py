@@ -8,17 +8,22 @@ Layers (see research/observation-ledger/README.md):
                 (derived, gitignored; holds verbatim text)
   2. annotate — model-written facet rows → annotations.jsonl (committed,
                 append-only; one row may carry any subset of facets)
-  3. themes   — later
+  3. themes   — themes.toml (committed, mutable): recurrence keys clustered,
+                linked to backlog / slices, with open / tracked / fixed state
   4. query    — .cache/ledger.sqlite, rebuilt on demand
 
 Subcommands:
   ingest                       rebuild the record cache from sources.toml
   sample N [--seed S]          stratified sample of active records (JSONL)
   pending --out DIR [--batch-size B] [--limit N] [--sample N --seed S]
-                               write annotation batches (+ known.json of reusable keys)
+                               write annotation batches (+ known.json: themes, recurring keys)
   merge FILE --annotator NAME  validate a batch's output rows and append them
   db                           build the sqlite query cache
   stats                        counts per repo and annotation coverage
+  themes check                 validate themes.toml
+  themes pending --out DIR     one brief per surface of keys in no theme and not loose
+  themes merge FILE --surface S
+                               validate a clustering proposal and write themes.toml
 
 The pure functions (normalise … sample) carry no disk, clock or environment.
 """
@@ -43,14 +48,16 @@ DB_PATH = CACHE_DIR / "ledger.sqlite"
 ANNOTATIONS = LEDGER_DIR / "annotations.jsonl"
 SCHEMA_PATH = LEDGER_DIR / "schema.toml"
 SOURCES_PATH = LEDGER_DIR / "sources.toml"
+THEMES_PATH = LEDGER_DIR / "themes.toml"
 RECORDS_SUBDIR = Path(".doctrine/observations/records")
 
 FRICTION_KIND = "friction"
 SUPERSESSION_KIND = "supersession"
 REF_PATTERN = re.compile(r"\b[A-Z]{2,4}-\d{3,4}\b")
 HASH_LEN = 16
-KNOWN_FACETS = ("recurrence_key", "conditions")  # open values the annotator should reuse
 KEBAB = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+THEME_STATUSES = ("open", "tracked", "fixed")
+ENTITY_ID = re.compile(r"[A-Z]{2,4}-\d{3,4}")
 
 
 # ── pure layer ──────────────────────────────────────────────────────────
@@ -194,6 +201,113 @@ def known_values(rows: list[dict], facet: str) -> dict[str, int]:
   return dict(sorted(counts.items()))
 
 
+def _placements(themes: dict) -> list[tuple[str, str]]:
+  """(key, place) for every key in a theme or in the loose list."""
+  out = [(k, t.get("id", "?")) for t in themes.get("theme", []) for k in t.get("keys", [])]
+  return out + [(k, "loose") for k in themes.get("loose", {}).get("keys", [])]
+
+
+def _theme_errors(theme: dict, surfaces: list[str]) -> list[str]:
+  tid, status, links = theme.get("id", ""), theme.get("status"), theme.get("links", [])
+  errors = [] if KEBAB.fullmatch(tid) else [f"id {tid!r} is not kebab-case"]
+  if theme.get("surface") not in surfaces:
+    errors.append(f"{tid}: surface {theme.get('surface')!r} not in vocabulary")
+  if status not in THEME_STATUSES:
+    errors.append(f"{tid}: status {status!r} not one of {', '.join(THEME_STATUSES)}")
+  if not theme.get("keys"):
+    errors.append(f"{tid}: no keys")
+  errors += [f"{tid}: link {link!r} is not an entity id" for link in links if not ENTITY_ID.fullmatch(link)]
+  if status == "tracked" and not links:
+    errors.append(f"{tid}: tracked without a link")
+  if status == "fixed" and not theme.get("fixed_in"):
+    errors.append(f"{tid}: fixed without fixed_in")
+  if status in ("tracked", "fixed") and not theme.get("status_checked"):
+    errors.append(f"{tid}: {status} without status_checked")
+  return errors
+
+
+def validate_themes(themes: dict, surfaces: list[str]) -> list[str]:
+  """Every theme well formed; ids unique; each key in exactly one theme or loose."""
+  errors, ids = [], set()
+  for theme in themes.get("theme", []):
+    if theme.get("id") in ids:
+      errors.append(f"duplicate theme id {theme.get('id')!r}")
+    ids.add(theme.get("id"))
+    errors += _theme_errors(theme, surfaces)
+  places: dict[str, list[str]] = {}
+  for key, place in _placements(themes):
+    places.setdefault(key, []).append(place)
+  errors += [f"key {k!r} placed more than once: {', '.join(p)}" for k, p in places.items() if len(p) > 1]
+  return errors
+
+
+def theme_pending(known_keys: dict[str, int], themes: dict) -> list[str]:
+  """Recurrence keys in the corpus that are neither in a theme nor marked loose."""
+  placed = {k for k, _ in _placements(themes)}
+  return sorted(k for k in known_keys if k not in placed)
+
+
+def key_summary(facets: dict[str, dict]) -> dict[str, dict]:
+  """recurrence key → majority surface, record count, first restatement."""
+  by_key: dict[str, list[dict]] = {}
+  for values in facets.values():
+    if values.get("recurrence_key"):
+      by_key.setdefault(values["recurrence_key"], []).append(values)
+  out = {}
+  for key, group in sorted(by_key.items()):
+    surfaces = [v.get("surface") for v in group]
+    out[key] = {"surface": max(surfaces, key=surfaces.count), "count": len(group),
+                "restatement": group[0].get("restatement", "")}
+  return out
+
+
+def annotator_known(rows: list[dict], themes: dict) -> dict:
+  """What the annotator reuses: the theme catalogue, recurring keys, all conditions.
+  Single-use keys are left out so the payload grows with distinct problems, not records."""
+  return {
+    "themes": {t["id"]: {"title": t["title"], "keys": t["keys"]} for t in themes.get("theme", [])},
+    "recurrence_key": {k: n for k, n in known_values(rows, "recurrence_key").items() if n > 1},
+    "conditions": known_values(rows, "conditions"),
+  }
+
+
+def merge_themes(themes: dict, proposal: dict, surface: str) -> dict:
+  """Apply one clustering proposal: new themes open on `surface`, `extend` adds keys
+  to existing themes, `loose` marks keys reviewed and left unthemed."""
+  out = {"theme": [dict(t, keys=list(t["keys"])) for t in themes.get("theme", [])],
+         "loose": {"keys": list(themes.get("loose", {}).get("keys", []))}}
+  by_id = {t["id"]: t for t in out["theme"]}
+  for tid, keys in proposal.get("extend", {}).items():
+    if tid not in by_id:
+      raise ValueError(f"extend: no theme {tid!r}")
+    by_id[tid]["keys"] += keys
+  for new in proposal.get("themes", []):
+    out["theme"].append({"id": new["id"], "title": new["title"], "surface": surface,
+                         "keys": list(new["keys"]), "status": "open", "links": [],
+                         "note": new.get("note", "")})
+  out["loose"]["keys"] += proposal.get("loose", [])
+  return out
+
+
+THEME_FIELDS = ("id", "title", "surface", "status", "keys", "links", "fixed_in", "status_checked", "note")
+
+
+def _toml_value(value) -> str:
+  if isinstance(value, list):
+    return "[]" if not value else "[\n" + "".join(f"  {json.dumps(v, ensure_ascii=False)},\n" for v in value) + "]"
+  return json.dumps(str(value), ensure_ascii=False)
+
+
+def dump_themes(themes: dict) -> str:
+  """themes → TOML, fields in a fixed order and one key per line, so diffs stay readable."""
+  parts = ["# Themes for the observation ledger (IMP-528). See README.md § Themes.\n"]
+  for t in themes.get("theme", []):
+    lines = [f"{f} = {_toml_value(t[f])}" for f in THEME_FIELDS if f in t]
+    parts.append("[[theme]]\n" + "\n".join(lines) + "\n")
+  parts.append(f"[loose]\nkeys = {_toml_value(sorted(themes.get('loose', {}).get('keys', [])))}\n")
+  return "\n".join(parts)
+
+
 def sample(records: list[dict], n: int, seed: int) -> list[dict]:
   """Stratified by repo: one per repo first, then proportional fill."""
   rng = random.Random(seed)
@@ -212,6 +326,10 @@ def sample(records: list[dict], n: int, seed: int) -> list[dict]:
 
 def load_toml(path: Path) -> dict:
   return tomllib.loads(path.read_text())
+
+
+def load_themes() -> dict:
+  return load_toml(THEMES_PATH) if THEMES_PATH.exists() else {}
 
 
 def read_jsonl(path: Path) -> list[dict]:
@@ -264,7 +382,7 @@ def cmd_pending(args) -> None:
     todo = todo[: args.limit]
   out = Path(args.out)
   out.mkdir(parents=True, exist_ok=True)
-  known = {f: known_values(rows, f) for f in KNOWN_FACETS}
+  known = annotator_known(rows, load_themes())
   (out / "known.json").write_text(json.dumps(known, indent=1, ensure_ascii=False))
   for i in range(0, len(todo), args.batch_size):
     batch = [
@@ -306,23 +424,82 @@ def cmd_db(_args) -> None:
   records = read_jsonl(RECORDS_CACHE)
   facets = current(read_jsonl(ANNOTATIONS))
   names = sorted(load_toml(SCHEMA_PATH)["facets"])
+  themes = load_themes()
+  theme_of = {k: t["id"] for t in themes.get("theme", []) for k in t["keys"]}
   DB_PATH.unlink(missing_ok=True)
   db = sqlite3.connect(DB_PATH)
   cols = ", ".join(f'"{n}"' for n in names)
   db.execute(
     "create table records (uid primary key, repo, repos, recorded_at, summary, detail, "
-    f"refs, command, slice, superseded_by, {cols})"
+    f"refs, command, slice, superseded_by, {cols}, theme)"
   )
+  db.execute("create table themes (id primary key, title, surface, status, links, fixed_in, "
+             "status_checked, note)")
+  for t in themes.get("theme", []):
+    db.execute("insert into themes values (?, ?, ?, ?, ?, ?, ?, ?)",
+               [t["id"], t["title"], t["surface"], t["status"], json.dumps(t.get("links", [])),
+                t.get("fixed_in"), str(t.get("status_checked") or "") or None, t.get("note", "")])
   for r in records:
     f = facets.get(r["uid"], {})
     values = [json.dumps(f[n]) if isinstance(f.get(n), list) else f.get(n) for n in names]
     db.execute(
-      f"insert into records values ({', '.join('?' * (10 + len(names)))})",
+      f"insert into records values ({', '.join('?' * (11 + len(names)))})",
       [r["uid"], r["repo"], json.dumps(r["repos"]), r["recorded_at"], r["summary"], r["detail"],
-       json.dumps(r["refs"]), r["command"], r["slice"], r["superseded_by"], *values],
+       json.dumps(r["refs"]), r["command"], r["slice"], r["superseded_by"], *values,
+       theme_of.get(f.get("recurrence_key"))],
     )
   db.commit()
   print(f"{DB_PATH} — {len(records)} records; query with python3 -c / sqlite3 module")
+
+
+def cmd_themes_check(_args) -> None:
+  surfaces = load_toml(SCHEMA_PATH)["facets"]["surface"]["values"]
+  errors = validate_themes(load_themes(), surfaces)
+  for err in errors:
+    print(err, file=sys.stderr)
+  if errors:
+    sys.exit(1)
+  print("themes.toml ok")
+
+
+def cmd_themes_pending(args) -> None:
+  """One brief per surface: its unplaced keys, and that surface's existing themes."""
+  themes = load_themes()
+  summary = key_summary(current(read_jsonl(ANNOTATIONS)))
+  todo = theme_pending({k: v["count"] for k, v in summary.items()}, themes)
+  out = Path(args.out)
+  out.mkdir(parents=True, exist_ok=True)
+  by_surface: dict[str, list[str]] = {}
+  for key in todo:
+    by_surface.setdefault(summary[key]["surface"], []).append(key)
+  for surface, keys in sorted(by_surface.items()):
+    brief = {
+      "surface": surface,
+      "themes": [{k: t[k] for k in ("id", "title", "keys")}
+                 for t in themes.get("theme", []) if t["surface"] == surface],
+      "keys": [dict(key=k, **{f: summary[k][f] for f in ("count", "restatement")})
+               for k in sorted(keys, key=lambda k: (-summary[k]["count"], k))],
+    }
+    (out / f"{surface}.json").write_text(json.dumps(brief, indent=1, ensure_ascii=False))
+    print(f"{surface:14} {len(keys):4} keys, {sum(summary[k]['count'] for k in keys):4} records")
+
+
+def cmd_themes_merge(args) -> None:
+  """Validate one surface's clustering proposal against themes.toml, then write it."""
+  surfaces = load_toml(SCHEMA_PATH)["facets"]["surface"]["values"]
+  summary = key_summary(current(read_jsonl(ANNOTATIONS)))
+  proposal = json.loads(Path(args.file).read_text())
+  merged = merge_themes(load_themes(), proposal, args.surface)
+  errors = validate_themes(merged, surfaces)
+  placed = {k for t in merged["theme"] for k in t["keys"]} | set(merged["loose"]["keys"])
+  errors += [f"unknown key {k!r}" for k in sorted(placed - summary.keys())]
+  if errors:
+    print("\n".join(errors), file=sys.stderr)
+    sys.exit(1)
+  THEMES_PATH.write_text(dump_themes(merged))
+  left = [k for k in theme_pending({k: 1 for k in summary}, merged) if summary[k]["surface"] == args.surface]
+  print(f"merged {len(proposal.get('themes', []))} new, {len(proposal.get('extend', {}))} extended, "
+        f"{len(proposal.get('loose', []))} loose; {len(left)} {args.surface} keys still pending")
 
 
 def cmd_stats(_args) -> None:
@@ -357,6 +534,15 @@ def main(argv: list[str] | None = None) -> None:
   m.set_defaults(fn=cmd_merge)
   sub.add_parser("db").set_defaults(fn=cmd_db)
   sub.add_parser("stats").set_defaults(fn=cmd_stats)
+  th = sub.add_parser("themes").add_subparsers(dest="themes_cmd", required=True)
+  th.add_parser("check").set_defaults(fn=cmd_themes_check)
+  tp = th.add_parser("pending")
+  tp.add_argument("--out", required=True)
+  tp.set_defaults(fn=cmd_themes_pending)
+  tm = th.add_parser("merge")
+  tm.add_argument("file")
+  tm.add_argument("--surface", required=True)
+  tm.set_defaults(fn=cmd_themes_merge)
   args = p.parse_args(argv)
   args.fn(args)
 

@@ -177,5 +177,120 @@ class SampleTest(unittest.TestCase):
     self.assertEqual(a, L.sample(recs, 10, seed=1))
 
 
+THEMES = {
+  "theme": [
+    {"id": "retrieve-query", "title": "retrieve query shape", "surface": "memory",
+     "keys": ["a", "b"], "status": "open", "links": [], "note": ""},
+    {"id": "gate-noise", "title": "gate output noise", "surface": "verification",
+     "keys": ["c"], "status": "fixed", "links": ["SL-120"], "fixed_in": "SL-120",
+     "status_checked": "2026-12-03"},
+  ],
+  "loose": {"keys": ["d"]},
+}
+SURFACES = ["memory", "verification"]
+
+
+def themes(**overrides) -> dict:
+  """THEMES with the first theme's fields overridden."""
+  first = dict(THEMES["theme"][0], **overrides)
+  return dict(THEMES, theme=[first, *THEMES["theme"][1:]])
+
+
+class ValidateThemesTest(unittest.TestCase):
+  def test_accepts_well_formed_themes(self):
+    self.assertEqual(L.validate_themes(THEMES, SURFACES), [])
+
+  def test_rejects_bad_identity_surface_and_status(self):
+    errors = L.validate_themes(themes(id="Not Kebab", surface="nope", status="done"), SURFACES)
+    self.assertEqual(len(errors), 3)
+
+  def test_a_key_belongs_to_one_place(self):
+    errors = L.validate_themes(themes(keys=["a", "c"]), SURFACES)
+    self.assertEqual(len(errors), 1)
+    self.assertIn("'c'", errors[0])
+    loose = dict(THEMES, loose={"keys": ["a"]})
+    self.assertEqual(len(L.validate_themes(loose, SURFACES)), 1)
+
+  def test_duplicate_ids_and_empty_keys_are_rejected(self):
+    dup = dict(THEMES, theme=[THEMES["theme"][0], dict(THEMES["theme"][0], keys=["x"])])
+    self.assertTrue(any("duplicate" in e for e in L.validate_themes(dup, SURFACES)))
+    self.assertTrue(L.validate_themes(themes(keys=[]), SURFACES))
+
+  def test_links_must_be_entity_ids(self):
+    self.assertTrue(L.validate_themes(themes(links=["see slice 12"]), SURFACES))
+
+  def test_status_needs_its_evidence(self):
+    # tracked → a link; fixed → fixed_in; tracked or fixed → status_checked
+    self.assertEqual(len(L.validate_themes(themes(status="tracked"), SURFACES)), 2)
+    fixed = themes(status="fixed", links=["SL-001"], status_checked="2026-12-03")
+    self.assertEqual(len(L.validate_themes(fixed, SURFACES)), 1)
+
+
+class ThemePendingTest(unittest.TestCase):
+  def test_keys_neither_themed_nor_loose_are_pending(self):
+    known = {"a": 3, "c": 1, "d": 1, "e": 2, "f": 1}
+    self.assertEqual(L.theme_pending(known, THEMES), ["e", "f"])
+
+  def test_no_themes_file_means_everything_pending(self):
+    self.assertEqual(L.theme_pending({"a": 1}, {}), ["a"])
+
+
+class KeySummaryTest(unittest.TestCase):
+  def test_majority_surface_count_and_one_restatement_per_key(self):
+    facets = {
+      "u1": {"recurrence_key": "a", "surface": "memory", "restatement": "first"},
+      "u2": {"recurrence_key": "a", "surface": "memory", "restatement": "second"},
+      "u3": {"recurrence_key": "a", "surface": "graph", "restatement": "third"},
+      "u4": {"recurrence_key": "b", "surface": "graph", "restatement": "only"},
+      "u5": {"surface": "graph"},
+    }
+    self.assertEqual(L.key_summary(facets), {
+      "a": {"surface": "memory", "count": 3, "restatement": "first"},
+      "b": {"surface": "graph", "count": 1, "restatement": "only"},
+    })
+
+
+class AnnotatorKnownTest(unittest.TestCase):
+  def test_sends_theme_catalogue_and_recurring_keys_only(self):
+    rows = [
+      {"uid": "u1", "facets": {"recurrence_key": "a", "conditions": ["skill:x"]}},
+      {"uid": "u2", "facets": {"recurrence_key": "e"}},
+      {"uid": "u3", "facets": {"recurrence_key": "e"}},
+      {"uid": "u4", "facets": {"recurrence_key": "f"}},
+    ]
+    known = L.annotator_known(rows, THEMES)
+    self.assertEqual(known["recurrence_key"], {"e": 2})
+    self.assertEqual(known["conditions"], {"skill:x": 1})
+    self.assertEqual(known["themes"]["retrieve-query"], {"title": "retrieve query shape", "keys": ["a", "b"]})
+
+
+class MergeThemesTest(unittest.TestCase):
+  PROPOSAL = {
+    "themes": [{"id": "new-one", "title": "a new problem", "keys": ["e"], "note": "why"}],
+    "extend": {"retrieve-query": ["f"]},
+    "loose": ["g"],
+  }
+
+  def test_new_themes_open_existing_extend_loose_appends(self):
+    merged = L.merge_themes(THEMES, self.PROPOSAL, "memory")
+    by = {t["id"]: t for t in merged["theme"]}
+    self.assertEqual(by["new-one"], {"id": "new-one", "title": "a new problem", "surface": "memory",
+                                     "keys": ["e"], "status": "open", "links": [], "note": "why"})
+    self.assertEqual(by["retrieve-query"]["keys"], ["a", "b", "f"])
+    self.assertEqual(merged["loose"]["keys"], ["d", "g"])
+    self.assertEqual(THEMES["theme"][0]["keys"], ["a", "b"])  # input untouched
+
+  def test_extending_an_unknown_theme_is_an_error(self):
+    with self.assertRaises(ValueError):
+      L.merge_themes(THEMES, {"extend": {"nope": ["x"]}}, "memory")
+
+
+class DumpThemesTest(unittest.TestCase):
+  def test_round_trips_through_toml(self):
+    import tomllib
+    merged = L.merge_themes(THEMES, MergeThemesTest.PROPOSAL, "memory")
+    self.assertEqual(tomllib.loads(L.dump_themes(merged)), merged)
+
+
 if __name__ == "__main__":
   unittest.main()
