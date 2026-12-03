@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a23a12-bdd4-7b42-a655-e2e44ed736af"
+recorded_at = "2026-12-03T04:03:56.500249557Z"
+kind = "friction"
+summary = "obs-ledger annotation: deepseek-flash miscopies uids/content hashes in ~0.5% of rows and emits rare malformed JSON lines"
+detail = "IMP-528. 5 of ~1,180 rows had a mangled uid or hash; 1 line was invalid JSON and originally crashed merge (fixed: parse_lines rejects per line). Validation at merge and re-pending catch both; no silent loss."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

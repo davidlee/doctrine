@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a23a12-bdd1-7662-b123-1bc85dc36e29"
+recorded_at = "2026-12-03T04:03:56.49748359Z"
+kind = "friction"
+summary = "quotient pi_agent_wait: status_only waits over 10–27 runs return ~4–8 KB each; polling a wave costs more context than the work"
+detail = "IMP-528 annotation run, orchestrating pi batches. status_only still echoes every run's full handle. A background until-loop on result.json files was cheaper; result.json appears only on settle. A compact settled-count mode would help."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
