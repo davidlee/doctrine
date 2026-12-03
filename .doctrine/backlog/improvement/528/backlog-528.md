@@ -38,8 +38,22 @@ query. Research tooling outside the product: `scripts/obs_ledger.py`,
   `fix_locus`, `cost`, `impact`, `conditions`, `recurrence_key`, `restatement`,
   `tags`.
 - The full corpus is annotated: 1,171 of 1,173 active records, about $1.15 on
-  pi deepseek-flash. 847 distinct recurrence keys, 145 of them recurring.
-- Next: the theme pass. Cluster recurrence keys per surface, link themes to
-  backlog items and slices, and record open / tracked / fixed. Raw counts
-  mislead without the fixed state: the top key,
-  `memory-retrieve-positional-query` (31 records), is already fixed.
+  pi deepseek-flash.
+- Theme pass done for the 10 Doctrine surfaces (`host` and `project` not
+  themed): 191 themes in `research/observation-ledger/themes.toml`, 780 records.
+  Themes of 3+ records were linked and status-checked: 58 tracked, 16 fixed,
+  30 open with no backlog item, 7 open although a linked fix landed. About
+  $0.41 on pi. Ranked report: `research/observation-ledger/reports/2026-12-03-themes.md`.
+- Incremental by construction: `pending`, `themes pending` and
+  `themes link-pending` each select only new or changed work. The annotator's
+  reuse list is now the theme catalogue plus recurring keys, so it no longer
+  grows with every record.
+- Filed from the pass: IMP-529 (records carry no Doctrine version, so a
+  client repo on an old binary looks like a regression) and ISS-534 (slice
+  scaffold teaches a link label the CLI rejects).
+
+## Next
+
+- Triage the 30 checked-but-unlinked themes into backlog items (maintainer's call).
+- The 7 "fix landed, records continued" themes: confirm regression or stale binary.
+- Optionally theme `host` and `project`, and link-check the 80 two-record themes.

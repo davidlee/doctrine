@@ -39,6 +39,7 @@ import json
 import random
 import re
 import sqlite3
+import subprocess
 import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -60,6 +61,7 @@ SUPERSESSION_KIND = "supersession"
 REF_PATTERN = re.compile(r"\b[A-Z]{2,4}-\d{3,4}\b")
 HASH_LEN = 16
 KEBAB = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+SELF_ID = "IMP-528"  # this ledger's own backlog item; never a link candidate
 THEME_STATUSES = ("open", "tracked", "fixed")
 ENTITY_ID = re.compile(r"[A-Z]{2,4}-\d{3,4}")
 
@@ -638,8 +640,35 @@ def cmd_themes_merge(args) -> None:
   )
 
 
+def _doctrine(*args: str) -> str:
+  return subprocess.run(["doctrine", *args], capture_output=True, text=True, check=False).stdout
+
+
+def search_candidates(entry: dict, limit: int = 8) -> list[str]:
+  """Backlog and slice hits for a theme's title and lead key (reviews excluded)."""
+  seen: dict[str, str] = {}
+  for query in (entry["title"], entry["keys"][0].replace("-", " ")):
+    try:
+      hits = json.loads(_doctrine("search", "-f", "json", "--no", "RV", "--limit", "6", query))["results"]
+    except (json.JSONDecodeError, KeyError):
+      hits = []
+    for h in hits:
+      seen.setdefault(h["id"], f"{h['id']} [{h['status']}] {h['title']}")
+  return [c for c in seen.values() if not c.startswith(SELF_ID)][:limit]
+
+
+def cited_heads(refs: dict[str, int], top: int = 4) -> list[str]:
+  """The ids a theme's records cite most, each with its title and status line."""
+  out = []
+  for ref, n in sorted(refs.items(), key=lambda kv: -kv[1])[:top]:
+    head = _doctrine("show", ref).splitlines()[:2]
+    out.append(f"{ref} ×{n}: {' / '.join(head) if head else 'not found'}")
+  return out
+
+
 def cmd_themes_link_pending(args) -> None:
-  """One brief per surface of themes whose links and status need (re)checking."""
+  """One brief per surface of themes whose links and status need (re)checking,
+  with `doctrine search` candidates and the cited ids resolved."""
   themes = load_themes()
   stats = theme_stats(read_jsonl(RECORDS_CACHE), current(read_jsonl(ANNOTATIONS)), themes)
   todo = set(link_pending(themes, stats, args.min))
@@ -651,6 +680,8 @@ def cmd_themes_link_pending(args) -> None:
       st = stats[t["id"]]
       entry = {k: t.get(k) for k in ("id", "title", "note", "status", "links", "fixed_in", "keys")}
       entry.update(st, last_recorded=st["last_recorded"][:10])
+      entry["candidates"] = search_candidates(entry)
+      entry["cited"] = cited_heads(entry.pop("refs"))
       by_surface.setdefault(t["surface"], []).append(entry)
   for surface, entries in sorted(by_surface.items()):
     entries.sort(key=lambda e: -e["count"])

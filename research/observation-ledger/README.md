@@ -59,7 +59,15 @@ python3 scripts/obs_ledger.py themes pending --out .cache/themes   # one brief p
 #   cluster each brief with theme-prompt.md (pi, judgement profile)
 python3 scripts/obs_ledger.py themes merge .cache/themes/out-<surface>.json --surface <surface>
 python3 scripts/obs_ledger.py themes check
+python3 scripts/obs_ledger.py themes link-pending --out .cache/themes      # themes to (re)check
+#   briefs carry `doctrine search` candidates; link each with link-prompt.md (pi)
+python3 scripts/obs_ledger.py themes merge .cache/themes/link-out/out-<surface>.json
+python3 scripts/obs_ledger.py themes report --out reports/<date>-themes.md
 ```
+
+Verify `fixed` verdicts and recurrences yourself before merging them. Records
+carry no Doctrine version (IMP-529), so a record from a client repo after a fix
+may come from an older binary.
 
 ## Privacy
 
