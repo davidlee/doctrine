@@ -1,0 +1,24 @@
+schema = "doctrine.rfc"
+version = 1
+
+id = 36
+slug = "agent-pairing"
+title = "Agent pairing: negotiated moves and attention orchestration"
+status = "open"
+created = "2026-12-03"
+updated = "2026-12-03"
+tags = []
+
+[relationships]
+# RFCs participate in the tier-1 `related` relation (AnyNumbered — links to any entity).
+# Author with `doctrine link RFC-NNN related <target>`. `doctrine inspect RFC-NNN` renders them.
+superseded_by = []   # reverse link is derived (REV→RFC originates_from)
+
+[[relation]]
+label = "related"
+target = "RFC-034"
+
+[[relation]]
+label = "related"
+target = "RFC-031"
+
