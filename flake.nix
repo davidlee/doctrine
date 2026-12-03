@@ -94,6 +94,8 @@
           mermaid-cli
           uv
           python314
+          pyright
+          ruff
 
           shellcheck
           procps # pgrep
