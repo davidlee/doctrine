@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a23a28-aae7-77a3-9538-90aae0c419a9"
+recorded_at = "2026-12-03T04:27:53.447256615Z"
+kind = "friction"
+summary = "[backlog; IMP-528] link references refused without --role; the role choice is not inferable from the backlog new flow"
+detail = "Linking a freshly created IMP to its originating item: 'doctrine link IMP-529 references IMP-528' refused with 'requires a role'. One retry with --role originates_from. Minor, but every new backlog item linked to its source pays it."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

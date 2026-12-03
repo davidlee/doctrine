@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a23a28-aaed-7721-adc9-356aa831ab49"
+recorded_at = "2026-12-03T04:27:53.453120711Z"
+kind = "friction"
+summary = "[observation ledger; IMP-528] records carry no doctrine version, so post-fix records cannot be told from stale client binaries"
+detail = "Theme status checks found 11 records of a defect fixed by ISS-507 on 2026-10-01, all from client repos after the fix. The current binary accepts the query; the records are most likely from older installs, but nothing in the record says which binary wrote it. Filed IMP-529."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
