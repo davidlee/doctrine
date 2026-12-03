@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a23b93-bf94-7b73-8e30-33e00d810c90"
+recorded_at = "2026-12-03T11:04:28.30900221Z"
+kind = "friction"
+summary = "elicit: after seeding two human estimates, queue offers sizing probes for closed/done items (RSK-003, RSK-008, SL-036) and the umbrella IMP-528, all yield 0"
+detail = "Skill: /elicit. 'doctrine compare elicit' at default depth 8 returned 4 sizing-probe entries, each 'which is more work vs ISS-515', score 0, yield +0. Three subjects are terminal (RSK-003 closed/done, RSK-008 closed/fixed, SL-036 done) so sizing them buys nothing; the fourth is IMP-528, whose top rank is ISS-545's optionality leak. Render also shows empty fields: 'ISS-515 (est 0.74, )' and '( backing)'. Curator skipped all four."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
