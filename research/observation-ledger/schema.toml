@@ -1,0 +1,100 @@
+# Annotation vocabulary for the observation ledger (IMP-528).
+#
+# Each facet is versioned on its own. Bumping a facet's `version` makes only
+# that facet pending for every record; the other facets stay as annotated.
+# Types: enum (one value), multi (several values), list (free strings), text.
+#
+# DRAFT v1 — drafted from a 50-record stratified sample (seed 7); awaiting
+# maintainer review before the full run.
+
+[facets.surface]
+version = 1
+type = "enum"
+description = "The Doctrine area the friction is about. Not Doctrine at all → host or project."
+values = [
+  "graph",          # relations, link/unlink, show/inspect/search, entity reads
+  "authoring",      # entity creation and editing: knowledge, backlog, spec, toml/templates
+  "memory",         # memory record/retrieve/search/verify
+  "design-run",     # managed design: start/apply/show/materialise, gates, acts
+  "planning",       # plan, phases, phase sheets, criteria wording
+  "execution",      # dispatch, capsules, /loop, orchestrators, workers, spawning
+  "verification",   # verify-vt, check/gate, audit, close, lifecycle transitions
+  "review",         # RV ledgers, code-review, inquisition
+  "observation",    # friction capture itself
+  "guidance",       # skills, boot, routing, shipped reference text
+  "host",           # shell, locale, git, CI, containers, model providers
+  "project",        # the host project's own code, tests, or domain
+]
+
+[facets.symptom]
+version = 1
+type = "enum"
+description = "What went wrong, as the agent met it."
+values = [
+  "cli-shape",          # verb, flag, or argument not what the agent reasonably expected
+  "silent-acceptance",  # bad input accepted or ignored without error
+  "misleading-output",  # wrong, confusing, or noisy message or report
+  "missing-capability", # no verb or surface to do or see the thing
+  "unsafe-effect",      # recorded or suggested a state change nobody authorised
+  "wrong-guidance",     # a skill, template, doc, plan, or sheet said the wrong thing
+  "agent-error",        # agent reasoned from recall or skipped a check
+  "ceremony",           # process cost out of proportion to the work
+  "context-budget",     # file too large, turn or wall-clock ceiling, token burn
+  "tool-failure",       # crash, flake, outage, lock
+  "contention",         # concurrent agents sharing a tree, binary, port, or lock
+]
+
+[facets.fix_locus]
+version = 1
+type = "enum"
+description = "Where the fix most plausibly belongs."
+values = [
+  "doctrine-cli",       # engine or CLI behaviour
+  "doctrine-guidance",  # shipped skills, templates, reference docs
+  "project-artifact",   # this project's authored plan, design, sheet, or config
+  "agent-practice",     # better agent behaviour; nothing to change in a tool
+  "harness",            # Claude Code, pi, codex, quotient, subagent types
+  "environment",        # OS, git, shell, infra, providers
+]
+
+[facets.cost]
+version = 1
+type = "enum"
+description = "Ordinal cost of the incident, as described."
+values = [
+  "minor",    # one retry or a short detour
+  "detour",   # several turns or minutes of investigation
+  "rework",   # work redone, revisions burned, or a wrong result shipped
+  "blocked",  # needed a human, a manual workaround, or stopped the work
+]
+
+[facets.skill]
+version = 1
+type = "enum"
+description = "The skill in use when it happened, if the record says or clearly implies one."
+values = [
+  "none", "other",
+  "audit", "backlog", "canon", "capsule-driver", "close", "code-review", "consult",
+  "design", "dispatch", "elicit", "execute", "feedback", "handover", "harvest",
+  "inquisition", "knowledge", "pair", "phase-plan", "pi-orchestrate", "plan",
+  "preflight", "reconcile", "record-memory", "research", "retrieve-memory",
+  "reviewing-memory", "route", "slice", "spec-product", "spec-tech",
+  "super-orchestrator", "walkthrough", "worktree", "loop",
+]
+
+[facets.recurrence_key]
+version = 1
+type = "text"
+description = """Short kebab-case name for the specific defect, reused verbatim across
+records of the same defect (e.g. memory-retrieve-positional-query). Seeds themes."""
+
+[facets.restatement]
+version = 1
+type = "text"
+description = """One sentence describing the friction in terms of Doctrine behaviour.
+For records from private repos, name no project domain detail."""
+
+[facets.tags]
+version = 1
+type = "list"
+description = "Free tags for anything the closed facets miss. New themes surface here first."

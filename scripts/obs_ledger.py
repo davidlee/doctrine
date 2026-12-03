@@ -1,0 +1,312 @@
+#!/usr/bin/env python3
+"""obs_ledger.py — cross-repo observation annotation ledger (IMP-528).
+
+Research tooling, not product surface. Stdlib only.
+
+Layers (see research/observation-ledger/README.md):
+  1. ingest   — friction records from every source repo → .cache/records.jsonl
+                (derived, gitignored; holds verbatim text)
+  2. annotate — model-written facet rows → annotations.jsonl (committed,
+                append-only; one row may carry any subset of facets)
+  3. themes   — later
+  4. query    — .cache/ledger.sqlite, rebuilt on demand
+
+Subcommands:
+  ingest                       rebuild the record cache from sources.toml
+  sample N [--seed S]          stratified sample of active records (JSONL)
+  pending [--batch-size B] --out DIR [--limit N]
+                               write annotation batches for missing facet versions
+  merge FILE --annotator NAME  validate a batch's output rows and append them
+  db                           build the sqlite query cache
+  stats                        counts per repo and annotation coverage
+
+The pure functions (normalise … sample) carry no disk, clock or environment.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import random
+import re
+import sqlite3
+import sys
+import tomllib
+from datetime import datetime, timezone
+from pathlib import Path
+
+LEDGER_DIR = Path(__file__).resolve().parent.parent / "research" / "observation-ledger"
+CACHE_DIR = LEDGER_DIR / ".cache"
+RECORDS_CACHE = CACHE_DIR / "records.jsonl"
+DB_PATH = CACHE_DIR / "ledger.sqlite"
+ANNOTATIONS = LEDGER_DIR / "annotations.jsonl"
+SCHEMA_PATH = LEDGER_DIR / "schema.toml"
+SOURCES_PATH = LEDGER_DIR / "sources.toml"
+RECORDS_SUBDIR = Path(".doctrine/observations/records")
+
+FRICTION_KIND = "friction"
+SUPERSESSION_KIND = "supersession"
+REF_PATTERN = re.compile(r"\b[A-Z]{2,4}-\d{3,4}\b")
+HASH_LEN = 16
+
+
+# ── pure layer ──────────────────────────────────────────────────────────
+
+
+def content_hash(summary: str, detail: str) -> str:
+  return hashlib.sha256(f"{summary}\0{detail}".encode()).hexdigest()[:HASH_LEN]
+
+
+def extract_refs(text: str) -> list[str]:
+  return sorted(set(REF_PATTERN.findall(text)))
+
+
+def normalise(raw: dict, repo: str) -> dict:
+  """One parsed TOML record → a flat row. Controls keep their own fields."""
+  facets = raw.get("facets", {})
+  summary, detail = raw.get("summary", ""), raw.get("detail", "")
+  return {
+    "uid": raw["uid"],
+    "repo": repo,
+    "kind": raw["kind"],
+    "recorded_at": raw.get("recorded_at", ""),
+    "summary": summary,
+    "detail": detail,
+    "content_hash": content_hash(summary, detail),
+    "refs": extract_refs(f"{summary}\n{detail}"),
+    "command": facets.get("execution", {}).get("command"),
+    "slice": facets.get("work_context", {}).get("slice"),
+    "old_uid": raw.get("old_uid"),
+    "replacement_uid": raw.get("replacement_uid"),
+  }
+
+
+def parse_record(text: str, repo: str) -> dict:
+  return normalise(tomllib.loads(text), repo)
+
+
+def resolve(frictions: list[dict], controls: list[dict]) -> list[dict]:
+  """Dedupe by uid (worktrees of one repo share records) and apply supersessions."""
+  by_uid: dict[str, dict] = {}
+  for rec in frictions:
+    seen = by_uid.get(rec["uid"])
+    if seen is None:
+      by_uid[rec["uid"]] = dict(rec, repos=[rec["repo"]], superseded_by=None)
+    elif rec["repo"] not in seen["repos"]:
+      seen["repos"] = sorted(seen["repos"] + [rec["repo"]])
+  for ctl in controls:
+    if ctl["kind"] == SUPERSESSION_KIND and ctl["old_uid"] in by_uid:
+      by_uid[ctl["old_uid"]]["superseded_by"] = ctl["replacement_uid"]
+  return sorted(by_uid.values(), key=lambda r: (r["recorded_at"], r["uid"]))
+
+
+def validate(row: dict, schema: dict) -> list[str]:
+  errors = [f"missing {k}" for k in ("uid", "content_hash") if not row.get(k)]
+  specs = schema["facets"]
+  for name, value in row.get("facets", {}).items():
+    spec = specs.get(name)
+    if spec is None:
+      errors.append(f"unknown facet {name!r}")
+    elif spec["type"] == "enum" and value not in spec["values"]:
+      errors.append(f"{name}: {value!r} not in vocabulary")
+    elif spec["type"] == "multi" and not (
+      isinstance(value, list) and all(v in spec["values"] for v in value)
+    ):
+      errors.append(f"{name}: {value!r} has values outside vocabulary")
+    elif spec["type"] == "list" and not isinstance(value, list):
+      errors.append(f"{name}: expected a list")
+    elif spec["type"] == "text" and not isinstance(value, str):
+      errors.append(f"{name}: expected text")
+  return errors
+
+
+def _annotated_versions(rows: list[dict]) -> dict[tuple[str, str], dict[str, int]]:
+  out: dict[tuple[str, str], dict[str, int]] = {}
+  for row in rows:
+    seen = out.setdefault((row["uid"], row["content_hash"]), {})
+    for facet, version in row.get("versions", {}).items():
+      seen[facet] = max(version, seen.get(facet, 0))
+  return out
+
+
+def pending(records: list[dict], rows: list[dict], schema: dict) -> dict[str, list[str]]:
+  """uid → facets whose current version is missing for the record's current text."""
+  done = _annotated_versions(rows)
+  out = {}
+  for rec in records:
+    if rec.get("superseded_by"):
+      continue
+    have = done.get((rec["uid"], rec["content_hash"]), {})
+    missing = sorted(
+      name for name, spec in schema["facets"].items() if have.get(name, 0) < spec["version"]
+    )
+    if missing:
+      out[rec["uid"]] = missing
+  return out
+
+
+def current(rows: list[dict]) -> dict[str, dict]:
+  """uid → facet values, later rows overriding earlier ones facet by facet."""
+  out: dict[str, dict] = {}
+  for row in rows:
+    out.setdefault(row["uid"], {}).update(row.get("facets", {}))
+  return out
+
+
+def sample(records: list[dict], n: int, seed: int) -> list[dict]:
+  """Stratified by repo: one per repo first, then proportional fill."""
+  rng = random.Random(seed)
+  pool = sorted(records, key=lambda r: r["uid"])
+  by_repo: dict[str, list[dict]] = {}
+  for rec in pool:
+    by_repo.setdefault(rec["repo"], []).append(rec)
+  picked = [rng.choice(group) for _, group in sorted(by_repo.items())][:n]
+  rest = [r for r in pool if r not in picked]
+  picked += rng.sample(rest, max(0, min(n - len(picked), len(rest))))
+  return sorted(picked, key=lambda r: (r["repo"], r["uid"]))
+
+
+# ── imperative shell ────────────────────────────────────────────────────
+
+
+def load_toml(path: Path) -> dict:
+  return tomllib.loads(path.read_text())
+
+
+def read_jsonl(path: Path) -> list[dict]:
+  if not path.exists():
+    return []
+  return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def write_jsonl(path: Path, rows: list[dict]) -> None:
+  path.parent.mkdir(parents=True, exist_ok=True)
+  path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+
+
+def scan_sources(sources: dict) -> tuple[list[dict], list[dict]]:
+  frictions, controls = [], []
+  for src in sources["source"]:
+    root = (LEDGER_DIR / src["path"]).resolve() / RECORDS_SUBDIR
+    if not root.is_dir():
+      print(f"warning: {src['name']}: no records at {root}", file=sys.stderr)
+      continue
+    for path in sorted(root.rglob("*.toml")):
+      rec = parse_record(path.read_text(), src["name"])
+      (frictions if rec["kind"] == FRICTION_KIND else controls).append(rec)
+  return frictions, controls
+
+
+def cmd_ingest(_args) -> None:
+  frictions, controls = scan_sources(load_toml(SOURCES_PATH))
+  records = resolve(frictions, controls)
+  write_jsonl(RECORDS_CACHE, records)
+  active = sum(1 for r in records if not r["superseded_by"])
+  print(f"{len(records)} unique friction records ({active} active), {len(controls)} controls")
+
+
+def cmd_sample(args) -> None:
+  active = [r for r in read_jsonl(RECORDS_CACHE) if not r["superseded_by"]]
+  for rec in sample(active, args.n, args.seed):
+    print(json.dumps({k: rec[k] for k in ("uid", "repo", "summary", "detail")}, ensure_ascii=False))
+
+
+def cmd_pending(args) -> None:
+  records = {r["uid"]: r for r in read_jsonl(RECORDS_CACHE)}
+  todo = list(pending(list(records.values()), read_jsonl(ANNOTATIONS), load_toml(SCHEMA_PATH)).items())
+  if args.limit:
+    todo = todo[: args.limit]
+  out = Path(args.out)
+  for i in range(0, len(todo), args.batch_size):
+    batch = [
+      {"uid": uid, "content_hash": records[uid]["content_hash"], "facets_wanted": facets,
+       "repo": records[uid]["repo"], "summary": records[uid]["summary"], "detail": records[uid]["detail"]}
+      for uid, facets in todo[i : i + args.batch_size]
+    ]
+    write_jsonl(out / f"batch-{i // args.batch_size:03d}.jsonl", batch)
+  print(f"{len(todo)} records pending → {out}")
+
+
+def cmd_merge(args) -> None:
+  schema = load_toml(SCHEMA_PATH)
+  hashes = {r["uid"]: r["content_hash"] for r in read_jsonl(RECORDS_CACHE)}
+  now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+  accepted, rejected = [], 0
+  for row in read_jsonl(Path(args.file)):
+    errors = validate(row, schema)
+    if hashes.get(row.get("uid")) != row.get("content_hash"):
+      errors.append("uid/content_hash does not match the current record")
+    if errors:
+      rejected += 1
+      print(f"reject {row.get('uid')}: {'; '.join(errors)}", file=sys.stderr)
+      continue
+    versions = {f: schema["facets"][f]["version"] for f in row["facets"]}
+    accepted.append({"uid": row["uid"], "content_hash": row["content_hash"], "versions": versions,
+                     "facets": row["facets"], "annotator": args.annotator, "annotated_at": now})
+  with ANNOTATIONS.open("a") as fh:
+    fh.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in accepted)
+  print(f"merged {len(accepted)}, rejected {rejected}")
+  if rejected:
+    sys.exit(1)
+
+
+def cmd_db(_args) -> None:
+  records = read_jsonl(RECORDS_CACHE)
+  facets = current(read_jsonl(ANNOTATIONS))
+  names = sorted(load_toml(SCHEMA_PATH)["facets"])
+  DB_PATH.unlink(missing_ok=True)
+  db = sqlite3.connect(DB_PATH)
+  cols = ", ".join(f'"{n}"' for n in names)
+  db.execute(
+    "create table records (uid primary key, repo, repos, recorded_at, summary, detail, "
+    f"refs, command, slice, superseded_by, {cols})"
+  )
+  for r in records:
+    f = facets.get(r["uid"], {})
+    values = [json.dumps(f[n]) if isinstance(f.get(n), list) else f.get(n) for n in names]
+    db.execute(
+      f"insert into records values ({', '.join('?' * (10 + len(names)))})",
+      [r["uid"], r["repo"], json.dumps(r["repos"]), r["recorded_at"], r["summary"], r["detail"],
+       json.dumps(r["refs"]), r["command"], r["slice"], r["superseded_by"], *values],
+    )
+  db.commit()
+  print(f"{DB_PATH} — {len(records)} records; query with python3 -c / sqlite3 module")
+
+
+def cmd_stats(_args) -> None:
+  records = read_jsonl(RECORDS_CACHE)
+  by_repo: dict[str, int] = {}
+  for r in records:
+    by_repo[r["repo"]] = by_repo.get(r["repo"], 0) + 1
+  for repo, n in sorted(by_repo.items(), key=lambda kv: -kv[1]):
+    print(f"{repo:28} {n}")
+  todo = pending(records, read_jsonl(ANNOTATIONS), load_toml(SCHEMA_PATH))
+  print(f"pending annotation: {len(todo)} of {len(records)}")
+
+
+def main(argv: list[str] | None = None) -> None:
+  p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+  sub = p.add_subparsers(dest="cmd", required=True)
+  sub.add_parser("ingest").set_defaults(fn=cmd_ingest)
+  s = sub.add_parser("sample")
+  s.add_argument("n", type=int)
+  s.add_argument("--seed", type=int, default=0)
+  s.set_defaults(fn=cmd_sample)
+  pe = sub.add_parser("pending")
+  pe.add_argument("--out", required=True)
+  pe.add_argument("--batch-size", type=int, default=25)
+  pe.add_argument("--limit", type=int, default=0)
+  pe.set_defaults(fn=cmd_pending)
+  m = sub.add_parser("merge")
+  m.add_argument("file")
+  m.add_argument("--annotator", required=True)
+  m.set_defaults(fn=cmd_merge)
+  sub.add_parser("db").set_defaults(fn=cmd_db)
+  sub.add_parser("stats").set_defaults(fn=cmd_stats)
+  args = p.parse_args(argv)
+  args.fn(args)
+
+
+if __name__ == "__main__":
+  main()
