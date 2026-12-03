@@ -45,7 +45,7 @@ use crate::facet::EntityFacets;
 use crate::priority::config;
 use crate::priority::partition::{self, StatusClass};
 use crate::projection::Projection;
-use crate::relation::RelationLabel;
+use crate::relation::{RelationLabel, Role};
 use crate::relation_graph::{self, EntityKey};
 use crate::{dep_seq, entity};
 
@@ -366,6 +366,14 @@ const CONSEQUENCE_LABELS: &[RelationLabel] = &[
     RelationLabel::Parent,
     RelationLabel::Members,
 ];
+
+/// Whether a reference edge's intent role makes it a consequence input (ISS-545).
+/// Only `implements` says the source depends on its target; `originates_from` is
+/// provenance (ADR-018) and `concerns` is aboutness, so neither credits the target.
+/// A roleless edge (every label-only relation) passes — its label alone decides.
+fn is_consequence_role(role: Option<Role>) -> bool {
+    matches!(role, None | Some(Role::Implements))
+}
 
 /// Build the priority graph once (design §5.2) — the thin `scan_entities(root)?` +
 /// delegate wrapper over [`build_from`] (the SL-050 F2 shared-scan seam). A command
@@ -730,7 +738,8 @@ pub(crate) fn build_from_with_cfg(
         // Reference/lineage edges onto the ref overlays (consequence inputs). An
         // unresolved or no-overlay (target-unvalidated) target contributes no edge.
         for edge in &entity.outbound {
-            if let Some(dst) = resolve(&projection, &edge.target)
+            if is_consequence_role(edge.role)
+                && let Some(dst) = resolve(&projection, &edge.target)
                 && let Some(&ov) = ref_by_label.get(&edge.label)
             {
                 builder.edge(ov, src, dst, EdgeAttrs::new(0, 0));
@@ -2812,6 +2821,37 @@ mod tests {
         assert!(
             (pg.score[&key("ISS", 1)] - 1.0).abs() < 1e-9,
             "originates_from: valueless item score = 1.0 (default); still no lev/opt change"
+        );
+    }
+
+    /// ISS-545: only an `implements` reference is consequence. A `references` edge
+    /// with role `originates_from` (provenance) or `concerns` (aboutness) gives its
+    /// target no optionality. The `implements` positive control is the SL→REQ edge
+    /// witnessed in `nodes_authoring_no_dep_seq_carry_no_edges` (REQ-005 optionality 25/6.5).
+    #[test]
+    fn references_role_gates_optionality() {
+        let dir = tmp();
+        let root = dir.path();
+        let reference = |role: &str| {
+            format!(
+                "[[relation]]\nlabel = \"references\"\nrole = \"{role}\"\ntarget = \"ISS-001\"\n"
+            )
+        };
+        seed_issue_with_facets(root, 1, "", "", "value = 1.0", "");
+        seed_issue_with_facets(
+            root,
+            2,
+            &reference("originates_from"),
+            "",
+            "value = 4.0",
+            "",
+        );
+        seed_issue_with_facets(root, 3, &reference("concerns"), "", "value = 3.0", "");
+        let pg = build(root).unwrap();
+        let opt = pg.optionality[&key("ISS", 1)];
+        assert!(
+            opt.abs() < 1e-9,
+            "originates_from/concerns are not consequence → optionality 0, got {opt}"
         );
     }
 
