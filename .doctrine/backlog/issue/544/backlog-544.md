@@ -29,3 +29,32 @@ This is a degraded read that is not disclosed (STD-003).
 - Fill the `next` estimate column from the same resolved cost.
 - The gate exists to keep pre-SL-219 `explain` goldens byte-identical. Those
   goldens change; regenerate them and check each diff only adds a cost line.
+
+## Resolution
+
+Fixed without a slice (small item, user-approved sketch, 2026-12-03).
+
+- **One ladder.** `resolve_cost_reason` (`src/priority/surface.rs`) is now the
+  single walk over rungs 1–4. `cost_source_reason` (explain, `next`) and
+  `estimate_line_from_pipeline` (`show`) both call it. It mirrors
+  `resolve_value_reason`. The old parallel `pipeline_cost_reason` is gone. That
+  copy also hardcoded `beta: 0.65` instead of reading `[priority.estimate]
+  skew`, and showed projected items without bounds or gauge items at the gauge
+  cost.
+- **Narrowed gate.** `has_estimate_evidence` replaces the empty-projection
+  check. The cost block is silent only when the corpus has no estimate
+  evidence at all (no projection, no anchored claim, no prior). Then every item
+  shares the same bare-anchor divisor and nothing is ranked by it, so
+  pre-SL-219 goldens stay byte-identical. With any evidence, every
+  value-bearing item discloses its rung, including the bare anchor.
+- `show` never renders the bare-anchor rung: that rung is a divisor, not an
+  estimate of the entity.
+- `estimate_line_from_pipeline` now takes `&EstimateCost`. Its callers in
+  `lazyspec.rs` and `retrieve.rs` load it once, next to the pipeline.
+
+Tests: three new tests in `priority::surface::tests`. They cover an agent
+prior without pairwise rows in explain and in show, and the bare anchor beside
+a lone prior. No golden changed.
+
+Verified on this repo: `doctrine explain IMP-529` prints
+`est_cost 5.0 — agent claim`; the `next` estimate column is filled.

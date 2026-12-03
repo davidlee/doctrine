@@ -1376,6 +1376,7 @@ pub(crate) fn run_retrieve(
             // SL-220 PHASE-06: ONE pipeline load for the whole rendered page —
             // the value line resolves per memory from the shared ladder.
             let pipeline = crate::priority::graph::load_comparison_pipeline_for_root(&root)?;
+            let est_cfg = crate::priority::config::load(&root).estimate;
             for c in &visible {
                 let body = crate::memory::read_body(&root, &c.memory.uid);
                 // FRESH nonce per BLOCK: one nonce across N bodies lets body i forge
@@ -1389,6 +1390,7 @@ pub(crate) fn run_retrieve(
                 );
                 let estimate_line = crate::priority::surface::estimate_line_from_pipeline(
                     &pipeline,
+                    &est_cfg,
                     &c.memory.uid,
                     "memory",
                     &estimation_unit,
@@ -1493,6 +1495,7 @@ fn expand_graph(
     // SL-220 PHASE-06: ONE pipeline load for the whole expansion — the value
     // line resolves per memory from the shared ladder.
     let pipeline = crate::priority::graph::load_comparison_pipeline_for_root(root)?;
+    let est_cfg = crate::priority::config::load(root).estimate;
 
     // Render expanded nodes by depth
     let mut first = true;
@@ -1539,6 +1542,7 @@ fn expand_graph(
             );
             let estimate_line = crate::priority::surface::estimate_line_from_pipeline(
                 &pipeline,
+                &est_cfg,
                 &memory.uid,
                 "memory",
                 &estimation_unit,

@@ -29,7 +29,7 @@ use crate::comparison::{
 use crate::relation_graph::{self, EntityKey};
 
 use super::channels;
-use super::config::PriorityConfig;
+use super::config::{EstimateCost, PriorityConfig};
 use super::elicit::pair_side;
 use super::graph::{self, NodeAttr, PriorityGraph};
 // SL-194: the frontier-order primitives moved to the pure `order` module; `next`
@@ -1035,197 +1035,73 @@ pub(crate) fn show_estimate_line(
     est_unit: &str,
 ) -> anyhow::Result<Option<String>> {
     let pipeline = graph::load_comparison_pipeline_for_root(root)?;
+    let cfg = crate::priority::config::load(root);
     Ok(estimate_line_from_pipeline(
-        &pipeline, canonical, kind, est_unit,
+        &pipeline,
+        &cfg.estimate,
+        canonical,
+        kind,
+        est_unit,
     ))
 }
 
 /// The pure body of [`show_estimate_line`] over an ALREADY-LOADED pipeline — for
 /// callers that render many entities in one scan and must not reload the
 /// pipeline per entity. Same ladder walk, same render, same scoring-inert
-/// annotation.
+/// annotation. The bare-anchor rung is never shown: it is the divisor an
+/// unestimated item is scored with, not an estimate OF the entity.
 pub(crate) fn estimate_line_from_pipeline(
     pipeline: &comparison::Pipeline,
+    est_cfg: &EstimateCost,
     canonical: &str,
     kind: &str,
     est_unit: &str,
 ) -> Option<String> {
-    if pipeline.estimate.projection.is_empty() {
-        return None;
-    }
-    let cost_reason = pipeline_cost_reason(pipeline, canonical)?;
+    let cost_reason = resolve_cost_reason(pipeline, est_cfg, canonical)?;
     let inert = (!crate::kinds::is_value_bearing(kind)).then_some(kind);
     super::render::show_cost_render(&cost_reason, est_unit, inert)
 }
 
-/// Walk the cost-source ladder over pipeline facts alone (no `PriorityGraph`).
-/// This is the pure body used by `estimate_line_from_pipeline` and parallels
-/// `cost_source_reason` in the surface layer but without graph dependency.
-fn pipeline_cost_reason(pipeline: &comparison::Pipeline, canonical: &str) -> Option<ReasonKind> {
-    // Rung 1: anchored claim (Pin/Human) from estimate claims.
-    if let Some(claim) = pipeline.estimate_claims.anchored.get(canonical) {
-        let est_cost = claim.operative;
-        let attr = claim.attribution.clone().unwrap_or_default();
-        return match claim.tier {
-            ClaimTier::Pin => Some(ReasonKind::CostPin {
-                est_cost,
-                lower: est_cost,
-                upper: est_cost,
-                beta: 0.65,
-                by: attr.by,
-                date: attr.date,
-                basis: attr.basis,
-                contested: claim.conflict.as_ref().map(|c| ContestedClaim {
-                    low: c.low,
-                    high: c.high,
-                    rows: claim.rows,
-                }),
-            }),
-            _ => Some(ReasonKind::CostClaim {
-                est_cost,
-                lower: est_cost,
-                upper: est_cost,
-                beta: 0.65,
-                tier: claim.tier,
-                by: attr.by,
-                date: if matches!(claim.tier, ClaimTier::Migrated) {
-                    attr.observed_at
-                } else {
-                    attr.date
-                },
-                conflict: Vec::new(),
-            }),
-        };
-    }
-
-    // Rung 2: projection (class anchor, projected, or gauge)
-    if let Some(&(cost, provenance)) = pipeline.estimate.projection.get(canonical) {
-        return Some(match provenance {
-            comparison::ValueProvenance::Authored => ReasonKind::CostClassAnchor { est_cost: cost },
-            comparison::ValueProvenance::Projected => ReasonKind::CostProjected {
-                est_cost: cost,
-                lower: None,
-                upper: None,
-                human: 0,
-                agent: 0,
-            },
-            comparison::ValueProvenance::Gauge => ReasonKind::CostGauge {
-                est_cost: cost,
-                max_estimate: None,
-                margin: 0.0,
-                judgements: 0,
-            },
-        });
-    }
-
-    // Rungs 3-4: priors (Agent/Migrated)
-    if let Some(claim) = pipeline.estimate_claims.priors.get(canonical) {
-        let est_cost = claim.operative;
-        let attr = claim.attribution.clone().unwrap_or_default();
-        return Some(ReasonKind::CostClaim {
-            est_cost,
-            lower: est_cost,
-            upper: est_cost,
-            beta: 0.65,
-            tier: claim.tier,
-            by: attr.by,
-            date: if matches!(claim.tier, ClaimTier::Migrated) {
-                attr.observed_at
-            } else {
-                attr.date
-            },
-            conflict: Vec::new(),
-        });
-    }
-
-    // No cost source found
-    None
+/// Does the corpus carry ANY estimate-domain evidence — a pairwise projection,
+/// an anchored claim, or a below-projection prior? Gates the cost-source block:
+/// a corpus with none divides every item by the same bare anchor, which ranks
+/// nothing, so the block stays silent and pre-SL-219 goldens stay
+/// byte-identical. Any evidence makes the divisor differ between items, so
+/// every value-bearing item then discloses its rung (ISS-544, STD-003).
+fn has_estimate_evidence(pipeline: &comparison::Pipeline) -> bool {
+    let claims = &pipeline.estimate_claims;
+    !(pipeline.estimate.projection.is_empty()
+        && claims.anchored.is_empty()
+        && claims.priors.is_empty())
 }
 
-/// The SL-219 PHASE-06 cost-source block for one entity (design §5): the
-/// `est_cost` ladder made legible — authored (own `[estimate]` facet, the
-/// operator pin) > projected (bounds + rater split) > bare anchor; the gauge
-/// flag discloses that scoring used the bare anchor while sizing evidence
-/// merely ordered a gauge component (D2 honesty — gauge never divides).
-///
-/// GATED on est engagement (`pipeline.estimate.projection` non-empty): a corpus
-/// with zero est-domain rows shows NO cost block, so every pre-SL-219 `explain`
-/// golden stays byte-identical (the value-source S3 precedent — a bare divisor
-/// is a numeric floor, not a citable source until the est system is live). Only
-/// value-bearing kinds consume a divisor, so records (est-admissible anchors)
-/// carry no cost block.
-pub(crate) fn cost_source_reason(
-    g: &PriorityGraph,
-    key: EntityKey,
+/// The kind-AGNOSTIC cost ladder resolver — the est-domain analog of
+/// [`resolve_value_reason`] and the SINGLE ladder walk shared by the
+/// graph-gated [`cost_source_reason`] (rows/explain) and `show`'s
+/// pipeline-only [`estimate_line_from_pipeline`]. Rungs 1–4 only: `None` ⇔ no
+/// evidence for `canonical`; the caller decides whether the rung-6 bare anchor
+/// applies.
+fn resolve_cost_reason(
     pipeline: &comparison::Pipeline,
-    cfg: &PriorityConfig,
+    est_cfg: &EstimateCost,
+    canonical: &str,
 ) -> Option<ReasonKind> {
-    let _attrs = g.attrs.get(&key)?;
-    if !crate::kinds::is_value_bearing(key.prefix) {
-        return None;
-    }
-    if pipeline.estimate.projection.is_empty() {
-        return None;
-    }
-    let canonical = key.canonical();
-    let margin = cfg.estimate.margin;
-    let absent = g.cost_ctx.absent;
-    let max_estimate = max_authored_upper(pipeline, cfg);
-    let estimate_skew = cfg.estimate.skew;
-
-    // Rung 1: anchored claim (Pin/Human) from estimate claims.
-    if let Some(claim) = pipeline.estimate_claims.anchored.get(&canonical) {
-        // Build bounds from the claim: degenerate (lower=upper=cost) is the
-        // default when the claim carries no est_lower/est_upper. The claims
-        // pass stores only the operative cost — the render shows it.
-        let est_cost = claim.operative;
-        let lb = claim.operative;
-        let ub = claim.operative;
-        let conflict = anchor_conflict_citation(&pipeline.estimate.constraint_set, &canonical);
-        let contested = claim.conflict.as_ref().map(|c| ContestedClaim {
-            low: c.low,
-            high: c.high,
-            rows: claim.rows,
-        });
-        let attr = claim.attribution.clone().unwrap_or_default();
-        let date = attr.date;
-        return match claim.tier {
-            ClaimTier::Pin => Some(ReasonKind::CostPin {
-                est_cost,
-                lower: lb,
-                upper: ub,
-                beta: estimate_skew,
-                by: attr.by,
-                date,
-                basis: attr.basis,
-                contested,
-            }),
-            _ => Some(ReasonKind::CostClaim {
-                est_cost,
-                lower: lb,
-                upper: ub,
-                beta: estimate_skew,
-                tier: claim.tier,
-                by: attr.by,
-                date: if matches!(claim.tier, ClaimTier::Migrated) {
-                    attr.observed_at
-                } else {
-                    date
-                },
-                conflict,
-            }),
-        };
+    let claims = &pipeline.estimate_claims;
+    // Rung 1: anchored claim (Pin/Human).
+    if let Some(claim) = claims.anchored.get(canonical) {
+        let conflict = anchor_conflict_citation(&pipeline.estimate.constraint_set, canonical);
+        return Some(cost_claim_reason(claim, est_cfg.skew, conflict));
     }
 
     // Rung 2: cost projection — Authored provenance means class-anchor hoist.
-    if let Some(&(cost, provenance)) = pipeline.estimate.projection.get(&canonical) {
+    if let Some(&(cost, provenance)) = pipeline.estimate.projection.get(canonical) {
         return Some(match provenance {
             // A facet-less member hoisted onto an anchored class by an `equal`
             // merge (design §4 — provenance Authored, cost inherited).
             comparison::ValueProvenance::Authored => ReasonKind::CostClassAnchor { est_cost: cost },
             comparison::ValueProvenance::Projected => {
-                let (lower, upper) = class_bounds(&pipeline.estimate.constraint_set, &canonical);
-                let counts = est_class_rater_counts(pipeline, &canonical);
+                let (lower, upper) = class_bounds(&pipeline.estimate.constraint_set, canonical);
+                let counts = est_class_rater_counts(pipeline, canonical);
                 ReasonKind::CostProjected {
                     est_cost: cost,
                     lower,
@@ -1238,48 +1114,99 @@ pub(crate) fn cost_source_reason(
             // the ladder falls to `ctx.absent`); the render never implies gauge
             // fed the divisor (D2). `judgements` ordered it, nothing more.
             comparison::ValueProvenance::Gauge => {
-                let counts = est_class_rater_counts(pipeline, &canonical);
+                let counts = est_class_rater_counts(pipeline, canonical);
                 ReasonKind::CostGauge {
-                    est_cost: absent,
-                    max_estimate,
-                    margin,
+                    est_cost: pipeline.bare_anchor,
+                    max_estimate: max_authored_upper(pipeline, est_cfg.margin),
+                    margin: est_cfg.margin,
                     judgements: counts.total(),
                 }
             }
         });
     }
 
-    // Rungs 3–4: below-projection priors (Agent/Migrated).
-    if let Some(claim) = pipeline.estimate_claims.priors.get(&canonical) {
-        let est_cost = claim.operative;
-        let lb = claim.operative;
-        let ub = claim.operative;
-        let attr = claim.attribution.clone().unwrap_or_default();
-        return Some(ReasonKind::CostClaim {
+    // Rungs 3–4: below-projection priors (Agent/Migrated). Priors never
+    // anchor compile (D4) — no anchor-conflict citation.
+    claims
+        .priors
+        .get(canonical)
+        .map(|claim| cost_claim_reason(claim, est_cfg.skew, Vec::new()))
+}
+
+/// One estimate claim as its cost-source reason. The claims pass stores only
+/// the operative cost, so the bounds are degenerate (`lower = upper = cost`).
+/// A migrated claim is dated by when it was observed, not authored.
+fn cost_claim_reason(
+    claim: &comparison::ResolvedClaimGeneric<comparison::EstimatePayload>,
+    skew: f64,
+    conflict: Vec<String>,
+) -> ReasonKind {
+    let est_cost = claim.operative;
+    let attr = claim.attribution.clone().unwrap_or_default();
+    match claim.tier {
+        ClaimTier::Pin => ReasonKind::CostPin {
             est_cost,
-            lower: lb,
-            upper: ub,
-            beta: estimate_skew,
-            tier: claim.tier,
+            lower: est_cost,
+            upper: est_cost,
+            beta: skew,
             by: attr.by,
-            date: if matches!(claim.tier, ClaimTier::Migrated) {
+            date: attr.date,
+            basis: attr.basis,
+            contested: claim.conflict.as_ref().map(|c| ContestedClaim {
+                low: c.low,
+                high: c.high,
+                rows: claim.rows,
+            }),
+        },
+        tier => ReasonKind::CostClaim {
+            est_cost,
+            lower: est_cost,
+            upper: est_cost,
+            beta: skew,
+            tier,
+            by: attr.by,
+            date: if matches!(tier, ClaimTier::Migrated) {
                 attr.observed_at
             } else {
                 attr.date
             },
-            conflict: Vec::new(),
-        });
+            conflict,
+        },
     }
+}
 
-    // Rung 5: unmigrated authored `[estimate]` facet — DELETED at PHASE-09.
-    // The scan-seam tripwire detects residue; the rung no longer exists.
-
+/// The SL-219 PHASE-06 cost-source block for one entity (design §5): the
+/// `est_cost` ladder made legible — authored (own `[estimate]` facet, the
+/// operator pin) > projected (bounds + rater split) > bare anchor; the gauge
+/// flag discloses that scoring used the bare anchor while sizing evidence
+/// merely ordered a gauge component (D2 honesty — gauge never divides).
+///
+/// GATED on [`has_estimate_evidence`]: a corpus with no estimate evidence at
+/// all shows NO cost block (a uniform divisor ranks nothing), so pre-SL-219
+/// `explain` goldens stay byte-identical. Only value-bearing kinds consume a
+/// divisor, so records (est-admissible anchors) carry no cost block.
+pub(crate) fn cost_source_reason(
+    g: &PriorityGraph,
+    key: EntityKey,
+    pipeline: &comparison::Pipeline,
+    cfg: &PriorityConfig,
+) -> Option<ReasonKind> {
+    g.attrs.get(&key)?;
+    if !crate::kinds::is_value_bearing(key.prefix) || !has_estimate_evidence(pipeline) {
+        return None;
+    }
+    // Rung 5 (unmigrated authored `[estimate]` facet) was DELETED at PHASE-09;
+    // the scan-seam tripwire detects residue.
     // Rung 6: bare anchor — the divisor scoring actually used (D7).
-    Some(ReasonKind::CostBareAnchor {
-        est_cost: absent,
-        max_estimate,
-        margin,
-    })
+    Some(
+        resolve_cost_reason(pipeline, &cfg.estimate, &key.canonical()).unwrap_or_else(|| {
+            ReasonKind::CostBareAnchor {
+                est_cost: g.cost_ctx.absent,
+                max_estimate: max_authored_upper(pipeline, cfg.estimate.margin),
+                margin: cfg.estimate.margin,
+            }
+        }),
+    )
 }
 
 /// The est system's constraining-judgement rater split for the est class
@@ -1303,8 +1230,7 @@ fn est_class_rater_counts(pipeline: &comparison::Pipeline, canonical: &str) -> R
 /// 1.0`). Derived from the pipeline: `bare_anchor = max_upper + margin`, so
 /// `max_upper = bare_anchor - margin` when any anchored estimate claim exists;
 /// `None` on the empty-corpus fallback (`bare_anchor == 1.0` with no claims).
-fn max_authored_upper(pipeline: &comparison::Pipeline, cfg: &PriorityConfig) -> Option<f64> {
-    let margin = cfg.estimate.margin;
+fn max_authored_upper(pipeline: &comparison::Pipeline, margin: f64) -> Option<f64> {
     let has_anchored = !pipeline.estimate_claims.anchored.is_empty();
     if !has_anchored && (pipeline.bare_anchor - 1.0).abs() < 1e-9 {
         return None;
@@ -2438,11 +2364,33 @@ mod tests {
         );
     }
 
-    /// Hand-author a cost-anchor (estimate-domain anchor) session-of-one.
+    /// Hand-author a human cost-anchor (estimate-domain anchor) session-of-one.
     fn capture_cost_anchor(root: &Path, uid: &str, item: &str, lower: f64, upper: f64) {
+        capture_cost_anchor_as(
+            root,
+            uid,
+            item,
+            (lower, upper),
+            crate::comparison::RaterKind::Human,
+        );
+    }
+
+    /// Hand-author a cost-anchor session-of-one by `rater` (`david` for a
+    /// human, `claude` for an agent).
+    fn capture_cost_anchor_as(
+        root: &Path,
+        uid: &str,
+        item: &str,
+        (lower, upper): (f64, f64),
+        rater: crate::comparison::RaterKind,
+    ) {
         use crate::comparison::{
             COMPARISON_SCHEMA, COMPARISON_VERSION, ComparisonSession, DOMAIN_ESTIMATE,
             FRAME_COST_ANCHOR, Judgement, RaterKind, RowForm, SessionHeader,
+        };
+        let by = match rater {
+            RaterKind::Human => "david",
+            _ => "claude",
         };
         let j = Judgement {
             uid: uid.to_string(),
@@ -2456,8 +2404,8 @@ mod tests {
             magnitude: None,
             supersedes: None,
             lens: None,
-            rater: RaterKind::Human,
-            by: Some("david".to_string()),
+            rater,
+            by: Some(by.to_string()),
             note: None,
             date: Some("2026-01-01".to_string()),
             observed_at: None,
@@ -2547,6 +2495,86 @@ mod tests {
         assert!(
             cost_reason(root, "ISS-001").is_none(),
             "no est engagement ⇒ no cost-source block"
+        );
+    }
+
+    /// ISS-544: an agent prior with NO pairwise est rows is the divisor, so
+    /// `explain` (and the `next` estimate column, which reads the same reason)
+    /// must disclose it — an empty projection is not an absence of evidence.
+    #[test]
+    fn cost_source_discloses_agent_prior_without_pairwise_rows() {
+        let dir = tmp();
+        let root = dir.path();
+        seed_cost(root, 1, "[value]\nvalue = 10.0\n");
+        capture_cost_anchor_as(
+            root,
+            "a1",
+            "ISS-001",
+            (2.0, 8.0),
+            crate::comparison::RaterKind::Agent,
+        );
+
+        match cost_reason(root, "ISS-001") {
+            Some(ReasonKind::CostClaim { tier, by, .. }) => {
+                assert_eq!(tier, ClaimTier::Agent);
+                assert_eq!(by.as_deref(), Some("claude"));
+            }
+            other => panic!("expected CostClaim(Agent), got {other:?}"),
+        }
+    }
+
+    /// ISS-544: once the corpus carries any estimate evidence, an unestimated
+    /// item discloses the bare anchor it is divided by.
+    #[test]
+    fn cost_source_discloses_bare_anchor_beside_a_lone_prior() {
+        let dir = tmp();
+        let root = dir.path();
+        seed_cost(root, 1, "[value]\nvalue = 10.0\n");
+        seed_cost(root, 2, "[value]\nvalue = 10.0\n");
+        capture_cost_anchor_as(
+            root,
+            "a1",
+            "ISS-001",
+            (2.0, 8.0),
+            crate::comparison::RaterKind::Agent,
+        );
+
+        assert!(
+            matches!(
+                cost_reason(root, "ISS-002"),
+                Some(ReasonKind::CostBareAnchor { .. })
+            ),
+            "got {:?}",
+            cost_reason(root, "ISS-002")
+        );
+    }
+
+    /// ISS-544: the `show` estimate line rides the same ladder — an agent
+    /// prior renders without pairwise rows; an unestimated item shows no line
+    /// (the bare anchor is a divisor, not an estimate of the entity).
+    #[test]
+    fn show_estimate_line_discloses_agent_prior_and_omits_bare_anchor() {
+        let dir = tmp();
+        let root = dir.path();
+        seed_cost(root, 1, "[value]\nvalue = 10.0\n");
+        seed_cost(root, 2, "[value]\nvalue = 10.0\n");
+        capture_cost_anchor_as(
+            root,
+            "a1",
+            "ISS-001",
+            (2.0, 8.0),
+            crate::comparison::RaterKind::Agent,
+        );
+
+        let line = show_estimate_line(root, "ISS-001", "ISS", "hours").unwrap();
+        assert!(
+            line.as_deref()
+                .is_some_and(|l| l.contains("(agent claim, claude, 2026-01-01)")),
+            "got {line:?}"
+        );
+        assert_eq!(
+            show_estimate_line(root, "ISS-002", "ISS", "hours").unwrap(),
+            None
         );
     }
 

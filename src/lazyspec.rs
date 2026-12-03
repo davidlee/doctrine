@@ -630,6 +630,7 @@ fn load_spec(
     // SL-222 PHASE-07: the estimate line re-sources from the ladder.
     let estimate_line = crate::priority::surface::estimate_line_from_pipeline(
         pipeline,
+        &crate::priority::config::load(root).estimate,
         &listing_canonical(kind.prefix, spec.id),
         kind.prefix,
         &estimation_unit,
