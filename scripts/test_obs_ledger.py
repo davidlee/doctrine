@@ -9,9 +9,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-import obs_ledger as L  # noqa: E402
+import obs_ledger as L
 
-FRICTION = '''
+FRICTION = """
 schema = "doctrine.observation"
 schema_version = 1
 uid = "u1"
@@ -29,9 +29,9 @@ command_origin = "automatic"
 schema_version = 1
 slice = "SL-233"
 slice_origin = "explicit"
-'''
+"""
 
-SUPERSESSION = '''
+SUPERSESSION = """
 schema = "doctrine.observation"
 schema_version = 1
 uid = "s1"
@@ -40,7 +40,7 @@ kind = "supersession"
 old_uid = "u1"
 replacement_uid = "u2"
 reason = "inverted"
-'''
+"""
 
 SCHEMA = {
   "facets": {
@@ -115,20 +115,29 @@ class ValidateTest(unittest.TestCase):
 class PendingTest(unittest.TestCase):
   def test_pending_is_per_facet_version_and_content(self):
     r1, r2 = friction("u1", summary="a"), friction("u2", summary="b")
-    done = [{
-      "uid": "u1", "content_hash": r1["content_hash"],
-      "versions": {"surface": 1, "tags": 1, "restatement": 1},
-      "facets": {"surface": "graph", "tags": [], "restatement": "x"},
-    }]
-    self.assertEqual(L.pending([r1, r2], done, SCHEMA), {
-      "u1": ["conditions"], "u2": ["conditions", "restatement", "surface", "tags"]})
+    done = [
+      {
+        "uid": "u1",
+        "content_hash": r1["content_hash"],
+        "versions": {"surface": 1, "tags": 1, "restatement": 1},
+        "facets": {"surface": "graph", "tags": [], "restatement": "x"},
+      }
+    ]
+    self.assertEqual(
+      L.pending([r1, r2], done, SCHEMA),
+      {"u1": ["conditions"], "u2": ["conditions", "restatement", "surface", "tags"]},
+    )
 
   def test_bumped_facet_version_is_pending_alone(self):
     r1 = friction("u1")
-    done = [{
-      "uid": "u1", "content_hash": r1["content_hash"],
-      "versions": {"surface": 1, "tags": 1, "restatement": 1, "conditions": 1}, "facets": {},
-    }]
+    done = [
+      {
+        "uid": "u1",
+        "content_hash": r1["content_hash"],
+        "versions": {"surface": 1, "tags": 1, "restatement": 1, "conditions": 1},
+        "facets": {},
+      }
+    ]
     schema = {"facets": dict(SCHEMA["facets"], surface={"version": 2, "type": "enum", "values": ["graph"]})}
     self.assertEqual(L.pending([r1], done, schema), {"u1": ["surface"]})
 
@@ -141,10 +150,13 @@ class PendingTest(unittest.TestCase):
 class CurrentTest(unittest.TestCase):
   def test_latest_row_wins_per_facet(self):
     rows = [
-      {"uid": "u1", "content_hash": "h", "versions": {"surface": 1, "tags": 1},
-       "facets": {"surface": "graph", "tags": ["a"]}},
-      {"uid": "u1", "content_hash": "h", "versions": {"surface": 2},
-       "facets": {"surface": "dispatch"}},
+      {
+        "uid": "u1",
+        "content_hash": "h",
+        "versions": {"surface": 1, "tags": 1},
+        "facets": {"surface": "graph", "tags": ["a"]},
+      },
+      {"uid": "u1", "content_hash": "h", "versions": {"surface": 2}, "facets": {"surface": "dispatch"}},
     ]
     self.assertEqual(L.current(rows)["u1"], {"surface": "dispatch", "tags": ["a"]})
 
@@ -179,11 +191,25 @@ class SampleTest(unittest.TestCase):
 
 THEMES = {
   "theme": [
-    {"id": "retrieve-query", "title": "retrieve query shape", "surface": "memory",
-     "keys": ["a", "b"], "status": "open", "links": [], "note": ""},
-    {"id": "gate-noise", "title": "gate output noise", "surface": "verification",
-     "keys": ["c"], "status": "fixed", "links": ["SL-120"], "fixed_in": "SL-120",
-     "status_checked": "2026-12-03"},
+    {
+      "id": "retrieve-query",
+      "title": "retrieve query shape",
+      "surface": "memory",
+      "keys": ["a", "b"],
+      "status": "open",
+      "links": [],
+      "note": "",
+    },
+    {
+      "id": "gate-noise",
+      "title": "gate output noise",
+      "surface": "verification",
+      "keys": ["c"],
+      "status": "fixed",
+      "links": ["SL-120"],
+      "fixed_in": "SL-120",
+      "status_checked": "2026-12-03",
+    },
   ],
   "loose": {"keys": ["d"]},
 }
@@ -244,10 +270,13 @@ class KeySummaryTest(unittest.TestCase):
       "u4": {"recurrence_key": "b", "surface": "graph", "restatement": "only"},
       "u5": {"surface": "graph"},
     }
-    self.assertEqual(L.key_summary(facets), {
-      "a": {"surface": "memory", "count": 3, "restatement": "first"},
-      "b": {"surface": "graph", "count": 1, "restatement": "only"},
-    })
+    self.assertEqual(
+      L.key_summary(facets),
+      {
+        "a": {"surface": "memory", "count": 3, "restatement": "first"},
+        "b": {"surface": "graph", "count": 1, "restatement": "only"},
+      },
+    )
 
 
 class AnnotatorKnownTest(unittest.TestCase):
@@ -264,18 +293,29 @@ class AnnotatorKnownTest(unittest.TestCase):
     self.assertEqual(known["themes"]["retrieve-query"], {"title": "retrieve query shape", "keys": ["a", "b"]})
 
 
-class MergeThemesTest(unittest.TestCase):
-  PROPOSAL = {
-    "themes": [{"id": "new-one", "title": "a new problem", "keys": ["e"], "note": "why"}],
-    "extend": {"retrieve-query": ["f"]},
-    "loose": ["g"],
-  }
+PROPOSAL = {
+  "themes": [{"id": "new-one", "title": "a new problem", "keys": ["e"], "note": "why"}],
+  "extend": {"retrieve-query": ["f"]},
+  "loose": ["g"],
+}
 
+
+class MergeThemesTest(unittest.TestCase):
   def test_new_themes_open_existing_extend_loose_appends(self):
-    merged = L.merge_themes(THEMES, self.PROPOSAL, "memory")
+    merged = L.merge_themes(THEMES, PROPOSAL, "memory")
     by = {t["id"]: t for t in merged["theme"]}
-    self.assertEqual(by["new-one"], {"id": "new-one", "title": "a new problem", "surface": "memory",
-                                     "keys": ["e"], "status": "open", "links": [], "note": "why"})
+    self.assertEqual(
+      by["new-one"],
+      {
+        "id": "new-one",
+        "title": "a new problem",
+        "surface": "memory",
+        "keys": ["e"],
+        "status": "open",
+        "links": [],
+        "note": "why",
+      },
+    )
     self.assertEqual(by["retrieve-query"]["keys"], ["a", "b", "f"])
     self.assertEqual(merged["loose"]["keys"], ["d", "g"])
     self.assertEqual(THEMES["theme"][0]["keys"], ["a", "b"])  # input untouched
@@ -288,7 +328,8 @@ class MergeThemesTest(unittest.TestCase):
 class DumpThemesTest(unittest.TestCase):
   def test_round_trips_through_toml(self):
     import tomllib
-    merged = L.merge_themes(THEMES, MergeThemesTest.PROPOSAL, "memory")
+
+    merged = L.merge_themes(THEMES, PROPOSAL, "memory")
     self.assertEqual(tomllib.loads(L.dump_themes(merged)), merged)
 
 

@@ -37,9 +37,10 @@ import random
 import re
 import sqlite3
 import sys
-import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
+
+import tomllib
 
 LEDGER_DIR = Path(__file__).resolve().parent.parent / "research" / "observation-ledger"
 CACHE_DIR = LEDGER_DIR / ".cache"
@@ -161,9 +162,7 @@ def pending(records: list[dict], rows: list[dict], schema: dict) -> dict[str, li
     if rec.get("superseded_by"):
       continue
     have = done.get((rec["uid"], rec["content_hash"]), {})
-    missing = sorted(
-      name for name, spec in schema["facets"].items() if have.get(name, 0) < spec["version"]
-    )
+    missing = sorted(name for name, spec in schema["facets"].items() if have.get(name, 0) < spec["version"])
     if missing:
       out[rec["uid"]] = missing
   return out
@@ -256,8 +255,11 @@ def key_summary(facets: dict[str, dict]) -> dict[str, dict]:
   out = {}
   for key, group in sorted(by_key.items()):
     surfaces = [v.get("surface") for v in group]
-    out[key] = {"surface": max(surfaces, key=surfaces.count), "count": len(group),
-                "restatement": group[0].get("restatement", "")}
+    out[key] = {
+      "surface": max(surfaces, key=surfaces.count),
+      "count": len(group),
+      "restatement": group[0].get("restatement", ""),
+    }
   return out
 
 
@@ -274,17 +276,27 @@ def annotator_known(rows: list[dict], themes: dict) -> dict:
 def merge_themes(themes: dict, proposal: dict, surface: str) -> dict:
   """Apply one clustering proposal: new themes open on `surface`, `extend` adds keys
   to existing themes, `loose` marks keys reviewed and left unthemed."""
-  out = {"theme": [dict(t, keys=list(t["keys"])) for t in themes.get("theme", [])],
-         "loose": {"keys": list(themes.get("loose", {}).get("keys", []))}}
+  out = {
+    "theme": [dict(t, keys=list(t["keys"])) for t in themes.get("theme", [])],
+    "loose": {"keys": list(themes.get("loose", {}).get("keys", []))},
+  }
   by_id = {t["id"]: t for t in out["theme"]}
   for tid, keys in proposal.get("extend", {}).items():
     if tid not in by_id:
       raise ValueError(f"extend: no theme {tid!r}")
     by_id[tid]["keys"] += keys
   for new in proposal.get("themes", []):
-    out["theme"].append({"id": new["id"], "title": new["title"], "surface": surface,
-                         "keys": list(new["keys"]), "status": "open", "links": [],
-                         "note": new.get("note", "")})
+    out["theme"].append(
+      {
+        "id": new["id"],
+        "title": new["title"],
+        "surface": surface,
+        "keys": list(new["keys"]),
+        "status": "open",
+        "links": [],
+        "note": new.get("note", ""),
+      }
+    )
   out["loose"]["keys"] += proposal.get("loose", [])
   return out
 
@@ -294,7 +306,9 @@ THEME_FIELDS = ("id", "title", "surface", "status", "keys", "links", "fixed_in",
 
 def _toml_value(value) -> str:
   if isinstance(value, list):
-    return "[]" if not value else "[\n" + "".join(f"  {json.dumps(v, ensure_ascii=False)},\n" for v in value) + "]"
+    return (
+      "[]" if not value else "[\n" + "".join(f"  {json.dumps(v, ensure_ascii=False)},\n" for v in value) + "]"
+    )
   return json.dumps(str(value), ensure_ascii=False)
 
 
@@ -386,8 +400,14 @@ def cmd_pending(args) -> None:
   (out / "known.json").write_text(json.dumps(known, indent=1, ensure_ascii=False))
   for i in range(0, len(todo), args.batch_size):
     batch = [
-      {"uid": uid, "content_hash": records[uid]["content_hash"], "facets_wanted": facets,
-       "repo": records[uid]["repo"], "summary": records[uid]["summary"], "detail": records[uid]["detail"]}
+      {
+        "uid": uid,
+        "content_hash": records[uid]["content_hash"],
+        "facets_wanted": facets,
+        "repo": records[uid]["repo"],
+        "summary": records[uid]["summary"],
+        "detail": records[uid]["detail"],
+      }
       for uid, facets in todo[i : i + args.batch_size]
     ]
     write_jsonl(out / f"batch-{i // args.batch_size:03d}.jsonl", batch)
@@ -411,8 +431,16 @@ def cmd_merge(args) -> None:
       print(f"reject {row.get('uid')}: {'; '.join(errors)}", file=sys.stderr)
       continue
     versions = {f: schema["facets"][f]["version"] for f in row["facets"]}
-    accepted.append({"uid": row["uid"], "content_hash": row["content_hash"], "versions": versions,
-                     "facets": row["facets"], "annotator": args.annotator, "annotated_at": now})
+    accepted.append(
+      {
+        "uid": row["uid"],
+        "content_hash": row["content_hash"],
+        "versions": versions,
+        "facets": row["facets"],
+        "annotator": args.annotator,
+        "annotated_at": now,
+      }
+    )
   with ANNOTATIONS.open("a") as fh:
     fh.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in accepted)
   print(f"merged {len(accepted)}, rejected {rejected}")
@@ -433,20 +461,42 @@ def cmd_db(_args) -> None:
     "create table records (uid primary key, repo, repos, recorded_at, summary, detail, "
     f"refs, command, slice, superseded_by, {cols}, theme)"
   )
-  db.execute("create table themes (id primary key, title, surface, status, links, fixed_in, "
-             "status_checked, note)")
+  db.execute(
+    "create table themes (id primary key, title, surface, status, links, fixed_in, status_checked, note)"
+  )
   for t in themes.get("theme", []):
-    db.execute("insert into themes values (?, ?, ?, ?, ?, ?, ?, ?)",
-               [t["id"], t["title"], t["surface"], t["status"], json.dumps(t.get("links", [])),
-                t.get("fixed_in"), str(t.get("status_checked") or "") or None, t.get("note", "")])
+    db.execute(
+      "insert into themes values (?, ?, ?, ?, ?, ?, ?, ?)",
+      [
+        t["id"],
+        t["title"],
+        t["surface"],
+        t["status"],
+        json.dumps(t.get("links", [])),
+        t.get("fixed_in"),
+        str(t.get("status_checked") or "") or None,
+        t.get("note", ""),
+      ],
+    )
   for r in records:
     f = facets.get(r["uid"], {})
     values = [json.dumps(f[n]) if isinstance(f.get(n), list) else f.get(n) for n in names]
     db.execute(
       f"insert into records values ({', '.join('?' * (11 + len(names)))})",
-      [r["uid"], r["repo"], json.dumps(r["repos"]), r["recorded_at"], r["summary"], r["detail"],
-       json.dumps(r["refs"]), r["command"], r["slice"], r["superseded_by"], *values,
-       theme_of.get(f.get("recurrence_key"))],
+      [
+        r["uid"],
+        r["repo"],
+        json.dumps(r["repos"]),
+        r["recorded_at"],
+        r["summary"],
+        r["detail"],
+        json.dumps(r["refs"]),
+        r["command"],
+        r["slice"],
+        r["superseded_by"],
+        *values,
+        theme_of.get(f.get("recurrence_key")),
+      ],
     )
   db.commit()
   print(f"{DB_PATH} — {len(records)} records; query with python3 -c / sqlite3 module")
@@ -475,10 +525,13 @@ def cmd_themes_pending(args) -> None:
   for surface, keys in sorted(by_surface.items()):
     brief = {
       "surface": surface,
-      "themes": [{k: t[k] for k in ("id", "title", "keys")}
-                 for t in themes.get("theme", []) if t["surface"] == surface],
-      "keys": [dict(key=k, **{f: summary[k][f] for f in ("count", "restatement")})
-               for k in sorted(keys, key=lambda k: (-summary[k]["count"], k))],
+      "themes": [
+        {k: t[k] for k in ("id", "title", "keys")} for t in themes.get("theme", []) if t["surface"] == surface
+      ],
+      "keys": [
+        dict(key=k, **{f: summary[k][f] for f in ("count", "restatement")})
+        for k in sorted(keys, key=lambda k: (-summary[k]["count"], k))
+      ],
     }
     (out / f"{surface}.json").write_text(json.dumps(brief, indent=1, ensure_ascii=False))
     print(f"{surface:14} {len(keys):4} keys, {sum(summary[k]['count'] for k in keys):4} records")
@@ -498,8 +551,10 @@ def cmd_themes_merge(args) -> None:
     sys.exit(1)
   THEMES_PATH.write_text(dump_themes(merged))
   left = [k for k in theme_pending({k: 1 for k in summary}, merged) if summary[k]["surface"] == args.surface]
-  print(f"merged {len(proposal.get('themes', []))} new, {len(proposal.get('extend', {}))} extended, "
-        f"{len(proposal.get('loose', []))} loose; {len(left)} {args.surface} keys still pending")
+  print(
+    f"merged {len(proposal.get('themes', []))} new, {len(proposal.get('extend', {}))} extended, "
+    f"{len(proposal.get('loose', []))} loose; {len(left)} {args.surface} keys still pending"
+  )
 
 
 def cmd_stats(_args) -> None:
