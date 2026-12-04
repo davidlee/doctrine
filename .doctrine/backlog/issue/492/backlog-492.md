@@ -17,3 +17,7 @@ warning onto this channel, which `doctor` reads (`src/doctor_checks.rs:85`),
 and leaves caller-side surfacing to this item. Shape: audit every
 `scan_entities` caller and decide per surface whether warnings are rendered,
 counted, or explicitly out of scope, with a test per surface.
+
+Another site: `priority::graph::load_comparison_pipeline_for_root` passes
+`&mut vec![]` (used by `compare list`). Noted by RV-434 `F-4` (SL-288),
+whose new post-write disclosure path avoids this wrapper.

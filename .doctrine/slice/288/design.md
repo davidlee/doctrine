@@ -40,7 +40,7 @@ flowchart LR
     elicit[elicit::assemble<br/>state · probes]
   end
   subgraph commands["commands (shell)"]
-    rec[compare record · value set<br/>gauge disclosure — new]
+    rec[value-evidence writes<br/>compare record/withdraw · value set/pin/clear<br/>gauge disclosure, loads before + after — new]
     eli[compare elicit<br/>frontier filter · render]
   end
   claims --> ladder
@@ -57,7 +57,10 @@ The diagram shows which modules change and how values flow between them.
 `value_rung` is the one new piece of shared logic. Both ladders that exist
 today read it, so they cannot drift apart again (sec-2). The write-time
 disclosure reuses `explain`'s value reason. It does not compute the ladder a
-third time (sec-3).
+third time. It reads the comparison components before and after the write,
+because a write can split a component (sec-3). `channels::rankable` (not
+drawn) is the one predicate for "the set `next` ranks", and `next`,
+`explain` and elicit share it (sec-4).
 
 Out of scope: priority weights, the rater-tier marker in `next` (IMP-537),
 and elicitation UX beyond the frontier, state and render fixes.
@@ -125,10 +128,26 @@ pub(crate) fn value_rung<'a>(
   `Prior` go to `claim_reason`, `Projected` to `ValueProjected`, and `Gauge`
   to `ValueGauge`. The rater-count and bound helpers stay where they are.
 
-The D7 gate moves into the `Option`, so a scoring-inert kind still reads
-projection, bit for bit as today. `show`'s caller passes `Some(claims)` for
-every kind, because `show` renders inert claims annotated `scoring-inert`.
-That matches today's behaviour.
+### Caller contract
+
+The classifier only chooses the rung. Each reader keeps its own gates, as
+today:
+
+| reader | claims passed | kinds | no rung found |
+|---|---|---|---|
+| scoring + burndown (`effective_raw_value`) | `Some` for value-bearing kinds, `None` otherwise | all | `DEFAULT_VALUE` if value-bearing, else `None` |
+| rows / `explain` (`value_source_reason`) | `Some` | value-bearing only (inert kinds get no reason, unchanged) | `None` (line omitted) |
+| `show` (`resolve_value_reason`) | `Some` for every kind | all; inert claims annotated `scoring-inert` | `None` (line omitted, never the default) |
+
+So the readers do not agree on everything, and they are not meant to:
+- an inert kind with a readable projection scores from it but shows no
+  score-facing reason
+- `show` displays an inert claim that scoring ignores
+- a value-bearing item with no evidence scores at the default with no reason
+  line
+
+The parity invariant below covers only the rung. These differences stay as
+they are, and sec-7 tests each one against an independent expected output.
 
 ### Invariants
 
@@ -136,8 +155,8 @@ That matches today's behaviour.
 - An item in an anchored component resolves to its projection. Unchanged.
 - An item in an anchor-free component resolves to its prior if it has one,
   otherwise to the gauge. **This is the only change in behaviour.**
-- Scores and the displayed reason come from the same rung (a test checks
-  this, sec-7).
+- Where a reader produces both a score and a reason, both come from the same
+  rung (sec-7 tests it against independently stated expectations).
 
 ### Consequence to carry
 
@@ -147,8 +166,12 @@ IMP-431 were judged equal by a human. They now resolve to their agent priors,
 3.0 and 2.0. `explain` names each source as "agent claim". The human
 `--equal` still counts in the component's rater split. It shapes no value
 until someone sets a human value on a member. DEC-422 accepted this, and
-DEC-424 left it silent at write time, because no member is on the gauge. It
-is listed as a residual (sec-8).
+DEC-424 left it silent at write time, because no member is on the gauge.
+Elicit's `stable` wording is scoped to match (sec-4). It is listed as a
+residual (sec-8).
+
+(On the live corpus, IMP-431 has since received a human value of 1.8, so it
+no longer shows this case. Verification uses a fixture, sec-7.)
 
 <!-- doctrine:section sec-3 -->
 ## Gauge disclosure at write time
@@ -160,68 +183,113 @@ user finds out later, from a score that moved (ISS-547).
 
 ### Target behaviour (DEC-424)
 
-After a value-domain write, the command names every member of the touched
-comparison components whose value resolves to the gauge. It prints the
-names to stderr, beside the write's normal stdout line. It prints nothing
-when no member resolves to the gauge.
+After a write that changes value evidence, the command names every member of
+the affected value components whose value now resolves to the gauge. It
+prints the names on stderr, after the write's normal stdout line. It prints
+nothing when no such member exists, and only when the check read the whole
+corpus.
 
 ```text
-$ doctrine compare record IMP-430 IMP-431 --equal --frame prefer-first
-compare: captured IMP-430 = IMP-431 — session .doctrine/comparison/…
-note: valued by the gauge (no value anchor in their comparison component): IMP-429
-  set a value on any member to calibrate: doctrine value set <id> <magnitude>
+$ doctrine compare record IMP-430 IMP-431 --equal --frame equal-effort
+compare: captured .doctrine/comparisons/2026-12-04-….toml — session 01a2…
+note: valued by the gauge (no human value in their comparison component): IMP-429, IMP-430
+  calibrate with: doctrine value set <id> <magnitude> --rater human
 ```
 
+In this example IMP-429 is named because an earlier row already linked it to
+IMP-430, so it shares their component. Only a human or pin value calibrates
+a component. An agent value never anchors projection (REV-024), so the hint
+names `--rater human`.
+
 "Resolves to the gauge" means `resolve_value_reason` returns `ValueGauge`.
-That is the same ladder walk `explain` uses (sec-2), not a third copy. Under
-DEC-422 an item with an agent prior is never named.
+That is the ladder walk `explain` uses (sec-2). Under DEC-422 an item with
+an agent prior is never named.
 
-### Which writes
+### What a write affects
 
-DEC-424 names `compare record` and `value set`. Each of the following
-changes value evidence, and so each can move an item onto the gauge or off
-it:
+A write affects value evidence through the rows it adds and the rows it
+retires. Supersession takes effect before domain gating
+(`src/comparison/resolve.rs`). An estimate row can therefore supersede a
+value anchor, and an ordinary-looking row can retire value evidence.
 
-| verb | touched subjects |
-|---|---|
-| `compare record` (non-estimate domain) | `a`, `b` |
-| `compare withdraw` (non-estimate row) | the withdrawn row's `a`, `b` |
-| `value set` | the subject |
-| `value pin` (set or `--retire`) | the subject |
-| `value clear` | the subject |
+- **Affected rows:** the row the write appends, plus every row it
+  supersedes, withdraws or tombstones.
+- **Value rows:** affected rows with domain `value`. Priority-domain rows are
+  inert (`InertDomain`) and never count. Estimate rows count only through
+  the value rows they retire.
+- **Touched subjects:** the `a` and `b` of every value row. If there are
+  none, the disclosure is skipped and prints nothing.
 
-All five call one helper. Removing evidence (withdraw, clear, `pin
---retire`) is the likeliest way to drop a component onto the gauge. Leaving
-those verbs out would keep exactly the silence ISS-547 reported. The
-estimate domain is excluded, because the cost ladder never reads the gauge.
+Every verb that writes comparison rows (`compare record`, `compare withdraw`,
+`value set`, `value pin` with or without `--retire`, `value clear`) runs this
+one rule. No verb has its own domain logic.
+
+### Why both before and after
+
+A write can split a component. With a human value on A, and A > B > C,
+recording C > A closes a cycle. The compile step's C3 rule removes every
+edge on the cycle. B and C fall onto the gauge, and B is no longer reachable
+from either endpoint of the new row. So the scope is the union of each
+touched subject's component **before** the write and **after** it:
+
+```mermaid
+sequenceDiagram
+  participant V as verb (shell)
+  participant P as load_pipeline
+  participant W as ledger append
+  participant G as gauge_members (pure)
+  V->>P: pre = load (with diagnostics)
+  V->>W: append rows
+  V->>P: post = load (with diagnostics)
+  V->>G: touched subjects, pre, post
+  G-->>V: post-gauge members of the pre and post components
+  V->>V: print note, plus a coverage warning if either load was degraded
+```
+
+The diagram shows the order of work in a disclosing write. The append sits
+between two loads, and the pure core sees both.
 
 ### Shape
 
 The pure core sits beside `resolve_value_reason` in `src/priority/surface.rs`:
 
 ```rust
-/// Members of the subjects' value components whose value resolves to the
-/// gauge, sorted and deduplicated. Pure over the loaded pipeline.
-pub(crate) fn gauge_members(pipeline: &comparison::Pipeline, subjects: &[&str]) -> Vec<String>;
+/// Members of the touched subjects' value components (before ∪ after the
+/// write) whose value resolves to the gauge after it. Sorted, deduplicated.
+pub(crate) fn gauge_members(
+    pre: &comparison::Pipeline,
+    post: &comparison::Pipeline,
+    touched: &BTreeSet<String>,
+) -> Vec<String>;
 ```
 
-It reads the component through one new accessor in
-`src/comparison/project.rs`. The accessor reuses the private `adjacency` and
-`components` helpers, which the gauge spread (P8) already uses to define a
-component:
+It reads components through one new accessor in `src/comparison/project.rs`.
+The accessor reuses the private `adjacency` and `components` helpers, which
+the gauge spread (P8) already uses:
 
 ```rust
 /// Every entity in `entity`'s connected component of the value constraint
-/// graph, `entity` included. Empty when the entity has no row evidence.
+/// graph: retained strict edges plus class membership, `entity` included.
+/// Quarantined and incomparable rows link nothing. Empty when the entity has
+/// no row evidence.
 pub(crate) fn component_entities(cs: &ConstraintSet, entity: &str) -> BTreeSet<String>;
 ```
 
-The shell helper `disclose_gauge(root, subjects)` lives in
-`src/commands/compare.rs`, next to `record_anchor`. `facet.rs` already
-calls into that module. The helper reloads the pipeline after the write,
-calls `gauge_members`, and writes the note. If the reload fails, it prints a
-warning naming the failure and does not hide it (STD-003). The write itself
-has already succeeded, so the command still exits 0.
+### Degraded reads (STD-003)
+
+Today's root reload, `load_comparison_pipeline_for_root`
+(`src/priority/graph.rs`), throws away the entity scan's diagnostics. The
+disclosure path does not use it. The shell helper
+`disclose_gauge(root, pre, touched)` (in `src/commands/compare.rs`, which
+`facet.rs` already calls into) scans with a diagnostics vector it keeps.
+
+- If either scan reports unreadable entities, the note leads with
+  `gauge check incomplete: N entities unreadable (<ids>)`. The answer that
+  follows is not presented as clean, and an empty result says "none found
+  among readable entities", never nothing.
+- If either load fails outright, the command prints a warning naming the
+  failure.
+- In both cases the write has already succeeded and the command exits 0.
 
 <!-- doctrine:section sec-4 -->
 ## Elicit queue
@@ -232,29 +300,45 @@ Three fixes to `compare elicit`, all for ISS-546.
 
 Today `build_elicit_inputs` (`src/commands/compare.rs`) ranks every scored
 entity, terminal ones included, and takes the top `depth`. After this slice
-it first keeps only the set `next` ranks, using the same predicate
-(`src/priority/surface.rs`):
+it first keeps only the set `next` ranks: actionable and not promoted.
 
-```rust
-.filter(|&k| channels::actionable(&g, k) && !channels::promoted(&g, k))
-```
+That predicate is written out four times today: `next`'s rows,
+`frontier_projections` (which feeds `next`/`explain` tensions), and
+`explain`'s `on_frontier` check, all in `src/priority/surface.rs`, plus elicit
+once this slice adds it. It becomes one named function,
+`channels::rankable(g, k)`, and all four sites call it.
 
-The predicate is lifted into one named function, `channels::rankable(g, k)`.
-`next` and elicit both call it, so the two cannot drift apart.
+Membership is shared, order is not. `next` orders its set with sequence
+precedence (`after`/`needs`) and breaks ties by score. Elicit keeps its
+current order, which is score descending with id as the tiebreak, and takes
+the first `depth`. So elicit's band is not a prefix of `next`'s page. A
+sequenced pair can appear in the opposite order, and that is intended: the
+band picks the items whose value order matters most, not the delivery
+sequence.
 
-Anchor-review and claim-reprobe entries are not limited to the top K. They
-read the whole comparison system, so the band filter does not reach them.
-Both sources exclude a terminal subject (inq-10).
-The shell passes `ElicitInputs.terminal: BTreeSet<String>`, and each source
-skips a subject in that set. Blocked and promoted subjects keep their
-entries: a conflict on a blocked item still needs resolving before the item
-unblocks. This applies RFC-019's lifecycle rule (terminal rows go inert for
-elicitation) to every source.
+**No terminal subject, from any source.** Terminal items stay in the
+comparison system as evidence for inference (RFC-019). They are never put to
+a person as the subject or the target of a question. The shell passes
+`ElicitInputs.terminal: BTreeSet<String>`.
+
+| source | rule |
+|---|---|
+| comparison (band pairs) | band is `rankable` only |
+| anchor review | skip a terminal suspect |
+| claim reprobe | skip a terminal item |
+| sizing probe, subject | band is `rankable` only |
+| sizing probe, target | target pool (`estimated_costs` and the tier map) excludes terminal items, both in-band and in the corpus-median fallback |
+
+An anchor review on a live suspect still lists every row in its quarantined
+conflict, including rows that involve a terminal item. Those rows are
+evidence about the live suspect's anchor, not a question about the terminal
+item. Blocked and promoted subjects keep their conflict entries, because a
+conflict on a blocked item still needs resolving before it unblocks.
 
 ### State (inq-5, inq-8)
 
-The state answers one question: does an entry that would settle part of the
-order exist?
+The state answers one question: does an entry exist that would settle part
+of the *comparison order*?
 
 ```rust
 let yielding = entries.iter().any(|e| {
@@ -269,6 +353,15 @@ let state = if yielding {
     QueueState::Stable { depth }
 };
 ```
+
+**Which order.** `stable` and guaranteed yield refer to the order that the
+active comparison evidence and its anchors determine: the verdict system's
+order. They do not refer to scored `value_dim`. Under DEC-422 the two can
+differ. Two items judged equal in an anchor-free component keep different
+agent priors, so the scores differ while the comparison order is a
+determined tie. The `stable` footer changes from "value_dim order … is
+stable" to "the comparison order among the current top-K members is
+determined …". SPEC-024's new requirement uses the same wording (sec-5).
 
 Sizing probes and claim reprobes always have zero yield, so they never set
 `Candidates`. They stay listed. Pending human conflicts are reported beside
@@ -301,7 +394,7 @@ usually misses and the label comes out empty. After this slice:
 
 - `SizingInputs.estimate_anchored_targets` changes from `BTreeSet<String>` to
   `BTreeMap<String, ClaimTier>`. The shell fills it from
-  `pipeline.estimate_claims.anchored`.
+  `pipeline.estimate_claims.anchored`, minus terminal items.
 - `SizingTarget.tier_label: String` becomes `tier: ClaimTier`. The local
   `tier_fn` closure is deleted.
 - One `fn claim_tier_label(ClaimTier) -> &'static str` returns the existing
@@ -311,35 +404,72 @@ usually misses and the label comes out empty. After this slice:
 An empty label can no longer be represented. JSON is unaffected: its
 `target` object carries `id` and `estimate` only.
 
+**The demotion setting is unchanged.** With `demote_agent_evidence` on, the
+shell adds agent and migrated estimate priors to `estimated_costs`. Targets
+are still gated by the anchored-tier map, so priors never become targets.
+That holds today, and the map change keeps it. A subject whose cost comes
+only from a prior is still marked bare, and its row gate still suppresses its
+probe. That diverges from ADR-015 §1, which says the setting keeps such
+claims probe-eligible. This slice leaves the divergence alone and records it
+as follow-up work (sec-8). Tests pin the target pool under both settings, so
+the map change cannot widen it.
+
 <!-- doctrine:section sec-5 -->
 ## Governance
 
-One revision (DEC-423) carries three changes. It is authored and approved
-before the code that depends on it lands.
+One revision (DEC-423) carries every change below. It is authored and
+approved before the code that depends on it lands.
 
-1. **ADR-015 §1, value-source resolution.** The fixed order becomes: pin >
-   human claim > projection (`Authored`/`Projected`) > agent claim > migrated
-   claim > gauge > default. The rationale is copied from DEC-422: the gauge
-   is an anchor-free placeholder, not evidence of magnitude, and the cost
-   ladder already ranks it this way. REV-024's anti-laundering text is kept
-   word for word.
-2. **ADR-015 §5, explain contract.** `explain` names the gauge source, gives
-   its judgement count, and gives the calibration hint. The render already
-   does this (`ReasonKind::ValueGauge`). This step states it as a governed
-   requirement and records that the gauge now appears only when no prior
-   exists.
-3. **SPEC-024, new requirement: elicit frontier and state.**
-   - The elicit band is drawn from the set `next` ranks: actionable and not
-     promoted.
-   - No elicitation source offers a terminal subject.
-   - The queue reports `candidates` only when a comparison or anchor-review
-     entry has positive guaranteed yield. Otherwise it reports `stalled` or
-     `stable`, by pool determinacy.
-   - Pending human conflicts and sizing debt are disclosed beside the state.
+**The order DEC-422 sets**, stated once here and copied verbatim into each
+target:
 
-The revision supersedes SL-217's D15 precedence ("any entries ⇒
-candidates") for the cases above. SL-217 is closed, and its design is not
-edited.
+> pin > human claim > comparison projection (`Authored`/`Projected`) > agent
+> claim > migrated claim > gauge > default
+
+The legacy `[value]` facet rung is dropped from every statement of the
+order. Its retirement trigger fired under REV-026, and the code no longer
+has the rung. The anti-laundering text from REV-024 is kept word for word.
+
+### Value-order targets
+
+Every active statement of the order is in scope:
+
+| target | section | change |
+|---|---|---|
+| ADR-015 | §1 value-source resolution | new order; rationale from DEC-422 (the gauge is an anchor-free placeholder, not evidence of magnitude; the cost ladder already ranks it this way) |
+| ADR-015 | §4 fixed policy list ("value-source resolution order …") | new order |
+| ADR-015 | §5 explain contract | `explain` names the gauge source, its judgement count and the calibration hint; the gauge appears only when no prior exists |
+| SPEC-024 | Responsibilities (the `effective_raw_value` seam line) | new order |
+| SPEC-024 | "The value derivation and the seam into the priority graph" | new order; the gauge moves out of the projection sentence |
+| REQ-344 | acceptance criteria naming the ladder | new order |
+| PRD-011 | documentary pointer to the ladder | new order |
+
+The sweep that found these (a text search of `.doctrine`, `install`,
+`memory` and `.agents` for the old ordering phrases, with ADR-015 as the
+positive control) also found the order in RFC-020, REV-024, and the SL-220 and SL-222
+slices. Those are historical records. They are not edited, and the new REV
+supersedes them on this point.
+
+### Elicit requirement (new, SPEC-024)
+
+- The elicit band is drawn from the set `next` ranks (actionable, not
+  promoted), ordered by score.
+- No elicitation source offers a terminal item as a subject or a target.
+  Terminal evidence stays available for inference.
+- The queue reports `candidates` only when a comparison or anchor-review
+  entry has positive guaranteed yield. Otherwise it reports `stalled` or
+  `stable` by pool determinacy.
+- `stable` and yield refer to the order that the active comparison evidence
+  determines, not to scored values.
+- Pending human conflicts and sizing debt are disclosed beside the state.
+
+### What it supersedes
+
+SL-217 rule D15 had two parts. Its precedence rule ("any entries ⇒
+`candidates`") is superseded by the yield rule above. Its stability scope
+("internal order among current top-K members, not membership") is kept and
+narrowed from `value_dim` order to comparison order. SL-217 is closed. Its
+design stays as historical provenance and is not edited.
 
 <!-- doctrine:section sec-6 -->
 ## Code impact
@@ -347,79 +477,119 @@ edited.
 | path | change |
 |---|---|
 | `src/priority/graph.rs` | add `ValueRung` + `value_rung`; `effective_raw_value` reads it (sec-2) |
-| `src/priority/surface.rs` | `resolve_value_reason` reads `value_rung`; add `gauge_members`; `next` calls `channels::rankable` |
+| `src/priority/surface.rs` | `resolve_value_reason` reads `value_rung`; add `gauge_members(pre, post, touched)`; `next` rows, `frontier_projections` and `explain`'s `on_frontier` call `channels::rankable` |
 | `src/priority/channels.rs` | add `rankable` = `actionable && !promoted` |
 | `src/comparison/project.rs` | add `component_entities` over the existing component helpers |
-| `src/priority/elicit.rs` | state rule; `pending_conflicts`; terminal exclusion in anchor-review and claim-reprobe sources; `SizingInputs` tier map; `SizingTarget.tier`; `claim_tier_label` |
-| `src/commands/compare.rs` | frontier filter in `build_elicit_inputs`; pass `terminal` and the tier map; render the conflict count and tier label; JSON `pending_conflicts`; `disclose_gauge`, called from `run_capture` and `run_withdraw` |
+| `src/priority/elicit.rs` | state rule; `pending_conflicts`; terminal exclusion in the anchor-review and claim-reprobe sources; `SizingInputs` tier map; `SizingTarget.tier`; `claim_tier_label` |
+| `src/commands/compare.rs` | elicit: `rankable` band filter, `terminal` set, terminal-free target pool and tier map, render of the conflict count, tier label and reworded `stable` footer, JSON `pending_conflicts`. Writes: `disclose_gauge` (pre/post load with retained scan diagnostics), called from `run_capture` and `run_withdraw` |
 | `src/commands/facet.rs` | `run_value_set`, `run_value_pin`, `run_value_clear` call `disclose_gauge` |
 
-Not changed: `src/comparison/claims.rs`, the projection's placement maths,
-`src/priority/render.rs` (the `ValueGauge` text already names the gauge),
-and priority weights.
+Not changed: `src/comparison/claims.rs`, `src/comparison/resolve.rs`, the
+projection's placement maths, `src/priority/render.rs` (the `ValueGauge` text
+already names the gauge), `load_comparison_pipeline_for_root` (its discarded
+diagnostics are pre-existing debt, recorded in sec-8; the new path does not
+use it), and priority weights.
 
-Governance artefacts: one new REV, which amends ADR-015 and adds a SPEC-024
-requirement (sec-5).
+Governance artefacts: one new REV covering ADR-015 §1/§4/§5, SPEC-024, REQ-344
+and PRD-011 (sec-5).
 
 <!-- doctrine:section sec-7 -->
 ## Verification
 
-Unit tests sit beside the code they cover. Test names are given as
-behaviour.
+Unit tests sit beside the code they cover. Each test states its expected
+output independently. None passes by comparing two outputs of the code under
+test.
 
 **Value ladder (sec-2)**
-- `gauge_member_with_agent_prior_resolves_to_prior`: the ISS-547 shape. A
-  human `--equal` over two items with agent priors 2.0 and 3.0 resolves each
-  item to its prior, not 1.0.
+- `iss547_equal_pair_with_priors_resolves_to_priors`: a fixture first checks
+  its precondition (no human or pin value in the component), then asserts
+  values 2.0 and 3.0 and "agent claim" reasons. The same fixture asserts 1.0
+  and gauge reasons on today's ladder, so the test fails before the change.
 - `gauge_member_without_prior_resolves_to_gauge`
 - `projected_member_outranks_prior`: an anchored component is unchanged.
-- `score_and_reason_share_a_rung`: across a mixed fixture, the rung
-  `effective_raw_value` used is the rung `resolve_value_reason` reports.
-- `scoring_inert_kind_reads_projection_only`: the D7 gate is preserved.
+- Caller contract, one test per row of the sec-2 table, each with stated
+  expected values: a scored item at the default with no reason, an inert-kind
+  projection that scores without a reason, an inert claim shown by `show` and
+  ignored by scoring, and a `show` line omitted when there is no evidence.
+- `burndown_delivered_value_uses_prior_over_gauge`: an expected delivered
+  value for a fulfilled target whose value moves from gauge to prior.
 
 **Write-time disclosure (sec-3)**
-- `component_entities_spans_equal_and_strict_edges`
-- `gauge_members_names_only_prior_less_members`
-- `gauge_members_silent_for_anchored_component`
-- Shell: `value_clear_last_anchor_discloses_gauge_members`, and
-  `compare_record_estimate_domain_never_discloses`.
+- `component_entities_spans_classes_and_edges`. Negative controls: a
+  quarantined edge links nothing, and an incomparable pair stays as two
+  singletons.
+- `cycle_split_names_unreachable_member`: with a human value on A and
+  A > B > C, recording C > A names B and C. B is not reachable from either
+  endpoint after the write.
+- `estimate_row_superseding_value_anchor_discloses`: the retired value row's
+  subject counts as touched.
+- `priority_domain_write_is_silent`, and
+  `estimate_write_without_value_supersession_is_silent`.
+- `gauge_members_skips_prior_bearing_members`, and
+  `gauge_members_silent_for_anchored_component`.
+- Probe (STD-003): a corpus holding one entity that exists but cannot be
+  parsed, and that supersedes a member. A valid `compare record` succeeds.
+  stderr names the unreadable entity and says "incomplete", and the result is
+  never printed as a clean empty one.
+- Shell: `value_clear_last_anchor_discloses_gauge_members`, and the hint line
+  carries `--rater human`.
 
 **Elicit (sec-4)**
 - `terminal_item_never_enters_band`, and `promoted_item_never_enters_band`.
-- `terminal_subject_raises_no_anchor_review_or_reprobe` (inq-10).
-- `only_sizing_probes_reports_stalled_or_stable`
-- `zero_yield_anchor_review_reports_stable_with_pending_conflict`: replaces
-  the assertion in `anchor_review_not_k_gated_and_keeps_determined_pool_as_candidates`.
-- `sizing_probe_surfaces_for_unsized_subject` keeps its probe assertions.
-  Its "gates Candidates" assertion is inverted.
+- `band_is_score_ordered_not_sequence_ordered`: a sequenced pair, plus a
+  blocked item with the highest score that stays out of the band.
+- `terminal_subject_raises_no_anchor_review_or_reprobe`
+- `terminal_target_never_offered`: with only a closed, human-estimated item
+  as a target, no probe is offered against it. A live target outside the band
+  is chosen instead when one exists.
+- `probe_only_queue_indeterminate_reports_stalled`, and
+  `probe_only_queue_determined_reports_stable`, tested separately.
+- The existing off-band anchor-review witness
+  (`anchor_review_not_k_gated_…`) keeps asserting its two retained suspects
+  (R or S), and now asserts `stable` and `pending_conflicts == 2`. So
+  deleting the entries cannot pass the state test.
+- `stable_footer_names_comparison_order`: the ISS-547 shape gives `stable`,
+  and the footer does not claim `value_dim` order.
 - `sizing_target_tier_comes_from_estimate_claims`: a target with a human
   estimate claim and no value claim renders `human claim`.
+- `sizing_target_pool_unchanged_under_demote_knob`: through
+  `build_elicit_inputs` with the setting on and off.
 - Render: there is no `, )` and no `( backing)` in any human render fixture,
   and `pending_conflicts` is present in JSON.
 
-**Goldens.** A golden that moves is reviewed diff by diff. The only expected
-movers are items in anchor-free components that have priors.
+**Goldens.** A golden that moves is reviewed diff by diff, and each moved
+item is classified:
+- *direct*: its own value source moved from gauge to prior.
+- *downstream*: its leverage or burndown moved because a dependent's or
+  target's value moved.
 
-**Live corpus (VA, by agent)**
-- `compare elicit` offers no terminal item, and does not say `candidates`
-  over a probe-only queue.
-- `explain IMP-431` shows its agent prior, not a 1.0 gauge.
+A moved item that is neither is a defect.
+
+**Live corpus (VA, by agent).** `compare elicit` offers no terminal subject
+or target, and does not say `candidates` over a queue that holds only probes
+or conflicts.
 
 <!-- doctrine:section sec-8 -->
 ## Risks and residuals
 
 - **Human order that shapes no value.** In an anchor-free component, items
   with priors keep magnitudes the human order evidence does not constrain.
-  `explain` names the true source, and no write-time note fires. Accepted
-  under DEC-422 and DEC-424. It goes away once any member gets a human value.
-  A follow-up could surface "human order present, unanchored" in elicit if it
-  turns out to matter.
+  `explain` names the true source, and the elicit `stable` wording is scoped
+  to comparison order (sec-4). No write-time note fires. Accepted under
+  DEC-422 and DEC-424. It goes away once any member gets a human value.
 - **JSON state meaning.** A queue holding only conflicts or only probes
   moves from `candidates` to `stalled` or `stable`. The `pending_conflicts`
   field is additive. No shipped skill was found reading the state token, but
   that search covered `.agents/skills` only.
-- **Golden churn.** Covered by diff review (sec-7).
-- **Disclosure after a write costs a pipeline reload.** The cost is one extra
-  corpus load per value write. That is acceptable for an interactive verb.
-  If the reload fails, the failure is disclosed and the write is not undone.
+- **Golden churn.** Covered by the direct/downstream review (sec-7).
+- **Disclosure cost.** A value write now loads the corpus twice. That is
+  acceptable for an interactive verb.
+- **Pre-existing, left out of scope (follow-up work):**
+  - `load_comparison_pipeline_for_root` throws away scan diagnostics, which
+    STD-003 forbids. `compare list` uses it, and this slice's new path
+    avoids it. It belongs to ISS-492, which covers every scan caller that
+    drops diagnostics.
+  - With the `demote_agent_evidence` setting on, a subject whose cost comes
+    only from a prior is still not offered a sizing probe, which diverges
+    from ADR-015 §1 (sec-4). Tracked as ISS-549.
 

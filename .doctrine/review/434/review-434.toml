@@ -8,9 +8,326 @@ title = "design review of SL-288"
 facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "raiser"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Codex reviewed SL-288 design sec-1 through sec-8 at managed revision 34 and source 2ed6cadf6. I checked the slice scope, accepted DEC-422 through DEC-424, the inq-4 through inq-10 maintainer answers, and the research claims against PRD-014, ADR-015 §§1, 4 and 5, REV-024, REV-026, SPEC-024, RFC-019, STD-003, ADR-001, SL-217 D15, and SL-222 E10. I traced scoring, provenance, show and burndown callers; comparison row status, quarantine, projection and capture/withdrawal paths; the priority frontier, sizing, conflict, state and render paths; and the existing verification oracles. I ran read-only explain, show and compare elicit commands against the live corpus to check the baseline. The proposed behavior and counterexamples were assessed by source inspection. No implementation tests were run."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-288"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "Stable can certify a tie that the scoring ladder breaks"
+detail = """
+Raiser: codex. Suggested responder route: review.
+
+Evidence: SL-288 sec-2 explicitly keeps priors 3.0 and 2.0 for two human-equal items. Sec-4 retains constraint-only pool determinacy. The state oracle compares sides from the verdict ConstraintSet (src/priority/elicit.rs:479–504, 678–691); same-class pairs with equal effective weights are determined ties (src/comparison/query.rs:152–162, 174–177). The current footer calls this stable value_dim order (src/commands/compare.rs:899–911). SL-217 D15 limits the claim to internal order, but still claims value_dim order.
+
+Inference: Give the ISS-547 pair equal costs and multipliers, retain the human equal row, and provide their different agent priors. The verdict proves a tie in either knob mode, while SL-288 scores the items unequally. A later human anchor on either member can make the scored pair tie. The rule can therefore report Stable over a different order from the order users see, even without any pending conflict.
+
+Keep DEC-422 and the settled state-token rule. Specify which order Stable and guaranteed yield refer to and make the CLI and SPEC-024 use that meaning. The equal-row, unequal-prior fixture must exercise both the scoring result and the state description."""
+disposition = "fix-now"
+route = "review"
+response = """
+Verified: the stable footer in compare.rs claims value_dim order, and the verdict system treats a human-equal pair as a determined tie while DEC-422 scores the pair from different priors. Fixed in design sec-4 (State, "Which order"): stable and guaranteed yield are defined over the comparison-evidence order, the footer wording changes to name comparison order, and the sec-5 SPEC-024 requirement uses the same meaning. sec-7 adds stable_footer_names_comparison_order on the equal-row, unequal-prior fixture alongside the sec-2 scoring assertion. DEC-422 and the state-token rule are unchanged.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Verified: the stable footer in compare.rs claims value_dim order, and the verdict system treats a human-equal pair as a determined tie while DEC-422 scores the pair from different priors. Fixed in design sec-4 (State, "Which order"): stable and guaranteed yield are defined over the comparison-evidence order, the footer wording changes to name comparison order, and the sec-5 SPEC-024 requirement uses the same meaning. sec-7 adds stable_footer_names_comparison_order on the equal-row, unequal-prior fixture alongside the sec-2 scoring assertion. DEC-422 and the state-token rule are unchanged.
+"""
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "Post-write endpoints miss members that lose their anchor"
+detail = """
+Raiser: codex. Suggested responder route: review.
+
+Evidence: SL-288 sec-3 lines 163–166 and 185–224 pass the written or withdrawn row's subjects into a post-write component lookup. The projection starts with the class map and traverses retained edges, while C3 removes every cycle edge and keeps the classes (src/comparison/project.rs:93–108, 299–319; src/comparison/compile.rs:284–315, 523–564). Incomparable endpoints retain singleton classes unless other evidence connects them (compile.rs:260–287). Neither an incomparable nor a quarantined edge links components; a surviving equality links through class membership even with no strict edge.
+
+Inference: Start with a human anchor on A and A>B>C, with no priors on B or C. Record C>A. C3 removes all three edges. B and C become gauge-valued singleton classes, but the prescribed lookup from A and C misses B. Row-domain dispatch also misses real value effects: compare record validates only that a superseded UID exists (src/commands/compare.rs:287–300, 335–338), and explicit supersession takes effect before domain/lens gating (src/comparison/resolve.rs:156–184, 335–365). An estimate row superseding A's value anchor can therefore remove that anchor while taking sec-3's silent branch. Conversely an ordinary prefer-first row is InertDomain and alters no projection, yet the table sends it through disclosure.
+
+SL-288's scope authorizes all five verbs; DEC-424's Choice records two. Reconcile the decision's coverage with the scope and define what a write touches across supersession, withdrawal, class/edge changes and component splits. State whether cross-domain supersessions are disclosed or constrained, and pin ordinary priority/estimate writes independently from supersessions that change value evidence. For the cyclic witness, assert that B is named even though neither post-write endpoint can reach it."""
+disposition = "fix-now"
+route = "review"
+response = """
+Verified: priority-domain rows resolve InertDomain (resolve.rs R4), supersession precedes domain gating, and C3 drops cycle edges so a component can split. Fixed in design sec-3: the disclosure is driven by affected rows (appended plus superseded, withdrawn or tombstoned), filtered to value-domain rows; touched subjects are their endpoints; scope is the union of each touched subject's component before and after the write (two loads). Priority-domain writes and estimate writes that retire no value row are silent. sec-7 adds the cycle-split witness (B named though unreachable), the cross-domain supersession case, and both silent cases. DEC-424 coverage (two verbs in its Choice vs five in scope) is put to the maintainer for a DEC edit; the design already uses the five-verb rule.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Verified: priority-domain rows resolve InertDomain (resolve.rs R4), supersession precedes domain gating, and C3 drops cycle edges so a component can split. Fixed in design sec-3: the disclosure is driven by affected rows (appended plus superseded, withdrawn or tombstoned), filtered to value-domain rows; touched subjects are their endpoints; scope is the union of each touched subject's component before and after the write (two loads). Priority-domain writes and estimate writes that retire no value row are silent. sec-7 adds the cycle-split witness (B named though unreachable), the cross-domain supersession case, and both silent cases. DEC-424 coverage (two verbs in its Choice vs five in scope) is put to the maintainer for a DEC edit; the design already uses the five-verb rule.
+"""
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "Sizing can still offer a terminal calibration target"
+detail = """
+Raiser: codex. Suggested responder route: review.
+
+Evidence: SL-288 Scope & Objectives 1 and sec-5 promise that no elicitation source offers terminal subjects; sec-4 filters the band plus the two conflict nominators. The shell gathers estimate targets from the whole corpus (src/commands/compare.rs:753–815, 850–857), and sizing falls back to the corpus median over anchored IDs and costs (src/priority/elicit.rs:1143–1184). A terminal claim can still resolve and anchor inference (RFC-019 Lifecycle event-effect table and Anchor lifecycle; src/comparison/resolve.rs:462–469). The render and shown answer present the target as the second member of an elicited pair (src/commands/compare.rs:1000–1005, 1322–1343).
+
+Inference: With one actionable unsized subject and one closed, human-estimated item as the only eligible calibration target, the revised band still produces a more-work question against the closed item. The tier-map change preserves that fallback. Apply the settled no-terminal rule to sizing targets while leaving terminal evidence available for inference. Exercise a closed-only target pool and an off-band live alternative. Sec-4 should also distinguish retaining terminal-related rows as inference evidence from suggesting revisions or withdrawals via a live suspect's conflict closure (src/priority/elicit.rs:958–1001, 1058–1092)."""
+disposition = "fix-now"
+route = "review"
+response = """
+Verified: the target pool and corpus-median fallback in build_elicit_inputs and sizing_target ignore lifecycle. Fixed in design sec-4: a per-source terminal table; the target pool (estimated_costs and the tier map) excludes terminal items in-band and in the fallback; terminal evidence remains available for inference; anchor-review rows touching terminal items are evidence about the live suspect, not questions about the terminal item. sec-7 adds terminal_target_never_offered with a closed-only pool and an off-band live alternative. sec-5 requirement extended to subject or target.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Verified: the target pool and corpus-median fallback in build_elicit_inputs and sizing_target ignore lifecycle. Fixed in design sec-4: a per-source terminal table; the target pool (estimated_costs and the tier map) excludes terminal items in-band and in the fallback; terminal evidence remains available for inference; anchor-review rows touching terminal items are evidence about the live suspect, not questions about the terminal item. sec-7 adds terminal_target_never_offered with a closed-only pool and an off-band live alternative. sec-5 requirement extended to subject or target.
+"""
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "The disclosure reload can discard read failures and report a definitive result"
+detail = """
+Raiser: codex. Suggested responder route: probe.
+
+Evidence: SL-288 sec-3 lines 219–224 specifies a warning only if the reload fails. The existing root pipeline wrapper discards its catalog diagnostics (src/priority/graph.rs:515–520), while the scan emits those diagnostics and skips an entity on metadata or relations read failure (src/catalog/scan.rs:168–204). The comparison status map depends on those entities' outbound supersedes edges (src/priority/graph.rs:538–559). The ledger directory scan also filters out failed directory entries (src/comparison/store.rs:41–63). STD-003 Statement and Verification require a named disclosure for degraded reads and a present-but-unparseable fixture.
+
+Inference: Record against valid A and B while a malformed third entity is the superseder of a member. The natural root reload can succeed after skipping that entity, so the command can classify the comparison under incomplete lifecycle facts and report a definitive gauge list or silence. A valid append must still succeed.
+
+Probe the command-level post-write path against a present, unparseable entity whose missing lifecycle fact changes the answer. Assert that stderr identifies what failed and that degraded coverage cannot read as a clean result. Place the criterion with the first phase that connects a successful durable write to the real corpus reload."""
+disposition = "fix-now"
+route = "probe"
+response = """
+Verified: load_comparison_pipeline_for_root passes a throwaway diagnostics vector to scan_entities. Design sec-3 now forbids that wrapper on the disclosure path: both loads keep scan diagnostics; any unreadable entity leads the note with an incomplete-coverage line naming it, and an empty result is never printed as clean. Probe: must hold against a present-but-unparseable entity whose missing lifecycle fact (a supersedes edge on a member) changes the answer; need not hold against a corrupt ledger file the pipeline load itself rejects (that is the load-failure warning). The criterion must assert a valid record succeeds, stderr names the unreadable entity and says incomplete, and no clean result is printed. Host-phase constraint: the first phase that wires a durable write to the real post-write corpus reload. The pre-existing wrapper debt is recorded in sec-8 as follow-up.
+Follow-up tracked: the loader site is added to ISS-492 (scan callers drop diagnostics), which owns that class.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "probe"
+response = """
+Verified: load_comparison_pipeline_for_root passes a throwaway diagnostics vector to scan_entities. Design sec-3 now forbids that wrapper on the disclosure path: both loads keep scan diagnostics; any unreadable entity leads the note with an incomplete-coverage line naming it, and an empty result is never printed as clean. Probe: must hold against a present-but-unparseable entity whose missing lifecycle fact (a supersedes edge on a member) changes the answer; need not hold against a corrupt ledger file the pipeline load itself rejects (that is the load-failure warning). The criterion must assert a valid record succeeds, stderr names the unreadable entity and says incomplete, and no clean result is printed. Host-phase constraint: the first phase that wires a durable write to the real post-write corpus reload. The pre-existing wrapper debt is recorded in sec-8 as follow-up.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "cite owning backlog item ISS-492"
+disposition = "fix-now"
+route = "probe"
+response = """
+Verified: load_comparison_pipeline_for_root passes a throwaway diagnostics vector to scan_entities. Design sec-3 now forbids that wrapper on the disclosure path: both loads keep scan diagnostics; any unreadable entity leads the note with an incomplete-coverage line naming it, and an empty result is never printed as clean. Probe: must hold against a present-but-unparseable entity whose missing lifecycle fact (a supersedes edge on a member) changes the answer; need not hold against a corrupt ledger file the pipeline load itself rejects (that is the load-failure warning). The criterion must assert a valid record succeeds, stderr names the unreadable entity and says incomplete, and no clean result is printed. Host-phase constraint: the first phase that wires a durable write to the real post-write corpus reload. The pre-existing wrapper debt is recorded in sec-8 as follow-up.
+Follow-up tracked: the loader site is added to ISS-492 (scan callers drop diagnostics), which owns that class.
+"""
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "major"
+title = "The proposed REV leaves the old value order in active governance"
+detail = """
+Raiser: codex. Suggested responder route: refresh.
+
+Evidence: SL-288 sec-5 lines 317–342 proposes ADR-015 §1/§5 changes and a new SPEC-024 elicit requirement. ADR-015 §4 independently pins the old value-source order, including the transitional facet. SPEC-024 responsibilities, Value derivation, and REQ-344 acceptance criteria independently prescribe projection before prior and retain the legacy facet. REV-026's Transitional rungs deleted clause records that the retirement trigger fired; graph.rs:181–201 confirms the facet is absent from the implementation. REV-024 established the fixed policy, and DEC-422 now supplies the replacement order.
+
+Inference: The described single REV can land while an active acceptance criterion still calls the new ladder wrong and still orders a deleted rung. Carry the accepted DEC-422 order through the repeated ADR-015 policy and the live SPEC-024 descriptions and REQ-344 criteria in that same REV. Keep SL-217 D15 as historical provenance and state exactly which precedence the new requirement supersedes, preserving the scope of the stability claim. Sweep the active accounts of value order for the same drift."""
+disposition = "fix-now"
+route = "refresh"
+response = """
+Verified: ADR-015 still states the old order in its fixed-policy list as well as the resolution section; SPEC-024 responsibilities and its value-derivation section, REQ-344, and PRD-011 all state projection before prior and keep the retired facet rung. Right side: DEC-422 order. Records to edit, all in the one REV: ADR-015 sections 1, 4 and 5; SPEC-024 responsibilities and value-derivation; REQ-344 acceptance criteria; PRD-011 pointer, each dropping the retired facet rung. Sweep done (text search of .doctrine, install, memory, .agents with ADR-015 as positive control); RFC-020, REV-024, SL-220 and SL-222 are historical and are superseded, not edited. sec-5 now also states which part of SL-217 D15 is superseded (precedence) and which is kept and narrowed (stability scope).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "refresh"
+response = """
+Verified: ADR-015 still states the old order in its fixed-policy list as well as the resolution section; SPEC-024 responsibilities and its value-derivation section, REQ-344, and PRD-011 all state projection before prior and keep the retired facet rung. Right side: DEC-422 order. Records to edit, all in the one REV: ADR-015 sections 1, 4 and 5; SPEC-024 responsibilities and value-derivation; REQ-344 acceptance criteria; PRD-011 pointer, each dropping the retired facet rung. Sweep done (text search of .doctrine, install, memory, .agents with ADR-015 as positive control); RFC-020, REV-024, SL-220 and SL-222 are historical and are superseded, not edited. sec-5 now also states which part of SL-217 D15 is superseded (precedence) and which is kept and narrowed (stability scope).
+"""
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "The score-and-reason invariant omits the callers' different kind and default gates"
+detail = """
+Raiser: codex. Evidence: SL-288 sec-2 lines 113–140 and sec-7 lines 376–378. graph.rs:181–201 gates claims and the default by kind, leaving projection live; its burndown accessor calls the same function (src/priority/graph.rs:856–869). The numeric Option gate proposed in sec-2 can preserve that. But the reason wrapper suppresses every score-facing value reason for inert kinds (src/priority/surface.rs:924–935), and show passes raw claim resolution and can omit the default (surface.rs:946–986, 1015–1024). Normal value pair capture applies admissibility before the append, but the round-trip parser does not (src/commands/compare.rs:321–331; src/comparison/wire.rs:257–278).
+
+Inference: A readable ledger projection on an inert kind can feed numeric scoring without a score-facing reason. In a claim-only inert case show can display a captured claim while scoring uses no value. Even a value-bearing no-evidence case scores at default while the reason resolver returns None. Specify the caller contract before asserting parity and test independent expected outputs for scored/default, inert claim, inert projection and show. A test that only compares two outputs of the same classifier would also accept identical wrong rung choices; keep the burndown call covered by an expected delivered-value outcome."""
+disposition = "fix-now"
+response = """
+Accepted. Design sec-2 adds a caller-contract table (scoring and burndown, rows and explain, show) stating each reader's claim gate, kind gate and no-rung fallback; the parity invariant is narrowed to the rung. sec-7 replaces the classifier-vs-classifier test with one test per contract row against independently stated values, plus a burndown delivered-value test.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. Design sec-2 adds a caller-contract table (scoring and burndown, rows and explain, show) stating each reader's claim gate, kind gate and no-rung fallback; the parity invariant is narrowed to the rung. sec-7 replaces the classifier-vs-classifier test with one test per contract row against independently stated values, plus a burndown delivered-value test.
+"""
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "The tier map leaves the sizing subject's demotion path unspecified"
+detail = """
+Raiser: codex. Evidence: SL-222 E10 separates estimate-target admission from subject retirement. ADR-015 §1 says the demotion knob leaves agent/migrated cost claims probe-eligible when set. The existing target selector already excludes priors via anchored membership (src/priority/elicit.rs:1149–1184), so sec-4 correctly supersedes the research note's prior-target premise. But the shell's knob-on prior loop feeds only estimated_costs (src/commands/compare.rs:797–815), while the row-presence gate includes Active estimate anchor forms (compare.rs:818–831). item_costing marks a prior-only item bare (src/priority/graph.rs:319–337) and the row gate then suppresses its probe (src/priority/elicit.rs:1123–1135).
+
+Inference: On a live fixture with a prior-only subject and an admissible human target, flipping the knob still yields no sizing probe for the subject. A target-tier render fixture passes either way. This is existing debt exposed by the sizing seam. Spell out whether the slice preserves that divergence or reconciles it with E10, and exercise both knob settings through build_elicit_inputs so the tier-map change cannot accidentally widen the target pool or obscure the subject gate."""
+disposition = "follow-up"
+response = """
+Accepted as pre-existing debt surfaced by this seam. Design sec-4 states the slice preserves it: targets remain gated by the anchored-tier map under either knob setting, and prior-only subjects remain suppressed by the row gate. sec-7 pins the target pool through build_elicit_inputs under both settings. Reconciling with ADR-015 section 1 is recorded as follow-up in sec-8.
+Follow-up filed as ISS-549.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Accepted as pre-existing debt surfaced by this seam. Design sec-4 states the slice preserves it: targets remain gated by the anchored-tier map under either knob setting, and prior-only subjects remain suppressed by the row gate. sec-7 pins the target pool through build_elicit_inputs under both settings. Reconciling with ADR-015 section 1 is recorded as follow-up in sec-8.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "cite filed backlog item ISS-549"
+disposition = "follow-up"
+response = """
+Accepted as pre-existing debt surfaced by this seam. Design sec-4 states the slice preserves it: targets remain gated by the anchored-tier map under either knob setting, and prior-only subjects remain suppressed by the row gate. sec-7 pins the target pool through build_elicit_inputs under both settings. Reconciling with ADR-015 section 1 is recorded as follow-up in sec-8.
+Follow-up filed as ISS-549.
+"""
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "The verification baseline cannot witness the intended score change"
+detail = """
+Raiser: codex. Evidence: SL-288 sec-7 lines 400–406 limits expected golden movers to unanchored prior-bearing items and proposes explain IMP-431 as live confirmation. On the reviewed checkout, ./target/debug/doctrine explain IMP-431 --json already gives value_source.kind=human-claim and value=1.8; .doctrine/comparisons/2026-12-03-01a23bb4-4f02-7913-9772-5a4119372c4c.toml:9–20 records the anchor. Source derives leverage using dependent base values and feeds the burndown accessor from the same raw source (src/priority/graph.rs:840–869, 1039–1056).
+
+Inference: The proposed live check now fails the stated agent-prior expectation on either implementation, while valid score changes can propagate to prerequisites or fulfilment targets whose own value source never moves. Use a controlled ISS-547 fixture with a checked precondition and an independent before/after oracle. Distinguish direct ladder moves and permissible downstream effects in the golden review. In the queue matrix, require the determined and undetermined probe-only branches separately; preserve the existing off-band anchor witness (src/priority/elicit.rs:1752–1778) and assert its two retained suspects and the count, so deleting those entries cannot pass the state test."""
+disposition = "fix-now"
+response = """
+Verified: explain IMP-431 reports human-claim 1.8 on the live corpus. The live IMP-431 check is removed; sec-7 uses a controlled ISS-547 fixture with a checked precondition that fails on today's ladder. Golden review now classifies each mover as direct or downstream (leverage, burndown), any other mover being a defect. Probe-only determined and indeterminate branches are separate tests, and the off-band anchor-review witness keeps asserting its retained suspects and the pending count.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Verified: explain IMP-431 reports human-claim 1.8 on the live corpus. The live IMP-431 check is removed; sec-7 uses a controlled ISS-547 fixture with a checked precondition that fails on today's ladder. Golden review now classifies each mover as direct or downstream (leverage, burndown), any other mover being a defect. Probe-only determined and indeterminate branches are separate tests, and the off-band anchor-review witness keeps asserting its retained suspects and the pending count.
+"""
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = "The design shares next membership but leaves two live copies of its predicate"
+detail = """
+Raiser: codex. Evidence: SL-288 sec-4 lines 233–243 and sec-6 promise to prevent drift by routing next and elicit through rankable. The literal predicate does match next's uncapped set today (src/priority/surface.rs:406–416). The same predicate also lives in explain's on_frontier calculation and the frontier_projections helper feeding next/explain tensions (surface.rs:575, 630–646, 740–746). Next applies surviving sequence precedence after membership; elicit applies score order before taking depth (src/commands/compare.rs:733–750). Inq-4 confirms the membership filter.
+
+Inference: A future change to rankable could move next/elicit membership yet leave next's tension scan or explain's frontier indication on the old set. Name those policy-identical clients in sec-6. Make the retained score-only truncation explicit so a cold implementor does not infer the same top-K prefix, and pin the distinction with a sequenced pair plus an otherwise high-score blocked item."""
+disposition = "fix-now"
+response = """
+Verified: the predicate is repeated in explain's on_frontier and in frontier_projections. Design sec-4 and sec-6 route all four sites through channels::rankable and state that elicit keeps score-only ordering before truncation, so its band is not a prefix of next's page. sec-7 adds band_is_score_ordered_not_sequence_ordered with a sequenced pair and a high-score blocked item.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Verified: the predicate is repeated in explain's on_frontier and in frontier_projections. Design sec-4 and sec-6 route all four sites through channels::rankable and state that elicit keeps score-only ordering before truncation, so its band is not a prefix of next's page. sec-7 adds band_is_score_ordered_not_sequence_ordered with a sequenced pair and a high-score blocked item.
+"""
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "minor"
+title = "The disclosure example shows the wrong write and an unusable calibration command"
+detail = """
+Raiser: codex. Evidence: SL-288 sec-1 lines 29–60 diagrams only record and set, whereas sec-3 lines 179–195 declares five verbs. Sec-3 lines 168–173 promises the current stdout alongside a note, but the example shows a subject summary, singular comparison directory, and an implicitly unrelated IMP-429. The current stdout prints the path and session UID (src/commands/compare.rs:379–389, 528–548), and its calibration hint omits required --rater (src/commands/facet.rs:128 and ./target/debug/doctrine value set --help). A prior cannot anchor the graph (DEC-422; src/comparison/claims.rs:239–246).
+
+Inference: A user copying the suggested command is refused, and choosing agent as the required rater would not calibrate the component. Show an executable human-claim template, the actual success line shape, and how the named members relate to the write. Bring the diagram in line with the final verb scope and load-after-append flow."""
+disposition = "fix-now"
+response = """
+Verified: prefer-first maps to the inert priority domain, the capture line prints path and session, and value set requires --rater. Design sec-3 example now uses equal-effort, the real success-line shape, explains why the extra member is named, and the hint is value set with --rater human (agent values never anchor, REV-024). sec-1 diagram now shows the five verbs and the before-and-after load.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Verified: prefer-first maps to the inert priority domain, the capture line prints path and session, and value set requires --rater. Design sec-3 example now uses equal-effort, the real success-line shape, explains why the extra member is named, and the hint is value set with --rater human (agent values never anchor, REV-024). sec-1 diagram now shows the five verbs and the before-and-after load.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
