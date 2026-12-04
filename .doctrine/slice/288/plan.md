@@ -68,12 +68,17 @@ Design commitments, their satisfying exit criteria, and the proofs are in
   their session (C-27); RV-434 F-4's response restated to the single-read
   design (C-33 retired → C-37).
 - **Estimate verbs are not disclosure sites.** `estimate set/pin/clear` also
-  write comparison rows, but an anchor may supersede only an anchor of the
-  same domain (`validate_anchor_supersedes`, cross-domain refused), and their
-  tombstones only revive estimate anchors. So they cannot change any value
-  row's resolution. The cross-domain case design sec-3 names — an estimate
-  row retiring a value anchor — arrives through `compare record --supersedes`,
-  which PHASE-06 covers.
+  write comparison rows, but capture lets an anchor supersede only an anchor
+  of the same domain (`validate_anchor_supersedes`). So through the CLI they
+  cannot change any value row's resolution. The cross-domain case design
+  sec-3 names — an estimate row retiring a value anchor — arrives through
+  `compare record --supersedes`, which PHASE-06 covers. **Corpus boundary:**
+  an estimate anchor that supersedes a value row can exist only in a
+  hand-edited or imported session (session parse does not re-check the
+  edge). Tombstoning such a row from an estimate verb is outside the
+  disclosure's contract (RV-435 F-14). The estimate verbs share
+  `record_anchor` / `record_tombstones`, so PHASE-07/EX-9 pins their
+  behaviour unchanged (RV-436 F-9).
 - **Research advisory.** `doctrine slice research 288` reports drift, because
   `design.md` was added and the scope edited after the research round. Plan-
   time re-grep of every concrete path and symbol in `design.md` resolved
@@ -83,7 +88,13 @@ Design commitments, their satisfying exit criteria, and the proofs are in
   `explain IMP-431`), not the design, so it has no commitment row. IMP-431
   now carries a human value, so it is a preservation witness only; the
   gauge-to-prior change is proved by PHASE-02's fixture.
-- **Gate exits** ("`doctrine check gate` is green") are procedural; their
-  evidence is the gate run recorded in each phase's notes.
+- **Exits with no commitment row**, resolved explicitly: the gate exits
+  ("`doctrine check gate` is green") carry the project's phase-end rule
+  (AGENTS.md), not a design commitment, and each is proved by a VA that reads
+  the recorded gate run; PHASE-07/EX-5 comes from the slice scope; PHASE-07/
+  EX-9 is behaviour preservation for callers the design does not name.
+- **Retired criterion ids.** PHASE-06's EX-8, EX-9, VT-2 and VA-1 moved or
+  changed meaning at plan review; they are not reused (RV-435 F-15). Their
+  checks live at PHASE-07/EX-4, EX-5, VT-1 and VA-1.
 - **Golden attribution** (PHASE-02/03/04) is recorded in `notes.md`, one
   block per phase, per design sec-7's cause taxonomy.

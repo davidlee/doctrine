@@ -36,12 +36,31 @@ Raised:
 - F-8: missed parallel candidate.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Round 2 on the plan revision at a1a7e79d4. I re-read plan.toml, plan.md and commitment-ledger.toml against the tree.
+
+- F-1..F-8 verified. Each fix is present in plan.toml and the ledger:
+  - Serial order, with PHASE-06/EN-2 requiring PHASE-04 and the freeze check moved to PHASE-07.
+  - The graph.rs pipeline_from_scan seam, with a variance on C-28.
+  - disclose returns its lines, with e2e covering stream placement.
+  - PHASE-06/07 split.
+  - Shell-only terminal pool filter, with its test in compare.rs.
+  - New needs edges C-15→C-13 and C-20→C-15.
+  - Score and reason test halves split.
+  - The parallel option recorded as a note.
+- New: F-9 (minor). PHASE-07's record_anchor/record_tombstones change also reaches four estimate-verb callers (facet.rs:327, 386, 424, 456), and the plan does not say how they are handled.
+- Checked and sound: PHASE-06 EX ids skip EX-8/EX-9 rather than renumbering, consistent with immutable ids. The ledger proofs point to PHASE-07. validate_supersedes has one caller (compare.rs:337).
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-288"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-06/EX-8 slice-wide not-changed tripwire assumes PHASE-06 lands last; the plan's parallel tracks let it run before PHASE-03/04 commits exist"
 detail = """
@@ -71,9 +90,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. Execution is serial; PHASE-06/EN-2 requires PHASE-04 complete, and the freeze check moved to PHASE-07 (last)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at a1a7e79d4: PHASE-06/EN-2 requires PHASE-04 complete, the freeze check is now PHASE-07/EX-4 + VA-1 (the last phase in serial order), and C-30 satisfied_by is PHASE-07/EX-4."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-06 cannot build the pre/post pipelines from src/commands/compare.rs without an unplanned graph.rs seam (or a parallel copy of load_comparison_pipeline)"
 detail = """
@@ -103,9 +127,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Verified: comparison_status_map is private (graph.rs:538) and load_comparison_pipeline reads the ledger itself. PHASE-06/EX-4 now requires a new graph.rs seam building a Pipeline from (scanned entities, sessions, cfg), shared by load_comparison_pipeline, so compare.rs copies no status-map logic. Recorded as a realisation variance on C-28 (sec-6 named graph.rs for value_rung only). VT-2 on graph.rs."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: PHASE-06/EX-4 names a graph.rs pipeline-from-scan seam that load_comparison_pipeline also uses, VT-2 is on src/priority/graph.rs (fn pipeline_from_scan), and a realisation variance is recorded on C-28."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-06 VT-1/VT-2 assert stderr content from in-process unit tests in src/commands/*.rs, which cannot capture what the verbs print"
 detail = """
@@ -133,9 +162,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Verified: the verbs write to process stderr (facet.rs:542). GaugeCheck::disclose returns the note lines and the verb prints them (PHASE-06/EX-1); unit tests assert the lines, e2e (tests/e2e_value_claims.rs) asserts stream placement. Realisation variance on C-27."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: PHASE-06/EX-1 says disclose returns the lines and the verb prints them. Unit tests in compare.rs/facet.rs assert the returned lines, and PHASE-06/VT-3 (e2e) asserts stream placement. Variance recorded on C-27."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-06 is oversized: 10 exit criteria, six write paths, three test files, plus unplanned signature changes to every session-loading write helper"
 detail = """
@@ -169,9 +203,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Verified: record_anchor returns only a path (compare.rs:421) and validate_supersedes, run_withdraw and active_value_anchors each load sessions. Split as suggested: PHASE-06 = graph seam + GaugeCheck + compare record/withdraw + F-4 probe; new PHASE-07 = value verbs, with record_anchor/record_tombstones returning the session and the validation helpers reusing the GaugeCheck read named in EX-1."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: the split is PHASE-06 (seam, GaugeCheck, compare record/withdraw, F-4 probe) and PHASE-07 (value verbs, record_anchor/record_tombstones return the session, freeze check, live witness). PHASE-06 keeps the F-4 host constraint. A residual helper-caller gap is raised separately as a new finding."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-03 and PHASE-04 both claim the sizing-target terminal filter, and where it lives decides whether PHASE-03/VT-2 terminal_target_never_offered can fail"
 detail = """
@@ -203,9 +242,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted: the shell owns the rule, per sec-4. PHASE-03/EX-3 places the terminal pool filter in build_elicit_inputs only; terminal_target_never_offered moved to PHASE-03/VT-1 in src/commands/compare.rs. PHASE-04/EX-4 converts the set to a map keeping that filter, with no second copy."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: PHASE-03/EX-3 puts the terminal pool filter only in build_elicit_inputs, terminal_target_never_offered moved to PHASE-03/VT-1 (src/commands/compare.rs), and PHASE-04/EX-4 keeps PHASE-03's filter with no second copy."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Ledger needs edges understate the cross-phase dependencies: C-20 on C-15, and C-15 on C-13"
 detail = """
@@ -233,9 +277,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. Ledger now has C-15 needs C-13 and C-20 needs C-15; PHASE-04/EN-1 cites C-20 needs C-15."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked commitment-ledger.toml: C-15 needs C-13, C-20 needs C-15, and PHASE-04/EN-1 cites it."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-02/VT-2 puts the score half of caller-contract tests in surface.rs, where effective_raw_value is unreachable"
 detail = """
@@ -263,9 +312,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Verified: effective_raw_value is private to graph.rs (line 181) and admissible_value_pair refuses inert kinds. PHASE-02/EX-4 splits caller-contract tests: score halves in graph.rs (VT-1), reason halves in surface.rs (VT-2); inert cases build claims directly."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: PHASE-02/EX-4 splits score halves (VT-1, graph.rs) from reason halves (VT-2, surface.rs), and inert cases build claims directly."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "Parallel candidate missed: component_entities and touched_subjects need neither the REV nor the new ladder"
 detail = """
@@ -290,6 +344,42 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Accepted as a note: plan.md records the option (component_entities and touched_subjects need neither the REV nor the new ladder). Not adopted; the plan stays serial."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: PHASE-05/EN-1 and plan.md record that component_entities and touched_subjects need neither the REV nor the ladder. Keeping execution serial is an acceptable choice."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = "PHASE-07/EX-1 changes record_anchor/record_tombstones, but four estimate-verb callers it doesn't name share them"
+detail = """
+Expected: when a phase changes a shared helper's signature or behaviour, it names every caller and says what happens to each.
+
+Observed (evidence, as of a1a7e79d4):
+- PHASE-07/EX-1 requires `record_anchor` and `record_tombstones` to return the appended session (not only its path). It also has "the anchor supersedes validation" use the GaugeCheck sessions. Today that validation is the `load_sessions` call inside `record_anchor` (src/commands/compare.rs:465).
+- Each helper has two more callers, the estimate verbs, which PHASE-07 does not mention:
+  - `record_anchor` at src/commands/facet.rs:327 (`run_estimate_set`, facet.rs:282) and facet.rs:424 (`run_estimate_pin_inner`, facet.rs:371).
+  - `record_tombstones` at facet.rs:386 (`estimate pin --retire`) and facet.rs:456 (`run_estimate_clear`, facet.rs:433).
+- Changing the return type is mechanical. Moving the supersedes ledger read out of `record_anchor` is not. `estimate set` and `estimate pin` with `--supersedes` must then get sessions from somewhere: a GaugeCheck read (which would bring disclosure to verbs the design's verb list leaves out), or a load of their own. Their refusal on a ledger-read failure must stay unchanged either way. The plan settles neither choice.
+- My inference: an executor will pick one of three without guidance: add disclosure to the estimate verbs (scope creep past sec-3's verb list), keep a second `load_sessions` path inside `record_anchor` (which leaves EX-1's "uses the GaugeCheck sessions" only partly true), or break estimate `--supersedes`.
+
+Fix: have PHASE-07/EX-1 name the estimate callers and the chosen shape. One option: `record_anchor` takes `&[ComparisonSession]` for validation, and the estimate verbs load their own sessions as they do today, with no disclosure. Then add one assertion that estimate `--supersedes` refusals are unchanged (the existing estimate tests in facet.rs / tests/e2e_estimate_claims.rs may already cover it; cite them).
+"""
+disposition = "fix-now"
+response = "Verified (facet.rs:327, 386, 424, 456). New PHASE-07/EX-9: the estimate verbs supply their own session load to the changed helpers, keep their --supersedes and retire/clear refusals, print no gauge note, and their existing tests pass unedited; PHASE-07/VA-3 confirms their diff is limited to supplying sessions."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified (facet.rs:327, 386, 424, 456). New PHASE-07/EX-9: the estimate verbs supply their own session load to the changed helpers, keep their --supersedes and retire/clear refusals, print no gauge note, and their existing tests pass unedited; PHASE-07/VA-3 confirms their diff is limited to supplying sessions."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

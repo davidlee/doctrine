@@ -17,12 +17,17 @@ act = "conclude"
 role = "raiser"
 note = "SL-288 commitments pass over 58704ccb0: locked design.md, commitment-ledger.toml, plan.toml, plan.md, the scope, and RV-434 F-4's current response. Parsed the TOML and compared 35 design quotes against their named sections and the one review quote against the full JSON response. All eight section fingerprints match the locked run. Checked the 36 governing commitments in both coverage directions and all 21 proof rows, then walked the design for unclaimed behavior and evaluated the criteria against concrete counterexamples at the REV, ladder, elicit and disclosure boundaries. Confirmed the REV duplicate-target guard and the VT source-matching semantics in the pinned tree. Findings concern plan acceptance and evidence; no implementation or runtime conformance was exercised. Sequencing remains with RV-436."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Replayed all 12 answered findings against a1a7e79d4's SL-288 plan.toml, commitment-ledger.toml and plan.md, the unchanged locked design, the amended RV-434 F-4 and the relevant pinned CLI/engine source. Verified eight, contested four and raised four revision-introduced findings. Parsed both commitment ledgers and confirmed 42 governing quotes, exact C-37 equality including the final LF, preservation and retirement of C-33, and valid references across 27 proof rows. The reverse coverage check still finds six gate exits without a proof. Reviewed static acceptance criteria and verification design; no implementation or runtime conformance was exercised."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-288"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "The REV criterion requires duplicate modify rows the CLI refuses"
 detail = """
@@ -42,9 +47,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Verified: src/revision.rs build_existing_target_row refuses a second (action, target) row (OQ-1). PHASE-01/EX-2 now requires exactly one modify row per entity (ADR-015, SPEC-024, REQ-344, PRD-011) with a separate before/after excerpt per sec-5 table row, and names the ADR-015 §5 gauge-only-without-prior condition and the untouched REQ-344 claim-tier order and Pin/Human gate. VA-1 checks rows-per-entity plus excerpts."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "At a1a7e79d4, plan.toml:35 and :41 require four distinct modify targets with separate section excerpts plus the one create row. Replayed the duplicate guard at src/revision.rs:1090–1125: there is only one (modify, target) for each canonical entity. §5's no-prior condition and the unchanged REQ-344 tier/anchor rules are explicit."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The F-4 route still demands a reload the locked design forbids"
 detail = """
@@ -64,9 +74,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Verified: the RV-434 F-4 response still said "post-write corpus reload" and "both loads", contradicting the locked sec-3 single pre-write read. Amended RV-434 F-4 (responder amend turn) to the single-read wording and host constraint "first phase that wires a durable write to the post-write gauge disclosure"; probe obligation unchanged. Ledger: C-33 retired by intent variance, successor C-37 quotes the amended response; PHASE-06/EX-7 satisfies it.'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The current RV-434 F-4 response and plan.toml:172–189 now agree: retain diagnostics from one pre-append read, build the post pipeline in memory, and emit the disclosure after the append. plan.md:49–55 and C-37 place the command-level probe on PHASE-06, where the first durable compare write is wired. The stale text remains in retired C-33 as history."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Elicit exits exclude terminal questions but leave terminal evidence unprotected"
 detail = """
@@ -86,6 +101,11 @@ role = "responder"
 disposition = "fix-now"
 response = "Verified: sec-4 retains terminal evidence for inference and no code exit claimed it. Added C-38 (quote of the RFC-019 sentence) and PHASE-03/EX-7: rows touching terminal items remain in the pipeline and verdict system; a live pair determined only through a terminal row stays determined and is not offered. Proved by PHASE-03/VT-1 keyword terminal_evidence_still_determines_live_pair."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "C-38 and PHASE-03/EX-7 explicitly keep terminal-touching rows in the pipeline and verdict system (commitment-ledger.toml:503–512; plan.toml:96). VT-1 calls for a live pair determined through that evidence (plan.toml:100), so filtering the terminal row out of the verdict path fails the asserted determinacy even if the pair never appears for another reason."
+
 [[finding]]
 id = "F-4"
 status = "answered"
@@ -96,7 +116,7 @@ Evidence at 58704ccb0. SL-288 design.md:186–205, :234–236 and :320–337 req
 
 Inference. A worker can invoke GaugeCheck in each function but pass an empty touched set or the wrong session from pin retire. The clear witness still passes, and the other named cases do not observe that branch. A duplicate validation read can also pass the concurrent test if the post pipeline still uses the snapshot. Require observable clean-path assertions at representative independent append sites and an explicit review or instrumented check of the remaining branch wiring, exact IDs, output order, and reuse of the mandatory read."""
 disposition = "fix-now"
-response = "Accepted. Disclosure split into PHASE-06 (compare verbs) and PHASE-07 (value verbs). Clean-path witnesses added: record_multi_member_note_names_exact_ids, withdraw_discloses_revived_members (PHASE-06/VT-1), value_pin_retire_discloses_exact_ids and the clear note (PHASE-07/VT-1). PHASE-06/VA-1 and PHASE-07/VA-3 review each verb wiring for the session passed to disclose and the absence of a second session load; EX-4/EX-1 require the validation helpers to reuse the GaugeCheck sessions."
+response = "Accepted the contest. PHASE-07/EX-3 now binds every value verb to print the returned lines on stderr after its stdout success line: checked through the real command for value clear (new PHASE-07/VT-2, tests/e2e_value_claims.rs, value_clear_note_on_stderr_after_stdout) and by reading each print site for the rest (PHASE-07/VA-3)."
 
 [[finding.turn]]
 act = "raise"
@@ -108,9 +128,20 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. Disclosure split into PHASE-06 (compare verbs) and PHASE-07 (value verbs). Clean-path witnesses added: record_multi_member_note_names_exact_ids, withdraw_discloses_revived_members (PHASE-06/VT-1), value_pin_retire_discloses_exact_ids and the clear note (PHASE-07/VT-1). PHASE-06/VA-1 and PHASE-07/VA-3 review each verb wiring for the session passed to disclose and the absence of a second session load; EX-4/EX-1 require the validation helpers to reuse the GaugeCheck sessions."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The new compare witnesses, value clear/retire witnesses, and session wiring checks are material improvements (plan.toml:194–197, :214–226). The original output falsifier survives on the value paths. PHASE-06/EX-1 now binds stderr after stdout only for compare writes; PHASE-07/EX-3 specifies result contents but no stream or order. C-25 still credits both (commitment-ledger.toml:335–349). PHASE-07/VT-1 lives in facet.rs and VA-3 checks the session argument and duplicate loads, not where or when returned lines are printed. Inference. The correct exact-ID note can reach the unit-test return value and still be printed on stdout, before the success line, or discarded by the production verb. Bind the value paths to the same caller-visible stream/order requirement and verify the real output or explicitly inspect each print site against it."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted the contest. PHASE-07/EX-3 now binds every value verb to print the returned lines on stderr after its stdout success line: checked through the real command for value clear (new PHASE-07/VT-2, tests/e2e_value_claims.rs, value_clear_note_on_stderr_after_stdout) and by reading each print site for the rest (PHASE-07/VA-3)."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "State and conflict proofs miss the behavior the exits claim"
 detail = """
@@ -130,9 +161,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. PHASE-04/EX-1 now requires a witness per qualifying kind (positive comparison; positive anchor review with no comparison) and zero yield for probes and reprobes; EX-2 requires a mixed fixture (anchor reviews + claim reprobe) with an independently expected nonzero count through the real human and JSON renderers, plus the zero case (suffix omitted, numeric 0 emitted). VT-1 adds positive_anchor_review_alone_sets_candidates and claim_reprobe_counts_as_pending_conflict; VT-3 now expects the rendered suffix."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-04/EX-1 now requires an independent positive witness for each qualifying kind, including anchor-review without a comparison, and zero yield for probes/reprobes. EX-2 and VT-3 require the real renderers to show an expected mixed count and the numeric zero case (plan.toml:122–135); VA-3 checks those expectations (line 138). The proposed Comparison-only predicate, omitted reprobe, and constant-zero serializer each fail a specified witness."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The F-4 proof does not establish that the missing edge changes the answer"
 detail = """
@@ -152,9 +188,14 @@ role = "responder"
 disposition = "fix-now"
 response = 'Accepted. PHASE-06/EX-7 adds a control: the same valid write with the superseder readable yields an independently expected, different member set, so the missing lifecycle fact demonstrably changes the answer. EX-5 requires both incomplete forms (nonempty list and "none found among readable entities"). VT-3 keywords add readable_superseder_control and the empty-form text.'
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-06/EX-7 requires the same valid write with a readable superseder to produce an independently expected, different member set, and EX-5 requires both incomplete render forms (plan.toml:187–189). VT-3 names the control and the readable-only empty line, and EX-11/VA-1 bind independent assertions (plan.toml:191–197). An irrelevant supersedes edge or a warning-only result no longer satisfies the combined criteria."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The F-4 quote omits the response's final newline"
 detail = """
@@ -174,9 +215,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Verified: the response ends in LF and the C-33 literal closed without it. C-33 is retired (it was also stale per F-2); C-37 quotes the amended response with its trailing newline, and the cross-check now compares by equality."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Parsed the pinned commitment ledger with tomllib and compared C-37 to the current full RV-434 F-4 JSON response without trimming: exact equality, 1,073 UTF-8 bytes on each side including terminal LF. C-33 is retired with C-37 as successor and its original quote is byte-for-byte preserved (commitment-ledger.toml:422–430, :490–501, :689–696). All 41 governing design quotes also occur literally in their named sections."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Sizing exits miss wire compatibility and the proofs can discard eligible targets"
 detail = """
@@ -196,6 +242,11 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. Added C-40 (label spellings) and C-41 (JSON target {id, estimate}) on PHASE-04/EX-4, and C-43 (closed-only negative + live off-band fallback). PHASE-04/EX-5 now requires independently stated live target ids under both demote settings, in-band and off-band fallback, plus the prior-only subject case, through build_elicit_inputs. VT-3 asserts the target object shape."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-03/EX-3 and VT-1 now force both the closed-only negative and the live shell fallback. PHASE-04/EX-4/5 pin the four exact labels, two-key JSON object and independent live target IDs through both pool paths under both settings, with prior-only subject suppression (plan.toml:92, :100, :125–135). A shared empty fallback, a renamed label, or an added target key fails the revised acceptance criteria."
+
 [[finding]]
 id = "F-9"
 status = "answered"
@@ -206,7 +257,7 @@ Evidence at 58704ccb0. SL-288 design.md:572–574 requires every test to state i
 
 Inference. A test can compare two builds of an equally truncated sizing pool or just run the same faulty helper for both the actual and expected set. The gate and that test can both pass. Attach the commitment to acceptance criteria for the affected tests, or give a named VA the assertion review and link it; C-34's existing weak verdict accurately describes the current mapping."""
 disposition = "fix-now"
-response = "Accepted. Every code phase now carries an exit for independent test oracles (PHASE-03/EX-8, PHASE-04/EX-9, PHASE-06/EX-11, PHASE-07/EX-7, plus the existing PHASE-02/EX-4 and PHASE-05/EX-3), each proved by an agent review of the new tests (VA). C-34 links all six and its verdict is now proportionate."
+response = "Accepted the contest. Added phase-wide oracle exits PHASE-02/EX-8 (all new or updated tests) and PHASE-05/EX-5 (accessor, row-status diff and gauge members), proved by new PHASE-02/VA-2 and PHASE-05/VA-2. C-34 now links all six phase-wide exits; its how is restated."
 
 [[finding.turn]]
 act = "raise"
@@ -217,6 +268,17 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Accepted. Every code phase now carries an exit for independent test oracles (PHASE-03/EX-8, PHASE-04/EX-9, PHASE-06/EX-11, PHASE-07/EX-7, plus the existing PHASE-02/EX-4 and PHASE-05/EX-3), each proved by an agent review of the new tests (VA). C-34 links all six and its verdict is now proportionate."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "PHASE-03/04/06/07 now have phase-wide oracle exits and corresponding VAs. C-34 still overstates the remaining two phases (commitment-ledger.toml:451–462). PHASE-02/EX-4 and its linked tests cover the caller-contract cases only; its only VA reviews golden diffs (plan.toml:60–71). PHASE-05/EX-3 covers expected gauge-member sets; PHASE-05/VA-1 reads the classifier call chain and does not review assertions for the component accessor or row-status diff (plan.toml:154–163; commitment-ledger.toml:636–646). Inference. An outside-case assertion can compare two outputs while the named VAs and the linked criteria pass. Extend the explicit oracle scope and proof to all new or updated tests in those two phases, and correct C-34's stale how and verdict if any coverage is deferred."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted the contest. Added phase-wide oracle exits PHASE-02/EX-8 (all new or updated tests) and PHASE-05/EX-5 (accessor, row-status diff and gauge members), proved by new PHASE-02/VA-2 and PHASE-05/VA-2. C-34 now links all six phase-wide exits; its how is restated."
 
 [[finding]]
 id = "F-10"
@@ -228,7 +290,7 @@ Evidence at 58704ccb0. SL-288 design.md:125–129 preserves the value reason map
 
 Inference. Switching gauge judgements to zero while preserving the source token, or copying the value ladder into gauge_members while passing all current fixtures, can satisfy the listed proof shapes. Claim preservation of the reason details with independent expected payloads. Require review of both readers and the disclosure core to verify that they use the shared reason or classifier at the stated seams."""
 disposition = "fix-now"
-response = "Accepted. Added C-42 and PHASE-02/EX-7: ValueProjected bounds and rater split (including a human --equal in an anchor-free component) and ValueGauge judgement count asserted with stated values (VT-2 reason_payloads_preserved). Added C-39 and PHASE-05/EX-3: gauge_members calls resolve_value_reason and walks no ladder; PHASE-05/VA-1 reads all three readers for that."
+response = "Verified the contest: anchor-free components are all Gauge provenance, so no ValueProjected reason exists there. PHASE-02/EX-7 now separates the cases: projected bounds and rater split over an anchored component; gauge judgement count over a gauge-only case; and for the anchor-free ISS-547 fixture, the pipeline component rater split still counts the human --equal."
 
 [[finding.turn]]
 act = "raise"
@@ -240,9 +302,20 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. Added C-42 and PHASE-02/EX-7: ValueProjected bounds and rater split (including a human --equal in an anchor-free component) and ValueGauge judgement count asserted with stated values (VT-2 reason_payloads_preserved). Added C-39 and PHASE-05/EX-3: gauge_members calls resolve_value_reason and walks no ladder; PHASE-05/VA-1 reads all three readers for that."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "C-39 and PHASE-05/EX-3/VA-1 now require the shared classifier call exactly as intended (commitment-ledger.toml:514–523; plan.toml:157–163). PHASE-02/EX-7 still joins incompatible fixtures: it puts the anchor-free human --equal in the parenthetical for ValueProjected's human/agent split (plan.toml:66). Anchor-free components return Gauge provenance for every class (src/comparison/project.rs:324–350). ValueProjected reasons only map Authored/Projected; ValueGauge exposes a total, and a prior beats Gauge under the revised order (src/priority/surface.rs:957–975; plan.toml:60). Inference. The required anchor-free ValueProjected reason cannot be produced naturally. An artificially projected fixture could pass while dropping the actual anchor-free --equal evidence. Require separate projected bounds/split over an anchored component, gauge judgement count over a gauge case, and the underlying component rater split for the anchor-free ISS-547 fixture."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified the contest: anchor-free components are all Gauge provenance, so no ValueProjected reason exists there. PHASE-02/EX-7 now separates the cases: projected bounds and rater split over an anchored component; gauge judgement count over a gauge-only case; and for the anchor-free ISS-547 fixture, the pipeline component rater split still counts the human --equal."
+
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The protected-symbol proof checks file statistics instead of the diff"
 detail = """
@@ -262,6 +335,11 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. The freeze check moved to PHASE-07/EX-4 (the last phase) and is now a hunk-level git diff from the plan commit to HEAD over the protected files and symbol bodies, with every project.rs and graph.rs hunk inspected (VA-1)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-07/EX-4 and VA-1 require hunks over the actual plan-to-HEAD range and inspection of protected code in graph.rs and project.rs (plan.toml:217, :224; plan.md:56–60). The original mixed patch hiding a placement/loader edit inside a permitted file now fails the specified check."
+
 [[finding]]
 id = "F-12"
 status = "answered"
@@ -272,7 +350,7 @@ Evidence at 58704ccb0. All 36 governing rows have valid exit references and all 
 
 Inference. A reviewer following only the proof table can miss whether each required gate was run for that phase. The live check passes on the baseline for a known reason and cannot verify the gauge-to-prior outcome. Give the procedural exits auditable gate evidence and explicitly resolve the scope-only check as a preservation witness or revise its acceptance basis."""
 disposition = "fix-now"
-response = "Accepted. Gate exits now require the gate run to be recorded in the phase notes; plan.md states they are procedural with that evidence. The live IMP-431 check (now PHASE-07/EX-5) is reframed as a preservation witness; the gauge-to-prior change is proved by the PHASE-02 fixture."
+response = "Accepted the contest. Each gate exit is now proved by that phase VA, which confirms the notes record a green doctrine check gate run at the phase final commit (PHASE-02/VA-2, PHASE-03/VA-3, PHASE-04/VA-3, PHASE-05/VA-2, PHASE-06/VA-2, PHASE-07/VA-3). plan.md resolves them explicitly as the project phase-end rule (AGENTS.md), not design commitments. Census: every exit has a proof."
 
 [[finding.turn]]
 act = "raise"
@@ -283,6 +361,105 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Accepted. Gate exits now require the gate run to be recorded in the phase notes; plan.md states they are procedural with that evidence. The live IMP-431 check (now PHASE-07/EX-5) is reframed as a preservation witness; the gauge-to-prior change is proved by the PHASE-02 fixture."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The live scope-only check now explicitly serves as a preservation witness and has VA-2 (plan.toml:218, :225; plan.md:82–85). The gate half remains open. TOML reverse-link census still shows six unproved and unclaimed gate exits: PHASE-02/EX-6, PHASE-03/EX-6, PHASE-04/EX-8, PHASE-05/EX-4, PHASE-06/EX-10, PHASE-07/EX-6. Recording the run in notes (plan.md:86–87) supplies prospective evidence but no verification criterion or proof row reads it. The coverage contract has no procedural exception (lib:reference/commitment-ledger.md, Authoring procedure step 3). Link a proportionate check of the recorded gate result or resolve those exits explicitly under the contract."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted the contest. Each gate exit is now proved by that phase VA, which confirms the notes record a green doctrine check gate run at the phase final commit (PHASE-02/VA-2, PHASE-03/VA-3, PHASE-04/VA-3, PHASE-05/VA-2, PHASE-06/VA-2, PHASE-07/VA-3). plan.md resolves them explicitly as the project phase-end rule (AGENTS.md), not design commitments. Census: every exit has a proof."
+
+[[finding]]
+id = "F-13"
+status = "answered"
+severity = "major"
+title = "The phase split drops the advisory entity-scan guarantee for value writes"
+detail = """
+Evidence at a1a7e79d4. SL-288 design.md:316–337 requires every disclosure path to name an incomplete scan, treat a failed entity scan as advisory, and keep a successful append at exit 0 even when the ledger read is mandatory. At 58704ccb0 PHASE-06/EX-6 covered the scan failure with both compare and value paths together. The revised PHASE-06/EX-5/6 now belongs to compare writes and C-31 links only that phase (plan.toml:168–188; commitment-ledger.toml:397–408). PHASE-07/EX-1/2 obliges value verbs to use GaugeCheck sessions for validation and distinguishes ledger read failures, but carries neither the entity-scan failure behavior nor the incomplete note condition into the value exits or proofs (plan.toml:213–226).
+
+Inference. If a directory scan fails while the session directory is readable, value clear can propagate the GaugeCheck scan error before validating its known anchor, or suppress the incomplete result when printing its note. All specified value-path corruption cases still pass when they exercise session failures only. Require the shared read to retain independently usable session results when the entity scan fails, and claim and prove that a mandatory value path still appends and warns. Include the incomplete-output contract on the value branch."""
+disposition = "fix-now"
+response = "Accepted. New PHASE-07/EX-8: GaugeCheck::read returns its sessions independently of the entity scan, so a failed or degraded scan never blocks validation or the append; on a mandatory-read value path with a failing scan the write lands, exits 0 and warns; with unreadable entities the note leads with the incomplete line. C-31 and C-32 now link it; proved by PHASE-07/VT-1 (value_clear_with_failed_entity_scan_appends_and_warns) and VT-2 (value_path_reports_incomplete)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. New PHASE-07/EX-8: GaugeCheck::read returns its sessions independently of the entity scan, so a failed or degraded scan never blocks validation or the append; on a mandatory-read value path with a failing scan the write lands, exits 0 and warns; with unreadable entities the note leads with the incomplete line. C-31 and C-32 now link it; proved by PHASE-07/VT-1 (value_clear_with_failed_entity_scan_appends_and_warns) and VT-2 (value_path_reports_incomplete)."
+
+[[finding]]
+id = "F-14"
+status = "answered"
+severity = "major"
+title = "The estimate-write exclusion ignores cross-domain edges already on disk"
+detail = """
+Evidence at a1a7e79d4. SL-288 plan.md:70–76 newly claims estimate clear/pin-retire can only revive estimate anchors because `validate_anchor_supersedes` refuses new cross-domain supersession. That check is at capture (src/comparison/wire.rs:527–554). Session parse accepts the row from disk without validating the cross-file edge (src/comparison/wire.rs:257–278). The resolver honors an existing supersedes UID regardless of domain, and a tombstone disarms its effect (src/comparison/resolve.rs:156–183, :335–365). The estimate retirement and clear paths select live estimate anchors and append tombstones (src/commands/facet.rs:337–363, :377–391, :433–457). The locked affected-row rule includes tombstoned superseders and revived value rows (design.md:213–236).
+
+Inference. A wire-readable estimate anchor E can already point at superseded value comparison C > A in an imported or edited session. With a human value on A and A > B > C retained, clearing E can revive C > A, split the component and leave B/C on the gauge. The plan's claim that only compare record can affect this class misses a normal clear over accepted on-disk rows. Make the corpus boundary explicit and reconciled with the governing rule, or use the affected-row check on these paths and verify the revival. The estimate callers' signature updates are tracked separately by RV-436 F-9."""
+disposition = "tolerated"
+response = "Verified the mechanism: session parse does not re-check a cross-file supersedes edge, and the resolver honours it whatever the domain. But capture refuses cross-domain anchor supersession (validate_anchor_supersedes), so the state arises only from a hand-edited or imported session. The design (sec-3, DEC-424) names the verbs that run the rule, and the estimate verbs are not among them; widening it is a design change for a corpus the CLI cannot produce. plan.md now states this corpus boundary explicitly and the C-27 variance records it. Revisit if import becomes a supported path."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Verified the mechanism: session parse does not re-check a cross-file supersedes edge, and the resolver honours it whatever the domain. But capture refuses cross-domain anchor supersession (validate_anchor_supersedes), so the state arises only from a hand-edited or imported session. The design (sec-3, DEC-424) names the verbs that run the rule, and the estimate verbs are not among them; widening it is a design change for a corpus the CLI cannot produce. plan.md now states this corpus boundary explicitly and the C-27 variance records it. Revisit if import becomes a supported path."
+
+[[finding]]
+id = "F-15"
+status = "answered"
+severity = "minor"
+title = "PHASE-06 verification IDs now identify different checks"
+detail = """
+Evidence. At 58704ccb0, PHASE-06/VT-2 was value-verb verification in facet.rs and PHASE-06/VA-1 was the protected-path review (SL-288 plan.toml:185, :187). At a1a7e79d4, the same IDs now identify the graph pipeline seam and the compare wiring/oracle review (plan.toml:195, :197); the old checks survive in PHASE-07 under other IDs (lines 223–224). The commitment-ledger reference states criterion IDs are phase-qualified, immutable and never reused. RV-436 F-3 already cites the old PHASE-06/VT-2 to identify the value-verb output proof.
+
+Inference. A durable reference to PHASE-06/VT-2 now opens an unrelated graph function check, and old VA-1 evidence can be misread as proving compare wiring. Give newly introduced checks fresh PHASE-06 IDs and identify the moved checks with their new qualified PHASE-07 IDs."""
+disposition = "fix-now"
+response = "Accepted. The changed PHASE-06 checks take fresh ids (VT-4 pipeline seam, VA-2 wiring and oracle review); PHASE-06 VT-2, VA-1, EX-8 and EX-9 are retired, not reused. plan.md names where the moved checks now live (PHASE-07/EX-4, EX-5, VT-1, VA-1)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. The changed PHASE-06 checks take fresh ids (VT-4 pipeline seam, VA-2 wiring and oracle review); PHASE-06 VT-2, VA-1, EX-8 and EX-9 are retired, not reused. plan.md names where the moved checks now live (PHASE-07/EX-4, EX-5, VT-1, VA-1)."
+
+[[finding]]
+id = "F-16"
+status = "answered"
+severity = "minor"
+title = "The new pipeline reuse proof can pass with two pipeline implementations"
+detail = """
+Evidence at a1a7e79d4. The new C-28 variance and PHASE-06/EX-4 require both GaugeCheck and load_comparison_pipeline to call the same graph.rs pipeline-from-scan seam (commitment-ledger.toml:698–703; plan.toml:186). Its specialized VT-2 mandates the sole keyword `fn pipeline_from_scan` (plan.toml:195). VA-1 only checks the two compare verbs for session passing and a second session load, and VT-1 exercises compare write paths (plan.toml:194–197). The comparator already exists: load_comparison_pipeline constructs statuses and projection config before loading sessions (src/priority/graph.rs:474–508).
+
+Inference. A new function used only by GaugeCheck can copy the existing pipeline assembly and satisfy the keyword and imperative write tests while the old loader continues its own assembly. This defeats the reason for the variance and allows the write-time and scoring pipelines to diverge. Extend the structural VA to follow both calls into the common implementation, or prove that reuse by another discriminating check."""
+disposition = "fix-now"
+response = "Accepted. PHASE-06/VA-2 now follows load_comparison_pipeline and GaugeCheck into pipeline_from_scan and confirms one shared assembly with no copied status-map or projection-config logic."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-06/VA-2 now follows load_comparison_pipeline and GaugeCheck into pipeline_from_scan and confirms one shared assembly with no copied status-map or projection-config logic."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -403,7 +403,7 @@ quote = '''
   `gauge check incomplete: N entities unreadable (<ids>)`. The answer that
   follows is not presented as clean, and an empty result says "none found
   among readable entities", never nothing.'''
-satisfied_by = ["PHASE-06/EX-5"]
+satisfied_by = ["PHASE-06/EX-5", "PHASE-07/EX-8"]
 how = "degraded scan leads the note with the incomplete line; empty result says 'none found among readable entities'"
 verdict = "proportionate"
 
@@ -415,7 +415,7 @@ quote = '''
 - **The disclosure adds no new way for a write to fail.** Whether the
   ledger read is mandatory depends on the write's validation path today,
   not on the verb:'''
-satisfied_by = ["PHASE-06/EX-6", "PHASE-07/EX-2"]
+satisfied_by = ["PHASE-06/EX-6", "PHASE-07/EX-2", "PHASE-07/EX-8"]
 how = "per sec-3 path table: mandatory paths keep their refusal and reuse the sessions; advisory paths append then warn in place of the note; exit 0 after a successful write"
 verdict = "proportionate"
 
@@ -456,8 +456,8 @@ quote = '''
 Each test states its expected
 output independently. None passes by comparing two outputs of the code under
 test.'''
-satisfied_by = ["PHASE-02/EX-4", "PHASE-03/EX-8", "PHASE-04/EX-9", "PHASE-05/EX-3", "PHASE-06/EX-11", "PHASE-07/EX-7"]
-how = "bound on the two phases where self-comparison is the live temptation (score vs reason; pre vs post pipelines)"
+satisfied_by = ["PHASE-02/EX-8", "PHASE-03/EX-8", "PHASE-04/EX-9", "PHASE-05/EX-5", "PHASE-06/EX-11", "PHASE-07/EX-7"]
+how = "every code phase carries a phase-wide oracle exit over all its new or updated tests, proved by an agent review of their assertions"
 verdict = "proportionate"
 note = "Each code phase carries an exit for it, proved by an agent review of the new tests' assertions (RV-435 F-9)."
 
@@ -590,6 +590,10 @@ criterion = "PHASE-02/VA-1"
 proves = ["PHASE-02/EX-5"]
 
 [[proof]]
+criterion = "PHASE-02/VA-2"
+proves = ["PHASE-02/EX-6", "PHASE-02/EX-8"]
+
+[[proof]]
 criterion = "PHASE-03/VT-1"
 proves = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-7"]
 
@@ -607,7 +611,7 @@ proves = ["PHASE-03/EX-5"]
 
 [[proof]]
 criterion = "PHASE-03/VA-3"
-proves = ["PHASE-03/EX-8"]
+proves = ["PHASE-03/EX-6", "PHASE-03/EX-8"]
 
 [[proof]]
 criterion = "PHASE-04/VT-1"
@@ -631,7 +635,7 @@ proves = ["PHASE-04/EX-7"]
 
 [[proof]]
 criterion = "PHASE-04/VA-3"
-proves = ["PHASE-04/EX-9"]
+proves = ["PHASE-04/EX-8", "PHASE-04/EX-9"]
 
 [[proof]]
 criterion = "PHASE-05/VT-1"
@@ -646,11 +650,15 @@ criterion = "PHASE-05/VA-1"
 proves = ["PHASE-05/EX-3"]
 
 [[proof]]
+criterion = "PHASE-05/VA-2"
+proves = ["PHASE-05/EX-4", "PHASE-05/EX-5"]
+
+[[proof]]
 criterion = "PHASE-06/VT-1"
 proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-3", "PHASE-06/EX-4", "PHASE-06/EX-6"]
 
 [[proof]]
-criterion = "PHASE-06/VT-2"
+criterion = "PHASE-06/VT-4"
 proves = ["PHASE-06/EX-4"]
 
 [[proof]]
@@ -658,12 +666,16 @@ criterion = "PHASE-06/VT-3"
 proves = ["PHASE-06/EX-1", "PHASE-06/EX-5", "PHASE-06/EX-7"]
 
 [[proof]]
-criterion = "PHASE-06/VA-1"
-proves = ["PHASE-06/EX-3", "PHASE-06/EX-4", "PHASE-06/EX-11"]
+criterion = "PHASE-06/VA-2"
+proves = ["PHASE-06/EX-3", "PHASE-06/EX-4", "PHASE-06/EX-10", "PHASE-06/EX-11"]
 
 [[proof]]
 criterion = "PHASE-07/VT-1"
-proves = ["PHASE-07/EX-1", "PHASE-07/EX-2", "PHASE-07/EX-3"]
+proves = ["PHASE-07/EX-1", "PHASE-07/EX-2", "PHASE-07/EX-3", "PHASE-07/EX-8"]
+
+[[proof]]
+criterion = "PHASE-07/VT-2"
+proves = ["PHASE-07/EX-3", "PHASE-07/EX-8"]
 
 [[proof]]
 criterion = "PHASE-07/VA-1"
@@ -675,7 +687,7 @@ proves = ["PHASE-07/EX-5"]
 
 [[proof]]
 criterion = "PHASE-07/VA-3"
-proves = ["PHASE-07/EX-1", "PHASE-07/EX-7"]
+proves = ["PHASE-07/EX-1", "PHASE-07/EX-3", "PHASE-07/EX-6", "PHASE-07/EX-7", "PHASE-07/EX-9"]
 
 # ── variances ───────────────────────────────────────────────────────────────
 
@@ -707,4 +719,11 @@ commitment = "C-27"
 class = "realisation"
 change = "GaugeCheck::disclose returns the note lines and the verb prints them (unit tests cannot capture process stderr); record_anchor and record_tombstones return the appended session; the verbs' own session loads (validate_supersedes, run_withdraw, active_value_anchors, anchor supersedes validation) reuse GaugeCheck's read. Disclosure wiring is split across PHASE-06 (compare verbs) and PHASE-07 (value verbs)."
 basis = "RV-436 F-3, F-4"
+phase = "plan"
+
+[[variance]]
+commitment = "C-27"
+class = "realisation"
+change = "record_anchor and record_tombstones are shared with the estimate verbs. Those verbs supply their own session load to the changed helpers, keep their refusals, and print no gauge note (PHASE-07/EX-9). Corpus boundary: capture refuses cross-domain anchor supersession, so an estimate anchor superseding a value row exists only in a hand-edited or imported session; tombstoning such a row from an estimate verb is outside the disclosure's contract and is not covered."
+basis = "RV-436 F-9, RV-435 F-14"
 phase = "plan"
