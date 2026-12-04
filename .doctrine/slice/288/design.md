@@ -40,7 +40,7 @@ flowchart LR
     elicit[elicit::assemble<br/>state · probes]
   end
   subgraph commands["commands (shell)"]
-    rec[value-evidence writes<br/>compare record/withdraw · value set/pin/clear<br/>gauge disclosure, loads before + after — new]
+    rec[value-evidence writes<br/>compare record/withdraw · value set/pin/clear<br/>gauge disclosure: one read, before/after in memory — new]
     eli[compare elicit<br/>frontier filter · render]
   end
   claims --> ladder
@@ -218,12 +218,14 @@ changes, and that is not always the row it names:
 - Tombstoning a superseding row (`compare withdraw`) revives the row it had
   superseded, so a withdrawal can bring a value comparison back.
 
-No rule based on the verb can see all of these. The two loads (see below)
-can, so the rule compares their results:
+No rule based on the verb can see all of these. Comparing the pipeline
+before and after this write can (see below):
 
 - **Affected rows:** every row whose resolution status differs between the
-  before and after pipelines, plus the appended rows. That covers new,
-  superseded, withdrawn, tombstoned and revived rows alike.
+  before and after pipelines, plus this write's own rows. That covers new,
+  superseded, withdrawn, tombstoned and revived rows alike. Both pipelines
+  are computed from the same read, so another writer's concurrent session
+  can never be counted as this write's effect.
 - **Value rows:** affected rows with domain `value`. Priority-domain rows
   resolve `InertDomain` and never count.
 - **Touched subjects:** the `a` and `b` of every value row. If there are
@@ -233,30 +235,39 @@ Every verb that writes comparison rows (`compare record`, `compare withdraw`,
 `value set`, `value pin` with or without `--retire`, `value clear`) runs this
 one rule. No verb has its own domain logic.
 
-### Why both before and after
+### Why both before and after, and from one read
 
 A write can split a component. With a human value on A, and A > B > C,
 recording C > A closes a cycle. The compile step's C3 rule removes every
 edge on the cycle. B and C fall onto the gauge, and B is no longer reachable
 from either endpoint of the new row. So the scope is the union of each
-touched subject's component **before** the write and **after** it:
+touched subject's component **before** the write and **after** it.
+
+The verb reads the corpus once, before it writes: the entity scan (for
+lifecycle statuses) and the ledger sessions. *Before* is
+`pipeline_from_sessions(sessions, …)`. *After* is the same call over those
+sessions plus the session this write appends, built in memory. Every verb
+already builds that session before writing it. The second pipeline
+therefore differs from the first only by this write. A row another process
+appends in the meantime is outside both (SPEC-024 allows concurrent
+sessions), and the corpus is read once, not twice.
 
 ```mermaid
 sequenceDiagram
   participant V as verb (shell)
-  participant P as load_pipeline
-  participant W as ledger append
-  participant G as gauge_members (pure)
-  V->>P: pre = load (with diagnostics)
-  V->>W: append rows
-  V->>P: post = load (with diagnostics)
-  V->>G: pre, post (touched = rows whose status changed)
-  G-->>V: post-gauge members of the pre and post components
-  V->>V: print note, plus a coverage warning if either load was degraded
+  participant D as disk
+  participant G as gauge core (pure)
+  V->>D: scan entities (keep diagnostics) + load sessions
+  V->>V: build this write's session
+  V->>D: append session (the write)
+  V->>G: pre = pipeline(sessions), post = pipeline(sessions + own)
+  G-->>V: touched_subjects(pre, post) → gauge_members(pre, post, touched)
+  V->>V: print note, plus a coverage warning if the scan was degraded
 ```
 
-The diagram shows the order of work in a disclosing write. The append sits
-between two loads, and the pure core sees both.
+The diagram shows the order of work in a disclosing write. The only disk
+read comes before the append, and both pipelines are computed in memory
+from it.
 
 ### Shape
 
@@ -272,7 +283,8 @@ pub(crate) fn gauge_members(
 ) -> Vec<String>;
 
 /// Endpoints of value-domain rows whose resolution differs between `pre`
-/// and `post`, or that `post` alone holds. Pure.
+/// and `post`, or that `post` alone holds. `post` must be `pre`'s sessions
+/// plus this write's own session, so the diff is exactly this write. Pure.
 pub(crate) fn touched_subjects(
     pre: &comparison::Pipeline,
     post: &comparison::Pipeline,
@@ -293,18 +305,20 @@ pub(crate) fn component_entities(cs: &ConstraintSet, entity: &str) -> BTreeSet<S
 
 ### Degraded reads (STD-003)
 
-Today's root reload, `load_comparison_pipeline_for_root`
+Today's root loader, `load_comparison_pipeline_for_root`
 (`src/priority/graph.rs`), throws away the entity scan's diagnostics. The
-disclosure path does not use it. The shell helper
-`disclose_gauge(root, pre)` (in `src/commands/compare.rs`, which
-`facet.rs` already calls into) scans with a diagnostics vector it keeps.
+disclosure path does not use it. The shell helper (in
+`src/commands/compare.rs`, which `facet.rs` already calls into) is split in
+two around the write. `GaugeCheck::read(root)` scans with a diagnostics
+vector it keeps and loads the sessions. `GaugeCheck::disclose(&self, own:
+&ComparisonSession)` runs after the append.
 
-- If either scan reports unreadable entities, the note leads with
+- If the scan reports unreadable entities, the note leads with
   `gauge check incomplete: N entities unreadable (<ids>)`. The answer that
   follows is not presented as clean, and an empty result says "none found
   among readable entities", never nothing.
-- If either load fails outright, the command prints a warning naming the
-  failure.
+- If the read fails outright, the write still goes ahead, and the command
+  prints a warning naming the failure in place of the note.
 - In both cases the write has already succeeded and the command exits 0.
 
 <!-- doctrine:section sec-4 -->
@@ -385,16 +399,21 @@ apart:
 |---|---|---|
 | raw comparison order | rows and anchors only | nothing on its own |
 | evidence-bounded value_dim order | admitted values × current weights | elicit `stable`, yield |
-| scored order | the resolved point value of each item (sec-2) × weights | `next` |
+| point value_dim order | each item's resolved point value (sec-2) × weights | the value term of the score |
+| `next` delivery order | full score (risk, leverage, optionality and the attenuated value term) with surviving `after` precedence | `next` |
+
+Elicit speaks only to the second row. The point and delivery orders can
+both differ from it, and from each other.
 
 Example: two items judged equal by a human, anchored at 4, with equal
 multipliers and costs 1 and 2. They tie on raw comparison order, but the
 cheaper one is strictly ahead on evidence-bounded order.
 
-Under DEC-422 the evidence-bounded order and the scored order can also
-differ. Two items judged equal in an anchor-free component keep different
-agent priors, so their scores differ while the evidence-bounded order is a
-determined tie. The `stable` footer keeps "value_dim order" and narrows it:
+Under DEC-422 the evidence-bounded order and the point order can also
+differ. Two items judged equal in an anchor-free component, with equal
+effective weights (equal multipliers and costs), are a determined tie on the
+evidence-bounded order. They keep different agent priors, so their point
+values differ. The `stable` footer keeps "value_dim order" and narrows it:
 "the value_dim order the comparison evidence admits (current weights) among
 the current top-K members is determined; scored values may differ where
 agent priors stand in for unanchored values". SPEC-024's new requirement
@@ -520,7 +539,7 @@ design stays as historical provenance and is not edited.
 | `src/priority/channels.rs` | add `rankable` = `actionable && !promoted` |
 | `src/comparison/project.rs` | add `component_entities` over the existing component helpers |
 | `src/priority/elicit.rs` | state rule; `pending_conflicts`; terminal exclusion in the anchor-review and claim-reprobe sources; `SizingInputs` tier map; `SizingTarget.tier`; `claim_tier_label` |
-| `src/commands/compare.rs` | elicit: `rankable` band filter, `terminal` set, terminal-free target pool and tier map, render of the conflict count, tier label and reworded `stable` footer, JSON `pending_conflicts`. Writes: `disclose_gauge` (pre/post load with retained scan diagnostics), called from `run_capture` and `run_withdraw` |
+| `src/commands/compare.rs` | elicit: `rankable` band filter, `terminal` set, terminal-free target pool and tier map, render of the conflict count, tier label and reworded `stable` footer, JSON `pending_conflicts`. Writes: `GaugeCheck` (one read before the append with retained scan diagnostics; after-pipeline built in memory from the read plus the write's own session), called from `run_capture` and `run_withdraw` |
 | `src/commands/facet.rs` | `run_value_set`, `run_value_pin`, `run_value_clear` call `disclose_gauge` |
 
 Not changed: `src/comparison/claims.rs`, `src/comparison/resolve.rs`, the
@@ -565,6 +584,10 @@ test.
 - `withdrawing_superseder_revives_value_row_and_discloses`: with a human
   value on A, A > B and B > C, and C > A held superseded by an estimate row,
   withdrawing that estimate row revives C > A, and the note names B and C.
+- `concurrent_disjoint_append_not_attributed`: a sessions directory gains an
+  unrelated anchor-free equal-effort row on P/Q between the read and the
+  append. An estimate write on X/Y stays silent, because the after-pipeline
+  is built from the read plus its own session.
 - `priority_domain_write_is_silent`, and
   `estimate_write_without_value_supersession_is_silent`.
 - `gauge_members_skips_prior_bearing_members`, and
@@ -595,7 +618,7 @@ test.
   equal multipliers and costs 1 and 2. The pair is determined, with the
   cheaper item strictly ahead, so it is not a raw-order tie.
 - `stable_footer_scopes_to_admitted_values`: the ISS-547 shape (an equal pair
-  with unequal priors) gives `stable`, and the footer names the
+  with equal multipliers and costs, and unequal priors) gives `stable`, and the footer names the
   evidence-bounded order and the scored-value caveat.
 - `sizing_target_tier_comes_from_estimate_claims`: a target with a human
   estimate claim and no value claim renders `human claim`.
@@ -604,17 +627,30 @@ test.
 - Render: there is no `, )` and no `( backing)` in any human render fixture,
   and `pending_conflicts` is present in JSON.
 
-**Goldens.** A golden that moves is reviewed diff by diff, and each moved
-row is classified:
-- *direct*: its own value source moved from gauge to prior.
-- *derived*: its score moved through a term that reads another item's base
-  value, where that item is a direct mover. Such terms include leverage,
-  burndown, and one-hop optionality from referencers.
-- *positional*: only its rank, its page membership or its elicit band
-  membership moved, because a direct or derived mover's score moved.
+**Goldens.** A golden that moves is reviewed diff by diff. Each moved row
+is attributed to exactly one of two causes. A row that fits neither is a
+defect.
 
-A moved row that is none of these is a defect. The review names, for each
-row, the direct mover it traces to.
+1. *The ladder change (sec-2).* Classified further as:
+   - *direct*: its own value source moved from gauge to prior.
+   - *derived*: its score moved through a term that reads another item's
+     value, where that item is a direct mover. That includes leverage and
+     one-hop optionality (both read the base value) and burndown (which
+     reads the raw rung value).
+   - *positional*: only its rank or page membership moved, because a direct
+     or derived mover's score moved.
+
+   The review names the direct mover each such row traces to.
+2. *An intended elicit change (sec-4),* checked against its own rule and
+   needing no score delta:
+   - an entry removed because its subject or target is terminal or promoted
+   - a state token changed by the yield rule
+   - a `pending_conflicts` count
+   - a reworded `stable` footer
+   - a filled tier label
+
+   For example, the live sizing probes on closed RSK-003 and RSK-008
+   disappear with no value-domain change.
 
 **Live corpus (VA, by agent).** `compare elicit` offers no terminal subject
 or target, and does not say `candidates` over a queue that holds only probes
@@ -626,15 +662,16 @@ or conflicts.
 - **Human order that shapes no value.** In an anchor-free component, items
   with priors keep magnitudes the human order evidence does not constrain.
   `explain` names the true source, and the elicit `stable` wording is scoped
-  to comparison order (sec-4). No write-time note fires. Accepted under
+  to the evidence-bounded value_dim order (sec-4). No write-time note fires. Accepted under
   DEC-422 and DEC-424. It goes away once any member gets a human value.
 - **JSON state meaning.** A queue holding only conflicts or only probes
   moves from `candidates` to `stalled` or `stable`. The `pending_conflicts`
   field is additive. No shipped skill was found reading the state token, but
   that search covered `.agents/skills` only.
-- **Golden churn.** Covered by the direct/downstream review (sec-7).
-- **Disclosure cost.** A value write now loads the corpus twice. That is
-  acceptable for an interactive verb.
+- **Golden churn.** Each moved golden row is attributed to the ladder change or to an intended elicit change (sec-7).
+- **Disclosure cost.** A comparison write now reads the corpus once and
+  builds two pipelines in memory. That is acceptable for an interactive
+  verb.
 - **Pre-existing, left out of scope (follow-up work):**
   - `load_comparison_pipeline_for_root` throws away scan diagnostics, which
     STD-003 forbids. `compare list` uses it, and this slice's new path

@@ -22,6 +22,11 @@ act = "conclude"
 role = "raiser"
 note = "Codex completed the second raiser pass on SL-288 managed design revision 38, commit 920ce5eb6. I checked all ten responses against the design diff, the current source, accepted decisions and inquiry notes, the live governance targets, and the linked follow-up issues. I replayed the weighted verdict, supersession withdrawal, terminal sizing target, caller gates, demotion knob, and score propagation cases against source. Read-only explain output confirmed the human anchor and projection on the live example pair. F-4 remains answered for phase transcription: the response specifies a present but unparseable superseding entity, a successful append with a named incomplete warning, the rejected-ledger exclusion, and the first host phase that wires the real reload. The review assesses the design; implementation tests were not run."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Codex completed the third raiser pass on SL-288 managed design revision 40, commit ca7f1babd. I checked the six re-dispositions against the committed design diff and current source. I replayed the unequal-cost weighted verdict and the distinction between point value_dim and next's full-score scheduling, the estimate-holder withdrawal and a disjoint concurrent append, the two live fields of REQ-344, an optionality recipient and queue removals independent of score, the after/needs branch, and the hypothetical gauge transcript. I cross-checked the existing elicit output and terminal statuses with read-only CLI commands. F-4 stays answered for the phase probe. This was design verification and source-based counterexample analysis; implementation tests were not run."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-288"
 
@@ -41,7 +46,7 @@ Keep DEC-422 and the settled state-token rule. Specify which order Stable and gu
 disposition = "fix-now"
 route = "review"
 response = """
-Contest accepted; verified query::determined compares w_A v_A minus w_B v_B with w = multiplier times partner cost (elicit side_in). Revision 40 sec-4 defines the evidence-bounded value_dim order (admitted values times current weights) and separates it in a table from raw comparison order and scored order, with the anchored-at-4, costs 1 and 2 example; the footer keeps value_dim and adds the scored-value caveat; sec-5 requirement uses the same definition. sec-7 adds stable_is_weighted_not_raw (unequal costs) beside the unequal-prior footer test.
+Contest accepted. Revision 42 sec-4 table now has four rows: raw comparison order, evidence-bounded value_dim order (elicit stable and yield), point value_dim order (each item's resolved point value times weights, the score's value term), and next delivery order (full score with risk, leverage, optionality and attenuated value, plus surviving after precedence); elicit speaks only to the second. The ISS-547 tie and the footer fixture now state equal multipliers and costs.
 """
 
 [[finding.turn]]
@@ -71,6 +76,20 @@ response = """
 Contest accepted; verified query::determined compares w_A v_A minus w_B v_B with w = multiplier times partner cost (elicit side_in). Revision 40 sec-4 defines the evidence-bounded value_dim order (admitted values times current weights) and separates it in a table from raw comparison order and scored order, with the anchored-at-4, costs 1 and 2 example; the footer keeps value_dim and adds the scored-value caveat; sec-5 requirement uses the same definition. sec-7 adds stable_is_weighted_not_raw (unequal costs) beside the unequal-prior footer test.
 """
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The weighted verdict and the unequal-cost test now address the round-2 counterexample. The new table at sec-4:384–388 still conflates point value_dim with next's delivery order. src/priority/graph.rs:235–249 computes the point contribution, but graph.rs:1039–1056 builds final score from risk, leverage, optionality and attenuated value. src/priority/surface.rs:406–416 passes that full score and surviving sequence predecessors to next. In the new anchored-at-4 example, let the cheaper item's point contribution be 4 and the costlier item's be 2. With no sequence edge and an optionality contribution of 3 on the costlier item, the verdict and point value_dim put the cheaper item first while next puts the costlier item first. Name the point column point value_dim and distinguish next's full-score and sequence order. Also state equal effective weights for the unanchored equal-pair tie used by the footer fixture (sec-4:394–397; src/comparison/query.rs:160–183)."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Contest accepted. Revision 42 sec-4 table now has four rows: raw comparison order, evidence-bounded value_dim order (elicit stable and yield), point value_dim order (each item's resolved point value times weights, the score's value term), and next delivery order (full score with risk, leverage, optionality and attenuated value, plus surviving after precedence); elicit speaks only to the second. The ISS-547 tie and the footer fixture now state equal multipliers and costs.
+"""
+
 [[finding]]
 id = "F-2"
 status = "answered"
@@ -87,7 +106,7 @@ SL-288's scope authorizes all five verbs; DEC-424's Choice records two. Reconcil
 disposition = "fix-now"
 route = "review"
 response = """
-Contest accepted; verified supersession_effects skips tombstoned holders, so withdrawing a superseder revives its target. Revision 40 sec-3 replaces the verb-derived affected-row rule with a pre/post diff: affected rows are every row whose resolution status differs between the two pipelines, plus appended rows; touched subjects are endpoints of the value-domain ones (new pure touched_subjects(pre, post)). This covers new, superseded, withdrawn, tombstoned and revived rows uniformly. sec-7 adds withdrawing_superseder_revives_value_row_and_discloses with your witness. DEC-424 Choice edit remains with the maintainer.
+Contest accepted. Revision 42 sec-3: the verb reads once before writing (entity scan with retained diagnostics plus ledger sessions). pre = pipeline_from_sessions over the read; post = the same call over the read plus this write's own in-memory session. The diff is therefore exactly this write; a concurrent session is in neither pipeline, and the corpus is read once. Shell helper split as GaugeCheck::read before the append and GaugeCheck::disclose after. sec-7 adds concurrent_disjoint_append_not_attributed. DEC-424 Choice edit remains with the maintainer.
 """
 
 [[finding.turn]]
@@ -115,6 +134,20 @@ disposition = "fix-now"
 route = "review"
 response = """
 Contest accepted; verified supersession_effects skips tombstoned holders, so withdrawing a superseder revives its target. Revision 40 sec-3 replaces the verb-derived affected-row rule with a pre/post diff: affected rows are every row whose resolution status differs between the two pipelines, plus appended rows; touched subjects are endpoints of the value-domain ones (new pure touched_subjects(pre, post)). This covers new, superseded, withdrawn, tombstoned and revived rows uniformly. sec-7 adds withdrawing_superseder_revives_value_row_and_discloses with your witness. DEC-424 Choice edit remains with the maintainer.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The row-status diff now catches the original cross-domain withdrawal: tombstoning the holder removes its supersession effect, C>A returns Active, and the pre-component contains B (src/comparison/resolve.rs:156–184, 335–365; sec-7:565–567). But revision 40 sec-3:224–230, 250–254, 274–279 treats every post-only value row and every status change as an effect of this command. SPEC-024 Session flow allows concurrent sessions; src/commands/compare.rs:528–548 writes independent create-new files. Inference from an allowed interleaving: an ordinary more-work write on X/Y takes its first snapshot, another writer appends an anchor-free equal-effort row on disjoint P/Q, and the first writer takes its second snapshot. Its diff now declares P/Q touched and emits their gauge note, violating the ordinary estimate-write silence witness at sec-7:568–569. Define the diff relative to the current append, with otherwise common corpus inputs, or explicitly change the disclosure contract to a corpus snapshot delta. Add the disjoint-append witness. DEC-424's Choice still lists two verbs, and the scope extension remains with the maintainer."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Contest accepted. Revision 42 sec-3: the verb reads once before writing (entity scan with retained diagnostics plus ledger sessions). pre = pipeline_from_sessions over the read; post = the same call over the read plus this write's own in-memory session. The diff is therefore exactly this write; a concurrent session is in neither pipeline, and the corpus is read once. Shell helper split as GaugeCheck::read before the append and GaugeCheck::disclose after. sec-7 adds concurrent_disjoint_append_not_attributed. DEC-424 Choice edit remains with the maintainer.
 """
 
 [[finding]]
@@ -198,7 +231,7 @@ Follow-up tracked: the loader site is added to ISS-492 (scan callers drop diagno
 
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The proposed REV leaves the old value order in active governance"
 detail = """
@@ -239,6 +272,11 @@ route = "refresh"
 response = """
 Contest accepted; verified requirement-344.toml line 10 enumerates the ladder in its description. Revision 40 sec-5 targets the REQ-344 description and its criterion, keeping claim-tier order and the Pin/Human anchor gate unchanged.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design scope. Sec-5:470–482 now targets both the description and the acceptance criterion that enumerate the old ladder (REQ-344, .doctrine/requirement/344/requirement-344.toml:10–15) while preserving the separate ClaimTier order and Pin/Human anchor gate. The same REV still covers the active ADR-015, SPEC-024 and PRD-011 accounts already identified."
 
 [[finding]]
 id = "F-6"
@@ -324,7 +362,7 @@ Raiser: codex. Evidence: SL-288 sec-7 lines 400–406 limits expected golden mov
 Inference: The proposed live check now fails the stated agent-prior expectation on either implementation, while valid score changes can propagate to prerequisites or fulfilment targets whose own value source never moves. Use a controlled ISS-547 fixture with a checked precondition and an independent before/after oracle. Distinguish direct ladder moves and permissible downstream effects in the golden review. In the queue matrix, require the determined and undetermined probe-only branches separately; preserve the existing off-band anchor witness (src/priority/elicit.rs:1752–1778) and assert its two retained suspects and the count, so deleting those entries cannot pass the state test."""
 disposition = "fix-now"
 response = """
-Contest accepted. Revision 40 sec-7 golden rule: movers are direct (own source gauge to prior), derived (score moved via any term reading another item's base value, naming leverage, burndown and one-hop optionality), or positional (rank, page or elicit band membership moved because of a direct or derived mover); the review names the direct mover each row traces to; anything else is a defect.
+Contest accepted. Revision 42 sec-7 attributes each golden mover to one of two causes: the ladder change (direct; derived via leverage or optionality on base value, or burndown on raw rung value; positional rank or page moves), naming its direct mover; or an intended elicit change checked against its own sec-4 rule with no score delta required (terminal or promoted removals, state token, pending_conflicts, footer wording, tier label), citing the live RSK-003 and RSK-008 probes as an example. A row fitting neither is a defect.
 """
 
 [[finding.turn]]
@@ -352,9 +390,22 @@ response = """
 Contest accepted. Revision 40 sec-7 golden rule: movers are direct (own source gauge to prior), derived (score moved via any term reading another item's base value, naming leverage, burndown and one-hop optionality), or positional (rank, page or elicit band membership moved because of a direct or derived mover); the review names the direct mover each row traces to; anything else is a defect.
 """
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The new derived category in sec-7:607–617 covers the original one-hop optionality counterexample (src/priority/graph.rs:982–996). Its new rule still requires every positional or otherwise moved row to trace to a gauge-to-prior mover. Filtering terminal or promoted subjects can change elicit band membership with no scoring delta at all (design sec-4:317–348; src/commands/compare.rs:739–751; src/priority/channels.rs:37–55, 75–84). Read-only compare elicit --json still shows sizing probes for RSK-003 and RSK-008, both closed per doctrine show. A fixture with one such closed unsized item and a live estimate anchor requires its probe to disappear even with no value-domain rows, so there can be no direct mover. Limit the causal categories to ladder-induced golden changes or account independently for the anticipated frontier, queue-state and render changes. Burndown also reads another item's raw rung value, not its base value (src/priority/graph.rs:862–869, 1007–1029), so the derived category should cover both."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Contest accepted. Revision 42 sec-7 attributes each golden mover to one of two causes: the ladder change (direct; derived via leverage or optionality on base value, or burndown on raw rung value; positional rank or page moves), naming its direct mover; or an intended elicit change checked against its own sec-4 rule with no score delta required (terminal or promoted removals, state token, pending_conflicts, footer wording, tier label), citing the live RSK-003 and RSK-008 probes as an example. A row fitting neither is a defect.
+"""
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The design shares next membership but leaves two live copies of its predicate"
 detail = """
@@ -391,9 +442,14 @@ response = """
 Contest accepted. Revision 40 sec-4 states next orders by surviving after (sequence) predecessors with score tiebreak, and that a nonterminal needs predecessor blocks the dependent out of the set; sec-7's test pair is linked by a surviving after edge.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design scope. Sec-4:321–334 and sec-6 keep all four users on rankable. The paragraph now matches src/priority/surface.rs:406–416 and src/priority/order.rs:39–71 for surviving after precedences, while needs is a membership exclusion per src/priority/channels.rs:58–84. Sec-7:581–583 separates the surviving after pair from the blocked high scorer."
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The disclosure example shows the wrong write and an unusable calibration command"
 detail = """
@@ -429,6 +485,11 @@ disposition = "fix-now"
 response = """
 Contest accepted. Revision 40 sec-3 example uses a hypothetical corpus (P, Q, R; no human values, no priors; earlier row Q over R) and states why R is named and that a prior-bearing member would not be.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the hypothetical example at sec-3:192–205, taking P/Q/R as symbolic entity ids. The retained equality merges P/Q and the strict Q>R row attaches R (src/comparison/compile.rs:260–303); without anchored claims or winning priors the P8 placement is Gauge for all three (src/comparison/project.rs:93–108, 299–319, 338–349). The example now gives the success shape from src/commands/compare.rs:379–389 and the human calibration flag required by doctrine value set, without claiming a result on the live IMP-430/431 data."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
