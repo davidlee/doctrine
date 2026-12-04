@@ -65,6 +65,10 @@ label = "references"
 role = "concerns"
 target = "SPEC-024"
 
+[[relation]]
+label = "related"
+target = "REV-077"
+
 # STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
 # `[relationships]` axis. Slices carry no typed STRUCTURAL
 # relation axes — the `[relationships]` table above holds only the dep/seq payload
