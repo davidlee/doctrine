@@ -842,13 +842,16 @@ fn build_elicit_inputs<'a>(
         .map(|key| key.canonical())
         .collect();
     estimated_costs.retain(|item, _| !terminal_pool.contains(item));
-    let estimate_anchored_targets: std::collections::BTreeSet<String> = pipeline
-        .estimate_claims
-        .anchored
-        .keys()
-        .filter(|item| !terminal_pool.contains(item.as_str()))
-        .cloned()
-        .collect();
+    // SL-288 sec-4: id → the tier of its ESTIMATE claim, so the sizing probe
+    // names the tier backing its target (an empty label is unrepresentable).
+    let estimate_anchored_targets: std::collections::BTreeMap<String, comparison::ClaimTier> =
+        pipeline
+            .estimate_claims
+            .anchored
+            .iter()
+            .filter(|(item, _)| !terminal_pool.contains(item.as_str()))
+            .map(|(item, claim)| (item.clone(), claim.tier))
+            .collect();
 
     // Est-evidenced set (SL-219 §4 pool predicate): items touched by ANY
     // resolved-active est-domain row, any compilation status. An `incomparable`
@@ -938,12 +941,16 @@ fn state_footer(queue: &ElicitQueue) -> (&'static str, String) {
             ),
         ),
         QueueState::Stable { depth } => {
-            // D15: the claim is INTERNAL order among the CURRENT top-K members —
-            // never prefix-membership (D5). Scoped further when m=0 exclusions
-            // exist (D6): those pairs are value-insensitive, outside the claim.
+            // SL-288 sec-4 (C-19): the claim is the EVIDENCE-BOUNDED order — the
+            // comparison evidence (under the current weights) among the current
+            // top-K members — never the scored values, which may diverge where
+            // agent priors stand in for unanchored values (ISS-547/ISS-549).
+            // Scoped further when m=0 exclusions exist (D6): those pairs are
+            // value-insensitive, outside the claim.
             let base = format!(
-                "stable: value_dim order among the current top-{depth} frontier members is \
-                 stable over the joint set (internal order, current members — not membership)"
+                "stable: the value_dim order the comparison evidence admits (current weights) \
+                 among the current top-{depth} members is determined; scored values may differ \
+                 where agent priors stand in for unanchored values"
             );
             let scope = match queue.excluded_value_insensitive {
                 0 => String::new(),
@@ -996,7 +1003,12 @@ fn render_elicit_human(
         write!(out, "{}", entry_human(i + 1, entry, ctx))?;
     }
     let (_, detail) = state_footer(queue);
-    writeln!(out, "state: {detail}")?;
+    // SL-288 sec-4 (C-18): human conflicts pending ride the state line, beside it
+    // (the state itself follows yield only). Silent at zero.
+    match queue.pending_conflicts {
+        0 => writeln!(out, "state: {detail}")?,
+        n => writeln!(out, "state: {detail} · {n} conflicts pending")?,
+    }
     // SL-218 D2: knob-on disclosure — shared fragment, appended only when on
     // so knob-off output stays byte-identical (INV-1).
     if ctx.cfg.compare.demote_agent_evidence {
@@ -1041,7 +1053,10 @@ fn entry_human(rank: usize, entry: &QueueEntry, ctx: &RenderCtx<'_>) -> String {
         EntryPayload::SizingProbe { subject, target } => {
             parts.push(format!(
                 "   size: {} — which is more work vs {} (est {:.2}, {})?\n",
-                subject.id, target.id, target.estimate, target.tier_label
+                subject.id,
+                target.id,
+                target.estimate,
+                crate::priority::elicit::claim_tier_label(target.tier)
             ));
             parts.push(participant_human(ctx, subject));
         }
@@ -1260,6 +1275,7 @@ fn elicit_envelope(
         "state": state_token,
         "state_detail": state_detail,
         "excluded_value_insensitive": queue.excluded_value_insensitive,
+        "pending_conflicts": queue.pending_conflicts,
         "entries": entries,
     });
     // SL-218 D2: ADDITIVE key, knob-on only (knob-off bytes identical, INV-1).
@@ -2644,6 +2660,12 @@ mod tests {
 
     // ── T4: human render footer + answer command (design §3 / D15) ──────────
 
+    /// The `stable` footer at depth 5 (C-19): scoped to the order the
+    /// comparison evidence admits, not to scored values.
+    const STABLE_FOOTER_TOP_5: &str = "stable: the value_dim order the comparison evidence \
+        admits (current weights) among the current top-5 members is determined; scored \
+        values may differ where agent priors stand in for unanchored values";
+
     fn empty_queue(state: QueueState, excluded: usize) -> ElicitQueue {
         ElicitQueue {
             state,
@@ -2651,6 +2673,7 @@ mod tests {
             excluded_value_insensitive: excluded,
             sizing_residual: 0,
             sizing_no_calibration_target: false,
+            pending_conflicts: 0,
         }
     }
 
@@ -2672,19 +2695,16 @@ mod tests {
 
         let (stable_tok, stable) = state_footer(&empty_queue(QueueState::Stable { depth: 5 }, 0));
         assert_eq!(stable_tok, "stable");
-        assert!(
-            stable.contains("top-5 frontier members") && stable.contains("not membership"),
-            "stable is member-scoped: {stable}"
-        );
-        assert!(
-            !stable.contains("value-insensitive"),
-            "no m=0 clause when none excluded"
-        );
+        assert_eq!(stable, STABLE_FOOTER_TOP_5, "stable claims admitted values");
 
         let (_, scoped) = state_footer(&empty_queue(QueueState::Stable { depth: 5 }, 3));
-        assert!(
-            scoped.contains("3 pair(s) value-insensitive (zero weight), outside the claim"),
-            "m=0 exclusions scope + disclose: {scoped}"
+        assert_eq!(
+            scoped,
+            format!(
+                "{STABLE_FOOTER_TOP_5}; 3 pair(s) value-insensitive (zero weight), outside the \
+                 claim"
+            ),
+            "m=0 exclusions scope + disclose"
         );
     }
 
@@ -2758,7 +2778,7 @@ mod tests {
         crate::priority::elicit::SizingTarget {
             id: id.to_string(),
             estimate,
-            tier_label: "human claim".to_string(),
+            tier: comparison::ClaimTier::Human,
         }
     }
 
@@ -3329,7 +3349,12 @@ mod tests {
         with_elicit_inputs(&root, 1, |inputs| {
             assert_eq!(frontier_ids(inputs), vec![subject.clone()]);
             assert!(!inputs.sizing.estimated_costs.contains_key(&terminal));
-            assert!(!inputs.sizing.estimate_anchored_targets.contains(&terminal));
+            assert!(
+                !inputs
+                    .sizing
+                    .estimate_anchored_targets
+                    .contains_key(&terminal)
+            );
             assert_eq!(sizing_probes(&queue_of(inputs)), Vec::new());
         });
 
@@ -3344,7 +3369,12 @@ mod tests {
                 "ISS-008 off band"
             );
             assert!(!inputs.sizing.estimated_costs.contains_key(&terminal));
-            assert!(!inputs.sizing.estimate_anchored_targets.contains(&terminal));
+            assert!(
+                !inputs
+                    .sizing
+                    .estimate_anchored_targets
+                    .contains_key(&terminal)
+            );
             assert_eq!(
                 sizing_probes(&queue_of(inputs)),
                 vec![("ISS-009".to_string(), "ISS-008".to_string())]
@@ -3413,6 +3443,163 @@ mod tests {
                 "(A, B) is determined through T"
             );
         });
+    }
+
+    // ── SL-288 PHASE-04: footer scope, sizing target pool ────────────────────
+
+    /// A value-domain anchor claim (single subject, magnitude payload).
+    fn value_anchor_claim(
+        uid: &str,
+        seq: u32,
+        item: &str,
+        rater: RaterKind,
+        magnitude: f64,
+    ) -> Judgement {
+        let mut j = mk_judgement(uid, seq, item, "unused");
+        j.b = None;
+        j.response = None;
+        j.form = RowForm::Anchor;
+        j.frame = comparison::FRAME_VALUE_ANCHOR.to_string();
+        j.magnitude = Some(magnitude);
+        j.rater = rater;
+        j
+    }
+
+    /// An estimate claim of about `magnitude` by a non-human `rater` (a prior,
+    /// never an anchored-tier claim).
+    fn estimate_prior(uid: &str, item: &str, rater: RaterKind, magnitude: f64) -> Judgement {
+        let migrated = matches!(rater, RaterKind::Migrated);
+        let mut j = est_anchor(uid, 0, item, rater, magnitude, "2026-07-17", None);
+        if migrated {
+            j.observed_at = j.date.take();
+        }
+        j
+    }
+
+    /// The footer the shell renders for `root` at `depth`: queue token + detail.
+    fn footer_over(root: &Path, depth: usize) -> (&'static str, String) {
+        let mut out = None;
+        with_elicit_inputs(root, depth, |inputs| {
+            out = Some(state_footer(&assemble(
+                inputs,
+                DecisionContext::Sequencing { depth },
+            )));
+        });
+        out.expect("footer computed")
+    }
+
+    /// ISS-547: a human `equal` pair at equal multipliers and equal costs is
+    /// determined, though the agent priors score the two items differently.
+    /// The `stable` footer claims the evidence-admitted order, not the scores.
+    #[test]
+    fn stable_footer_scopes_to_admitted_values() {
+        let (_tmp, root) = mk_project_root();
+        seed_live_issue(&root, 1);
+        seed_live_issue(&root, 2);
+        set_costs(&root, &[("ISS-001", 4.0), ("ISS-002", 4.0)]);
+        let mut equal = human_value_win("eq", 0, "ISS-001", "ISS-002");
+        equal.response = Some(Response::Equal);
+        write_judgements(
+            &root,
+            "vals",
+            vec![
+                equal,
+                value_anchor_claim("p1", 1, "ISS-001", RaterKind::Agent, 2.0),
+                value_anchor_claim("p2", 2, "ISS-002", RaterKind::Agent, 6.0),
+            ],
+        );
+        let (token, detail) = footer_over(&root, 8);
+        assert_eq!(token, "stable");
+        assert_eq!(
+            detail,
+            "stable: the value_dim order the comparison evidence admits (current weights) \
+             among the current top-8 members is determined; scored values may differ where \
+             agent priors stand in for unanchored values"
+        );
+    }
+
+    /// Every `(subject, target)` sizing probe over `root` at `depth`, with the
+    /// demotion knob set as given.
+    fn probes_over(root: &Path, depth: usize, demote: bool) -> Vec<(String, String)> {
+        let toml = if demote {
+            "[priority.compare]\ndemote_agent_evidence = true\n"
+        } else {
+            ""
+        };
+        std::fs::write(root.join(crate::dtoml::DOCTRINE_TOML), toml).unwrap();
+        let mut probes = Vec::new();
+        with_elicit_inputs(root, depth, |inputs| {
+            probes = sizing_probes(&assemble(inputs, DecisionContext::Sequencing { depth }));
+        });
+        probes
+    }
+
+    /// Estimate claims: ISS-001/002/003 human (costs ~2/4/8), ISS-004 agent
+    /// prior (~3), ISS-006 migrated prior (~1), ISS-005 agent prior only.
+    /// ISS-009 carries no estimate at all. Priors cost nothing in the
+    /// anchored target pool: the median of the three human items is ISS-002,
+    /// while a pool widened by the priors would land on ISS-004 instead.
+    fn seed_sizing_pool(root: &Path, blocked_behind_subject: bool) {
+        let gate = needs_toml("ISS-009");
+        let extra = if blocked_behind_subject {
+            gate.as_str()
+        } else {
+            ""
+        };
+        seed_issue_full(root, 1, "open", "", extra);
+        seed_issue_full(root, 2, "open", "", extra);
+        seed_issue_full(root, 3, "open", "", extra);
+        seed_issue_full(root, 4, "open", "", extra);
+        seed_live_issue(root, 5);
+        seed_issue_full(root, 6, "open", "", extra);
+        seed_live_issue(root, 9);
+        set_costs(
+            root,
+            &[("ISS-001", 2.0), ("ISS-002", 4.0), ("ISS-003", 8.0)],
+        );
+        write_judgements(
+            root,
+            "priors",
+            vec![
+                estimate_prior("pr4", "ISS-004", RaterKind::Agent, 3.0),
+                estimate_prior("pr5", "ISS-005", RaterKind::Agent, 6.0),
+                estimate_prior("pr6", "ISS-006", RaterKind::Migrated, 1.0),
+            ],
+        );
+    }
+
+    /// C-21 / EX-5: the demotion setting never widens the sizing target pool.
+    /// The in-band pick and the off-band corpus-median fallback each name an
+    /// independently stated live item under both settings; an agent/migrated
+    /// prior is never a target; a subject whose cost is only a prior is not
+    /// probed (ISS-549 left alone).
+    #[test]
+    fn sizing_target_pool_unchanged_under_demote_knob() {
+        let want = vec![("ISS-009".to_string(), "ISS-002".to_string())];
+
+        // In band: every item is on the band (depth 8) and ISS-009 is the only
+        // un-sized, unpriored subject.
+        let (_tmp, root) = mk_project_root();
+        seed_sizing_pool(&root, false);
+        for demote in [false, true] {
+            assert_eq!(
+                probes_over(&root, 8, demote),
+                want,
+                "in band, demote={demote}"
+            );
+        }
+
+        // Off band: ISS-001..004 and ISS-006 are blocked behind ISS-009, so the
+        // band is {ISS-005, ISS-009} and the target comes from the corpus.
+        let (_tmp2, root2) = mk_project_root();
+        seed_sizing_pool(&root2, true);
+        for demote in [false, true] {
+            assert_eq!(
+                probes_over(&root2, 2, demote),
+                want,
+                "off band, demote={demote}"
+            );
+        }
     }
 
     /// C-16: a promoted item is terminal (off the band, never a target) but

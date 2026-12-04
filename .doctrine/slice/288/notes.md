@@ -94,6 +94,26 @@ Charters: A (PHASE-02), B (03–04), C (05–06), D (07 + Codex code review over
   unasked, harmless). Sonnet capsule-worker T2 seven red tests (all red on
   assertions; fixtures validated by a temporary hack, restored). pi
   `implement` T3 green (22 req, ~$0.02), clean first pass.
+- **PHASE-04 gate:** `./target/debug/doctrine check gate` exit 0 on the
+  PHASE-04 tree (pre-commit, 2026-12-04): clippy clean, 131 test targets ok,
+  bun bridge 22 pass. EX-8.
+- **PHASE-04 VA-2 (live corpus, fresh `./target/debug/doctrine`):**
+  `compare elicit` → one entry, `[sizing-probe]` `size: RSK-006 — which is
+  more work vs ISS-515 (est 0.74, human claim)?`, reason `… against ISS-515
+  (human claim backing)`; `state: stalled at depth 8: greedy one-step yield
+  exhausted — NOT a stability claim (a bridge question may remain); 5 top-K
+  item(s) carry unresolved sizing — costs may move on new evidence`.
+  `--json` → `state: "stalled"`, `pending_conflicts: 0`, one entry
+  (`sizing-probe`), target `{"estimate":0.7375,"id":"ISS-515"}`. RSK-006 and
+  ISS-515 are both `open`. No terminal subject or target; a probe-only queue
+  no longer reports `candidates`. EX-7.
+- **PHASE-04 VA-3:** new/updated tests state literal states, counts (e.g.
+  `· 3 conflicts pending`, JSON `3`; zero case `0`), ids and the full footer
+  string. EX-9.
+- PHASE-04 passes: Sonnet capsule-worker T1 red tests (13 red on assertions,
+  2 pinning tests green; could not reach a positive-yield anchor review
+  through `assemble`). pi `implement` T2 green (54 req, ~$0.05), clean first
+  pass incl. the extracted `queue_state` and its witness test.
 
 ## Golden attribution — PHASE-02
 
@@ -112,6 +132,25 @@ No golden row moved: every `e2e_*golden` target, `tests/e2e_compare_elicit.rs`
 and the in-file goldens pass unedited; no test-data file changed (evidence). Inference: no golden
 fixture holds a terminal, promoted or blocked item inside the elicit band or
 target pool, so no sec-4 rule had a row to move. EX-5 holds with zero rows.
+
+## Golden attribution — PHASE-04
+
+No golden file moved (`e2e_priority_golden` and every other golden target
+pass unedited). Pinned expectations that moved, each to one sec-4 rule:
+
+- `sizing_probe_surfaces_for_unsized_subject_and_gates_candidates` →
+  `…_without_setting_candidates`: Candidates → Stalled{2} · state token by
+  the yield rule.
+- `anchor_review_not_k_gated_and_keeps_determined_pool_as_candidates` →
+  `…_reports_stable_with_pending_conflicts`: Candidates → Stable{2},
+  `pending_conflicts == 2` · yield rule + conflict count.
+- `state_footer_names_depth_disclaims_and_scopes_m0`,
+  `render_stable_is_member_scoped`,
+  `demote_agent_evidence_reenters_pair_with_disclosure`: stable text ·
+  reworded footer.
+- Probe reason / `size:` line now carry the tier (`human claim`) where they
+  were empty · filled tier label.
+- Live corpus: the queue moved from `candidates` to `stalled` · yield rule.
 
 ## Autonomy log
 
@@ -149,3 +188,14 @@ target pool, so no sec-4 rule had a row to move. EX-5 holds with zero rows.
 - PHASE-03 · `terminal_evidence_still_determines_live_pair` control uses rows
   A>T, B>T (pair open, offered) instead of "no T rows": an unconstrained pair
   goes to median-probe, never a comparison · test fixture · decided.
+- PHASE-04 · footer renders `top-{depth}` for the design's "top-K" (as the
+  old footer did); otherwise verbatim, prefixed `stable: ` · reading of
+  "verbatim" · decided.
+- PHASE-04 · the state rule is a pure `queue_state` fn, and
+  `positive_anchor_review_alone_sets_candidates` witnesses it over
+  hand-built entries: Sonnet's search found no `assemble` input giving an
+  anchor review positive yield (min over revise/uphold looks structurally
+  ≤ 0). If that holds, the AnchorReview arm of the rule is dead in practice
+  · flag for audit (design sec-4 claim) · decided.
+- PHASE-04 · human state-line suffix is asserted e2e only:
+  `render_elicit_human` writes straight to stdout · test placement · decided.

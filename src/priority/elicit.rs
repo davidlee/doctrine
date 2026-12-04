@@ -146,17 +146,21 @@ pub(crate) struct SizingInputs {
     /// SL-222 E10 (design §6.10): items with an anchored-tier estimate claim
     /// (Pin/Human) — the ONLY valid sizing-probe TARGETS. A facet-only or
     /// agent/migrated-only item is NOT a valid target. The shell populates this
-    /// from `pipeline.estimate_claims.anchored` keys. An empty set means zero
-    /// anchored-tier claims exist ⇒ no probes minted and the
-    /// "no estimated item to calibrate against" state detail fires.
-    pub estimate_anchored_targets: BTreeSet<String>,
+    /// from `pipeline.estimate_claims.anchored` as `id → the anchored tier of
+    /// its ESTIMATE claim` (SL-288 sec-4). An empty map means zero anchored-tier
+    /// claims exist ⇒ no probes minted and the "no estimated item to calibrate
+    /// against" state detail fires.
+    pub estimate_anchored_targets: BTreeMap<String, ClaimTier>,
 }
 
 // ── queue model ─────────────────────────────────────────────────────────────
 
-/// The queue state (design D15, precedence pinned): any entries ⇒ `Candidates`;
-/// no entries with every value-sensitive top-K pair determined ⇒ `Stable`; no
-/// entries with an indeterminate pair (a zero-yield bridge) ⇒ `Stalled`.
+/// The queue state (SL-288 sec-4, yield rule — supersedes D15's "any entries ⇒
+/// `Candidates`"): `Candidates` iff some comparison or anchor-review entry
+/// carries `guaranteed_yield > 0`. Probes and claim reprobes make no yield
+/// claim, so they never set it (they stay listed). Otherwise `Stalled` when a
+/// value-sensitive top-K pair is indeterminate (a zero-yield bridge), else
+/// `Stable`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum QueueState {
     Candidates,
@@ -211,16 +215,27 @@ pub(crate) struct Participant {
 /// median authored-estimate item the subject is sized against. `estimate` is
 /// the target's authored `est_cost` (never projected/gauge — the target pool is
 /// authored-only), carried so the render shows the anchor the curator judges
-/// against. `tier_label` names the claim tier backing this target ("human claim",
-/// "agent claim", etc.) for the probe reason text (SL-222 PHASE-07).
+/// against. `tier` is the claim tier backing this target (SL-288 sec-4: read
+/// from the anchored estimate claims, never a free-form label — an empty label
+/// is unrepresentable); the probe reason and the `size:` render line both name
+/// it via [`claim_tier_label`].
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct SizingTarget {
     pub id: String,
     pub estimate: f64,
-    /// The tier label of the estimate claim backing this target, e.g.
-    /// "human claim", "agent claim". Empty string when no claim tier is known
-    /// (defensive fallback for pre-tier code paths).
-    pub tier_label: String,
+    /// The claim tier of the estimate claim backing this target.
+    pub tier: ClaimTier,
+}
+
+/// One label per claim tier — the probe reason and the `size:` render line both
+/// use it (SL-288 sec-4).
+pub(crate) fn claim_tier_label(tier: ClaimTier) -> &'static str {
+    match tier {
+        ClaimTier::Pin => "pin",
+        ClaimTier::Human => "human claim",
+        ClaimTier::Agent => "agent claim",
+        ClaimTier::Migrated => "migrated claim",
+    }
 }
 
 /// The suspect anchor an anchor-review entry is about.
@@ -308,6 +323,9 @@ pub(crate) struct ElicitQueue {
     /// no admissible authored-estimate item was available to calibrate against
     /// (fallback tier 2) — drives the "estimate any item to seed sizing" detail.
     pub sizing_no_calibration_target: bool,
+    /// Anchor-review + claim-reprobe entries: human conflicts awaiting a person,
+    /// whatever their yield. Disclosed beside the state, not in it.
+    pub pending_conflicts: usize,
 }
 
 // ── reason / ask codes (STD-001) ────────────────────────────────────────────
@@ -590,20 +608,44 @@ pub(crate) fn assemble(inputs: &ElicitInputs<'_>, ctx: DecisionContext) -> Elici
     });
     let entries: Vec<QueueEntry> = candidates.into_iter().map(|c| c.entry).collect();
 
-    let state = if !entries.is_empty() {
-        QueueState::Candidates
-    } else if pool_has_indeterminate(&pool, &verdict) {
-        QueueState::Stalled { depth }
-    } else {
-        QueueState::Stable { depth }
-    };
+    let pending_conflicts = entries
+        .iter()
+        .filter(|e| {
+            matches!(
+                e.kind,
+                CandidateKind::AnchorReview | CandidateKind::ClaimReprobe
+            )
+        })
+        .count();
 
     ElicitQueue {
-        state,
+        state: queue_state(&entries, pool_has_indeterminate(&pool, &verdict), depth),
         entries,
         excluded_value_insensitive,
         sizing_residual,
         sizing_no_calibration_target,
+        pending_conflicts,
+    }
+}
+
+/// The state rule (SL-288 sec-4), pure over the ranked entries: a POSITIVE yield
+/// from a comparison or anchor-review entry is the only thing that makes the
+/// queue `Candidates` — a sizing probe or claim reprobe may list forever without
+/// setting it (C-17). Absent that, an indeterminate value-sensitive top-K pair
+/// stalls the queue; else it is stable.
+fn queue_state(entries: &[QueueEntry], pool_indeterminate: bool, depth: usize) -> QueueState {
+    let yielding = entries.iter().any(|e| {
+        matches!(
+            e.kind,
+            CandidateKind::Comparison | CandidateKind::AnchorReview
+        ) && e.guaranteed_yield > 0
+    });
+    if yielding {
+        QueueState::Candidates
+    } else if pool_indeterminate {
+        QueueState::Stalled { depth }
+    } else {
+        QueueState::Stable { depth }
     }
 }
 
@@ -1158,61 +1200,51 @@ fn sizing_probe_candidates(
 /// Human) are valid targets — a facet-only or agent/migrated-only item is NOT.
 /// The shell's `estimated_costs` includes the full authored-cost pool; this
 /// function further filters to only those items also present in
-/// `estimate_anchored_targets`. NEVER a projected- or gauge-costed item.
+/// `estimate_anchored_targets`, whose tier the target carries (SL-288 sec-4).
+/// NEVER a projected- or gauge-costed item.
 fn sizing_target(inputs: &ElicitInputs<'_>, band: &[&FrontierItem]) -> Option<SizingTarget> {
     let anchored = &inputs.sizing.estimate_anchored_targets;
     let costs = &inputs.sizing.estimated_costs;
     let in_band: Vec<(&String, f64)> = band
         .iter()
-        .filter(|f| anchored.contains(&f.id))
+        .filter(|f| anchored.contains_key(&f.id))
         .filter_map(|f| costs.get_key_value(&f.id).map(|(id, &c)| (id, c)))
         .collect();
-    let tier_fn = |id: &str| -> String {
-        inputs
-            .claims
-            .anchored
-            .get(id)
-            .map(|c| match c.tier {
-                ClaimTier::Pin => "pin".to_string(),
-                ClaimTier::Human => "human claim".to_string(),
-                ClaimTier::Agent => "agent claim".to_string(),
-                ClaimTier::Migrated => "migrated claim".to_string(),
-            })
-            .unwrap_or_default()
-    };
     if in_band.is_empty() {
         let corpus: Vec<(&String, f64)> = costs
             .iter()
-            .filter(|(id, _)| anchored.contains(*id))
+            .filter(|(id, _)| anchored.contains_key(*id))
             .map(|(id, &c)| (id, c))
             .collect();
-        median_by_cost(corpus, tier_fn)
+        median_by_cost(corpus, anchored)
     } else {
-        median_by_cost(in_band, tier_fn)
+        median_by_cost(in_band, anchored)
     }
 }
 
 /// The lower-middle median of `(id, cost)` by ascending `(cost, id)` (SL-219 §4:
-/// even count → lower-cost middle; ties id-lexicographic). `tier_label` is a
-/// function that resolves an entity id to its claim tier label for the probe
-/// reason text (SL-222 PHASE-07).
+/// even count → lower-cost middle; ties id-lexicographic). The target's tier is
+/// read from `anchored`, the id → estimate-tier map every candidate item was
+/// pre-filtered through (SL-288 sec-4).
 #[expect(
     clippy::integer_division,
     reason = "median index; integer halving is intended (lower-middle)"
 )]
 fn median_by_cost(
     mut items: Vec<(&String, f64)>,
-    tier_fn: impl Fn(&str) -> String,
+    anchored: &BTreeMap<String, ClaimTier>,
 ) -> Option<SizingTarget> {
     if items.is_empty() {
         return None;
     }
     items.sort_by(|(ia, ca), (ib, cb)| ca.total_cmp(cb).then_with(|| ia.cmp(ib)));
     let mid = (items.len() - 1) / 2; // lower-middle for even n, exact middle for odd
-    items.get(mid).map(|&(id, cost)| SizingTarget {
-        id: id.clone(),
-        estimate: cost,
-        tier_label: tier_fn(id.as_str()),
+    items.get(mid).and_then(|&(id, cost)| {
+        anchored.get(id).map(|&tier| SizingTarget {
+            id: id.clone(),
+            estimate: cost,
+            tier,
+        })
     })
 }
 
@@ -1245,7 +1277,8 @@ fn sizing_probe(
                 code: REASON_SIZING_PROBE.to_string(),
                 text: format!(
                     "un-sized top-K item — calibrate its cost against {} ({} backing)",
-                    target.id, target.tier_label
+                    target.id,
+                    claim_tier_label(target.tier)
                 ),
             }],
             payload: EntryPayload::SizingProbe {
@@ -1415,10 +1448,13 @@ mod tests {
     }
 
     /// Build a [`SizingInputs`] from `(id, authored_est_cost)` target candidates
-    /// and est-evidenced ids — the two pure signals the shell derives.
+    /// and est-evidenced ids — the two pure signals the shell derives. Every
+    /// target carries a HUMAN estimate tier (the fixture's default claim).
     fn sizing(estimated: &[(&str, f64)], evidenced: &[&str]) -> SizingInputs {
-        let anchored: std::collections::BTreeSet<String> =
-            estimated.iter().map(|&(id, _)| id.to_string()).collect();
+        let anchored: std::collections::BTreeMap<String, ClaimTier> = estimated
+            .iter()
+            .map(|&(id, _)| (id.to_string(), ClaimTier::Human))
+            .collect();
         SizingInputs {
             estimated_costs: estimated
                 .iter()
@@ -1761,11 +1797,12 @@ mod tests {
     }
 
     #[test]
-    fn anchor_review_not_k_gated_and_keeps_determined_pool_as_candidates() {
+    fn anchor_review_not_k_gated_reports_stable_with_pending_conflicts() {
         // Top-K frontier [P, Q] is fully determined (both anchored, consistent).
         // A separate stale-anchor conflict on R(1) > S(3) — entities OUTSIDE the
-        // top-K — still raises anchor-review candidates (not K-gated), and the
-        // queue stays Candidates despite the determined pool (D15 precedence).
+        // top-K — still raises anchor-review entries (not K-gated), but their
+        // yield is not positive: the queue is Stable and the two suspects are
+        // disclosed as pending conflicts (C-17 / C-18).
         let rows = vec![
             win("j0", "P", "Pl"),
             win("j1", "Q", "Ql"),
@@ -1780,7 +1817,11 @@ mod tests {
             &[],
         );
         let q = assemble(&inputs, seq(2));
-        assert_eq!(q.state, QueueState::Candidates, "suspect keeps Candidates");
+        assert_eq!(
+            q.state,
+            QueueState::Stable { depth: 2 },
+            "a non-yielding anchor review does not set Candidates"
+        );
         assert!(
             q.entries.iter().any(
                 |e| matches!(&e.payload, EntryPayload::AnchorReview { subject, .. }
@@ -1788,6 +1829,7 @@ mod tests {
             ),
             "suspect outside top-K still admits (not K-gated)"
         );
+        assert_eq!(q.pending_conflicts, 2, "R and S await a person");
     }
 
     // ---- VT-2: median-probe (median_probe) --------------------------------------
@@ -2145,13 +2187,18 @@ mod tests {
     }
 
     #[test]
-    fn sizing_probe_surfaces_for_unsized_subject_and_gates_candidates() {
+    fn sizing_probe_surfaces_for_unsized_subject_without_setting_candidates() {
         // S1 un-sized (no authored estimate, no est rows), T1 an authored
         // estimate ⇒ one existence-admitted SizingProbe (score/yield 0, basis
-        // Calibration) against T1, and the probe GATES Candidates.
+        // Calibration) against T1. The probe never sets Candidates (C-17); the
+        // unconstrained (S1, T1) pool pair is indeterminate ⇒ Stalled.
         let inputs = unsized_inputs(&["S1", "T1"], &["S1"], &[("T1", 2.0)], &[]);
         let q = assemble(&inputs, seq(2));
-        assert_eq!(q.state, QueueState::Candidates, "a probe gates Candidates");
+        assert_eq!(
+            q.state,
+            QueueState::Stalled { depth: 2 },
+            "a probe never sets Candidates"
+        );
         let probe = probe_of(&q).expect("a sizing probe");
         assert_eq!(probe.guaranteed_yield, 0);
         assert!(
@@ -2854,6 +2901,186 @@ mod tests {
             subject.quarantined_rows.iter().cloned().collect::<Vec<_>>(),
             vec!["j0".to_string(), "j1".to_string()],
             "every row of the conflict, terminal endpoints included"
+        );
+    }
+
+    // ---- SL-288 PHASE-04: state follows yield; conflicts counted beside it -----
+
+    #[test]
+    fn probe_only_queue_indeterminate_reports_stalled() {
+        // The unconstrained, equal-cost (S1, T1) pair is open, and the only
+        // entry is S1's sizing probe — which makes no yield claim (C-17).
+        let inputs = unsized_inputs(&["S1", "T1"], &["S1"], &[("T1", 2.0)], &[]);
+        let q = assemble(&inputs, seq(2));
+        assert_eq!(q.state, QueueState::Stalled { depth: 2 });
+        assert_eq!(q.entries.len(), 1, "the probe stays listed");
+        assert!(probe_of(&q).is_some());
+        assert_eq!(q.pending_conflicts, 0);
+    }
+
+    #[test]
+    fn probe_only_queue_determined_reports_stable() {
+        // S1 is the sole pool item (T1 sits outside the band), so no pair is
+        // open; the probe still lists, against the corpus-median target T1.
+        let inputs = unsized_inputs(&["S1"], &["S1"], &[("T1", 2.0)], &[]);
+        let q = assemble(&inputs, seq(1));
+        assert_eq!(q.state, QueueState::Stable { depth: 1 });
+        assert_eq!(q.entries.len(), 1, "the probe stays listed");
+        assert!(probe_of(&q).is_some());
+    }
+
+    /// EX-1 over the pure rule: a positive-yield anchor review alone makes the
+    /// queue `Candidates`; the same entry at zero yield does not, and probes or
+    /// reprobes never do (C-17).
+    #[test]
+    fn positive_anchor_review_alone_sets_candidates() {
+        let review = |guaranteed_yield: i64| QueueEntry {
+            kind: CandidateKind::AnchorReview,
+            guaranteed_yield,
+            guaranteed_impact: 0.0,
+            score: 0.0,
+            yield_basis: YieldBasis::CanonicalResolvingActions,
+            reasons: vec![],
+            payload: EntryPayload::AnchorReview {
+                subject: AnchorSubject {
+                    id: "R".to_string(),
+                    anchor: Some(1.0),
+                    conflict_pairs: vec![],
+                    quarantined_rows: vec![],
+                },
+                ask: AskSpec {
+                    answers: vec![],
+                    yield_by_answer: BTreeMap::new(),
+                    yield_note: None,
+                },
+            },
+        };
+        let probe = |kind: CandidateKind| QueueEntry {
+            kind,
+            guaranteed_yield: 0,
+            guaranteed_impact: 0.0,
+            score: 0.0,
+            yield_basis: YieldBasis::Calibration,
+            reasons: vec![],
+            payload: match kind {
+                CandidateKind::ClaimReprobe => EntryPayload::ClaimReprobe {
+                    subject: "U".to_string(),
+                    tier: ClaimTier::Human,
+                    mean: 5.0,
+                    low: 4.0,
+                    high: 6.0,
+                    distinct: 2,
+                    rows: 2,
+                },
+                _ => EntryPayload::SizingProbe {
+                    subject: Participant {
+                        id: "S".to_string(),
+                        annotations: vec![],
+                    },
+                    target: SizingTarget {
+                        id: "T".to_string(),
+                        estimate: 2.0,
+                        tier: ClaimTier::Human,
+                    },
+                },
+            },
+        };
+
+        assert_eq!(
+            queue_state(&[review(1)], false, 2),
+            QueueState::Candidates,
+            "a positive-yield anchor review sets Candidates"
+        );
+        assert_eq!(
+            queue_state(&[review(0)], false, 2),
+            QueueState::Stable { depth: 2 },
+            "a zero-yield anchor review does not"
+        );
+        assert_eq!(
+            queue_state(
+                &[
+                    probe(CandidateKind::ClaimReprobe),
+                    probe(CandidateKind::SizingProbe),
+                ],
+                true,
+                2
+            ),
+            QueueState::Stalled { depth: 2 },
+            "probes and reprobes never set Candidates: the open pool stalls"
+        );
+    }
+
+    #[test]
+    fn claim_reprobe_counts_as_pending_conflict() {
+        // A > B > C against anchors A = 1, C = 3 raises anchor reviews for A
+        // and C; two human value claims on U (4 and 6) raise one claim reprobe.
+        let rows = vec![win("j0", "A", "B"), win("j1", "B", "C")];
+        let mut inputs = stale_anchor_inputs(&rows);
+        inputs.claims = claims_from(&[
+            anchor_claim("h1", "U", 4.0, RaterKind::Human),
+            anchor_claim("h2", "U", 6.0, RaterKind::Human),
+        ]);
+        let q = assemble(&inputs, seq(3));
+        assert_eq!(anchor_review_subjects(&q), vec!["A", "C"]);
+        assert_eq!(reprobe_subjects(&q), vec!["U"]);
+        assert_eq!(q.pending_conflicts, 3, "two anchor reviews + one reprobe");
+
+        // The reprobe alone: counted, but it never sets Candidates (C-17).
+        let mut alone = mk(vec![], &[], &[], &[], &[]);
+        alone.claims = claims_from(&[
+            anchor_claim("h1", "U", 4.0, RaterKind::Human),
+            anchor_claim("h2", "U", 6.0, RaterKind::Human),
+        ]);
+        let q = assemble(&alone, seq(2));
+        assert_eq!(reprobe_subjects(&q), vec!["U"]);
+        assert_eq!(q.pending_conflicts, 1);
+        assert_eq!(q.state, QueueState::Stable { depth: 2 });
+    }
+
+    #[test]
+    fn stable_is_weighted_not_raw() {
+        // A ~ B human-equal and anchored at 4: one class, one point value. Equal
+        // multipliers, costs 1 and 2. The raw values tie, but the weighted
+        // scores (v·m/c: 4 vs 2) do not, so the pair is determined with the
+        // cheaper A strictly ahead — and nothing is left to ask.
+        let rows = vec![jrow("e0", "A", "B", Response::Equal, RaterKind::Human)];
+        let inputs = mk(
+            rows.iter().collect(),
+            &[("A", 4.0)],
+            &["A", "B"],
+            &[("A", 1.0, 1.0), ("B", 1.0, 2.0)],
+            &[],
+        );
+        let q = assemble(&inputs, seq(2));
+        assert_eq!(q.state, QueueState::Stable { depth: 2 });
+        assert!(
+            q.entries
+                .iter()
+                .all(|e| e.kind != CandidateKind::Comparison),
+            "the weighted pair is determined: no comparison entry"
+        );
+
+        // Observed ordering: eff_weight = m · cost_other (A: 2, B: 1).
+        let cs = compile(&inputs.active, &inputs.anchors, QuarantinePolicy::Symmetric);
+        let reach = Reachability::build(&cs);
+        assert_eq!(
+            determined(&reach, &pair_side(&cs, "A", 2.0), &pair_side(&cs, "B", 1.0)),
+            crate::comparison::SignRange::PositiveOnly,
+            "the cheaper item is strictly ahead"
+        );
+    }
+
+    #[test]
+    fn sizing_target_tier_comes_from_estimate_claims() {
+        // T1 carries a human ESTIMATE claim (the `sizing()` fixture's anchored
+        // set) and no VALUE claim: the probe's reason names the estimate tier.
+        let inputs = unsized_inputs(&["S1", "T1"], &["S1"], &[("T1", 2.0)], &[]);
+        assert!(inputs.claims.anchored.is_empty(), "no value claim on T1");
+        let q = assemble(&inputs, seq(2));
+        let text = &probe_of(&q).expect("a sizing probe").reasons[0].text;
+        assert!(
+            text.contains("against T1 (human claim backing)"),
+            "tier read from the estimate claims: {text}"
         );
     }
 }

@@ -81,6 +81,24 @@ fn elicit(root: &Path, extra: &[&str]) -> String {
     ok(&run(root, &args))
 }
 
+/// The human render's `state:` footer line.
+fn state_line(human: &str) -> &str {
+    human
+        .lines()
+        .find(|l| l.starts_with("state: "))
+        .unwrap_or_else(|| panic!("no state line: {human}"))
+}
+
+/// The `stable` footer's exact wording (C-19) for a top-`depth` band, before
+/// any sizing disclosure.
+fn stable_footer(depth: usize) -> String {
+    format!(
+        "state: stable: the value_dim order the comparison evidence admits (current weights) \
+         among the current top-{depth} members is determined; scored values may differ where \
+         agent priors stand in for unanchored values"
+    )
+}
+
 /// Seed a value-bearing backlog issue (non-RSK — comparison admits it) with an
 /// optional verbatim facet tail (`[value]` / `[estimate]` tables after the empty
 /// `[relationships]`). The id dir is zero-padded (the scan resolves `ISS-040`
@@ -435,8 +453,8 @@ fn render_stall_names_depth_and_disclaims_stability() {
     );
 }
 
-/// VT-1: a fully-determined top-K renders `stable` with the member-scoped
-/// value_dim-order wording (never prefix-membership, D5/D15).
+/// VT-1: a fully-determined top-K renders `stable` with the value_dim-order
+/// wording scoped to what the comparison evidence admits (C-19).
 ///
 /// SL-219 §4: this corpus carries NO authored estimate anywhere, so its two
 /// bare subjects hit sizing fallback tier 2 — no probes minted (Stable holds),
@@ -452,18 +470,16 @@ fn render_stable_is_member_scoped() {
     capture(root, "d", &iss(66), &iss(65));
 
     let out = elicit(root, &[]);
-    assert!(
-        out.contains("stable: value_dim order among the current top-")
-            && out.contains("not membership"),
-        "stable is member-scoped: {out}"
-    );
-    // Tier-2 sizing disclosure: un-sized items counted, seed hint appended.
-    assert!(
-        out.contains("2 top-K item(s) carry unresolved sizing — costs may move on new evidence")
-            && out.contains(
-                "no estimated item to calibrate against — estimate any item to seed sizing"
-            ),
-        "tier-2 sizing debt disclosed on Stable: {out}"
+    // The claim is scoped to the evidence-admitted order; the tier-2 sizing
+    // disclosure (un-sized items counted, seed hint appended) follows it.
+    assert_eq!(
+        state_line(&out),
+        format!(
+            "{}; 2 top-K item(s) carry unresolved sizing — costs may move on new evidence; \
+             no estimated item to calibrate against — estimate any item to seed sizing",
+            stable_footer(8)
+        ),
+        "stable is scoped to admitted values: {out}"
     );
 }
 
@@ -673,7 +689,7 @@ fn demote_agent_evidence_reenters_pair_with_disclosure() {
 
     let before = elicit(root, &[]);
     assert!(
-        before.contains("stable: value_dim order"),
+        before.contains("stable: the value_dim order the comparison evidence admits"),
         "knob-off: the agent row retires the pair: {before}"
     );
     assert!(
@@ -706,4 +722,104 @@ fn demote_agent_evidence_reenters_pair_with_disclosure() {
     // JSON parity: the disclosure rides an ADDITIVE key, knob-on only.
     let json: serde_json::Value = serde_json::from_str(&elicit(root, &["--json"])).unwrap();
     assert_eq!(json["agent_evidence_demoted"], true);
+}
+
+// =============================================================================
+// SL-288 PHASE-04 — pending conflicts beside the state; sizing tier label
+// =============================================================================
+
+/// Two human value claims of different magnitude on one item: a contested
+/// anchored-tier claim, which raises a claim reprobe.
+fn seed_contested_human_claim(root: &Path, id: u32) {
+    seed(root, id, "");
+    capture_value_anchor(root, &format!("vc{id}a"), &iss(id), 4.0);
+    capture_value_anchor(root, &format!("vc{id}b"), &iss(id), 6.0);
+}
+
+/// C-18: two stale-anchor suspects (ISS-040, ISS-042) plus one claim reprobe
+/// (ISS-043) are three conflicts awaiting a person. The human `state:` line
+/// carries the count; the JSON carries it as a number.
+#[test]
+fn pending_conflicts_disclosed_beside_the_state() {
+    let dir = project();
+    let root = dir.path();
+    seed_anchor_conflict(root);
+    seed_contested_human_claim(root, 43);
+
+    let human = elicit(root, &[]);
+    let line = state_line(&human);
+    assert!(
+        line.ends_with(" · 3 conflicts pending"),
+        "pending conflicts ride the state line: {line}"
+    );
+
+    let text = elicit(root, &["--json"]);
+    assert!(
+        text.contains("\"pending_conflicts\": 3"),
+        "JSON carries the count: {text}"
+    );
+    let json: serde_json::Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(json["pending_conflicts"].as_u64(), Some(3));
+}
+
+/// C-18: with no conflict the human line stays silent and the JSON field is
+/// still present, as the number 0.
+#[test]
+fn no_conflicts_means_no_suffix_and_a_zero_count() {
+    let dir = project();
+    let root = dir.path();
+    seed(root, 65, "");
+    seed(root, 66, "");
+    capture(root, "d", &iss(66), &iss(65));
+
+    let human = elicit(root, &[]);
+    assert!(
+        !human.contains("conflicts pending"),
+        "no suffix at zero: {human}"
+    );
+    let json: serde_json::Value = serde_json::from_str(&elicit(root, &["--json"])).unwrap();
+    assert_eq!(json["pending_conflicts"].as_u64(), Some(0));
+}
+
+/// C-40 / C-41: a sizing probe names its target's estimate tier — never an
+/// empty label — and its JSON `target` carries `id` and `estimate` only.
+#[test]
+fn sizing_probe_names_the_target_tier_and_json_target_is_lean() {
+    let dir = project();
+    let root = dir.path();
+    seed_frontier_pairs(root); // ISS-070/071 human-estimated; ISS-072/073 un-sized
+
+    let human = elicit(root, &[]);
+    assert!(
+        human.contains("(human claim backing)"),
+        "the reason names the target's tier: {human}"
+    );
+    assert!(
+        human.contains("which is more work vs ISS-070 (est 2.00, human claim)?"),
+        "the size line names the target's tier: {human}"
+    );
+    for hole in [", )", "( backing)"] {
+        assert!(
+            !human.contains(hole),
+            "empty label {hole:?} rendered: {human}"
+        );
+    }
+
+    let json: serde_json::Value = serde_json::from_str(&elicit(root, &["--json"])).unwrap();
+    let probes: Vec<&serde_json::Value> = json["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|e| e["kind"] == "sizing-probe")
+        .collect();
+    assert!(!probes.is_empty(), "the un-sized pair raises probes");
+    for probe in probes {
+        let keys: Vec<&str> = probe["target"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(keys, vec!["estimate", "id"], "lean target: {probe}");
+    }
 }
