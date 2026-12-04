@@ -42,3 +42,38 @@ fresh-as-of: 2026-12-04 · plan locked → ready · e82aad5e0
   entity; disclosure split into PHASE-06/07; graph.rs pipeline_from_scan seam;
   disclose returns lines; terminal evidence kept; estimate verbs pinned
   unchanged; phase-wide test-oracle exits.
+
+## Implementation run
+
+Seat: `/super-orchestrator`, main worktree, serial, halt before `/audit`.
+Charters: A (PHASE-02), B (03–04), C (05–06), D (07 + Codex code review over
+05–07), per `orchestration.md`.
+
+- **PHASE-01 done.** REV-077 authored (1483f4959) and approved by the user in
+  session, reply "approved" (4187cee74). Not applied — `/reconcile` applies it.
+  Linked `SL-288 related REV-077`.
+- **Host gate:** `./target/debug/doctrine check gate` (= `just gate`). Green on
+  the starting tree at 4187cee74. Authoritative; run it from the seat's shell.
+- **quotient forms:** `read` has cargo/rustc/rustfmt/clippy/just/git(guarded)/
+  bun/rg/jq/python3; root read-only, no network. `implement` (write): root
+  and `target/` writable; fmt-check, clippy, build, `just validate`,
+  `lint-js`, `cargo test -p doctrine -p cordage` and the bun bridge test all
+  pass in-form (2026-12-04). No known sandbox-only failures. No form change
+  needed. Per-run wall-clock maximum is 900 s.
+- **Env warnings:** `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` unset — spawns run
+  in the background and wake the parent by notification. Spawn depth unset
+  (fine).
+- **Other writers:** `doctrine-durable-core-rfc.md` (repo root, untracked) is
+  not ours — never stage it.
+- **Focused tests:** `cargo test --bin doctrine <filter>`; e2e
+  `cargo test --test <file>`.
+
+## Autonomy log
+
+- PHASE-01 · REV row for the new SPEC-024 requirement is `introduce FR-005`,
+  not `create` (CLI: `create` mints a spec, `introduce` a requirement) · plan
+  wording slip · decided.
+- PHASE-01 · ADR-015 §1 "absent value" bullet ("resolves through projection
+  first … unanchored fallback reproduces this same default") is slightly stale
+  under the new order; outside sec-5, so not in REV-077. User approved REV-077
+  as-is · for `/reconcile` · deferred.
