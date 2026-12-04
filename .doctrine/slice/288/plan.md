@@ -7,21 +7,23 @@ authored in the TOML. Use this for the plan's rationale and sequencing.
 
 ## Overview
 
-Six phases. One governance phase, then three code tracks that share one seam
-(the value ladder):
+Seven phases, executed serially. One governance phase, then three code
+tracks that share one seam (the value ladder):
 
 ```text
-PHASE-01 REV (DEC-423, approval)
-   │
+PHASE-01 REV (DEC-423, user approval)
    ▼
-PHASE-02 one value ladder (sec-2) ─────────────┐
-   │                                           │
-   ▼                                           ▼
-PHASE-03 rankable frontier,          PHASE-05 gauge disclosure core (sec-3, pure)
-         terminal exclusion (sec-4)            │
-   │                                           ▼
-   ▼                                 PHASE-06 GaugeCheck on every value write
-PHASE-04 state, conflicts, tier (sec-4)        (sec-3 shell; RV-434 F-4 probe)
+PHASE-02 one value ladder (sec-2)
+   ▼
+PHASE-03 rankable frontier, terminal exclusion (sec-4)
+   ▼
+PHASE-04 state, conflicts, sizing tier (sec-4)
+   ▼
+PHASE-05 gauge disclosure core — pure (sec-3)
+   ▼
+PHASE-06 GaugeCheck + compare record/withdraw (sec-3 shell; RV-434 F-4 probe)
+   ▼
+PHASE-07 value set/pin/clear; slice-wide freeze check; live witness
 ```
 
 Design commitments, their satisfying exit criteria, and the proofs are in
@@ -42,33 +44,46 @@ Design commitments, their satisfying exit criteria, and the proofs are in
   means "no prior" under the new ladder.
 - **Elicit split in two (03, 04).** PHASE-03 changes membership (what can be
   asked); PHASE-04 changes reporting (state, counts, labels). Splitting keeps
-  each golden diff attributable to one sec-4 rule family, and each phase is a
-  reviewable size.
-- **Disclosure split in two (05, 06).** PHASE-05 is pure and testable over
-  in-memory pipelines; PHASE-06 is the shell (I/O, degraded reads, five verbs).
-  RV-434 F-4's probe criterion sits on PHASE-06 — the first phase that wires a
-  durable write to the post-write disclosure, as its placement constraint
-  requires.
-- **Parallel candidates.** After PHASE-02, the elicit track (03→04) and the
-  disclosure track (05→06) share no commitment dependency. Surfaces overlap
-  only in `src/priority/surface.rs` (03 edits the rankable call sites; 05 adds
-  new functions) and `src/commands/compare.rs` (03/04 elicit; 06 writes).
-  Default is serial; parallelise only with care over those two files.
+  each golden diff attributable to one sec-4 rule family. PHASE-03 keeps the
+  old "any entries ⇒ candidates" state rule, so it ends green on its own.
+- **Disclosure in three (05, 06, 07).** PHASE-05 is pure and testable over
+  in-memory pipelines. PHASE-06 builds the shell helper and the graph.rs
+  pipeline-from-scan seam it needs, and wires the two compare verbs; it is
+  the first phase that wires a durable write to the disclosure, so it hosts
+  RV-434 F-4's probe. PHASE-07 wires the value verbs, which need signature
+  changes (`record_anchor` / `record_tombstones` return the session) and
+  read-reuse in their validation helpers.
+- **Serial, deliberately.** PHASE-07's freeze check (design sec-6
+  "Not changed") reads every slice commit, so it must run last. The one
+  parallel option worth knowing: `component_entities` and `touched_subjects`
+  (PHASE-05) need neither the REV nor the new ladder, so they could start
+  while PHASE-01 waits on approval. Not planned that way; the gain is small.
 
 ## Notes
 
-- **Plan-time variance (C-13).** Design sec-4 counts four copies of the
-  `actionable && !promoted` predicate. The current tree has a fifth live copy
-  in `src/priority/findings.rs` (`frontier_order_of`). PHASE-03 routes it
-  through `channels::rankable` too; intent holds.
+- **Plan-time variances** (commitment ledger): a fifth live copy of the
+  rankable predicate in `src/priority/findings.rs` (C-13); a graph.rs
+  pipeline-from-scan seam not named in sec-6 (C-28); `GaugeCheck::disclose`
+  returns lines rather than printing, and the anchor/tombstone writers return
+  their session (C-27); RV-434 F-4's response restated to the single-read
+  design (C-33 retired → C-37).
+- **Estimate verbs are not disclosure sites.** `estimate set/pin/clear` also
+  write comparison rows, but an anchor may supersede only an anchor of the
+  same domain (`validate_anchor_supersedes`, cross-domain refused), and their
+  tombstones only revive estimate anchors. So they cannot change any value
+  row's resolution. The cross-domain case design sec-3 names — an estimate
+  row retiring a value anchor — arrives through `compare record --supersedes`,
+  which PHASE-06 covers.
 - **Research advisory.** `doctrine slice research 288` reports drift, because
   `design.md` was added and the scope edited after the research round. Plan-
   time re-grep of every concrete path and symbol in `design.md` resolved
   against the current tree, so the drift is the design itself, not stale
   facts.
-- **PHASE-06/EX-9** comes from the slice scope's Verification section (live
+- **PHASE-07/EX-5** comes from the slice scope's Verification section (live
   `explain IMP-431`), not the design, so it has no commitment row. IMP-431
-  now carries a human value (design sec-2), so it checks only that nothing
-  regressed.
+  now carries a human value, so it is a preservation witness only; the
+  gauge-to-prior change is proved by PHASE-02's fixture.
+- **Gate exits** ("`doctrine check gate` is green") are procedural; their
+  evidence is the gate run recorded in each phase's notes.
 - **Golden attribution** (PHASE-02/03/04) is recorded in `notes.md`, one
   block per phase, per design sec-7's cause taxonomy.

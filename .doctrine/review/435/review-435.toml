@@ -1,0 +1,288 @@
+id    = 435
+slug  = "sl-288-plan-review-commitments"
+title = "SL-288 plan review — commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "SL-288 commitments pass over 58704ccb0: locked design.md, commitment-ledger.toml, plan.toml, plan.md, the scope, and RV-434 F-4's current response. Parsed the TOML and compared 35 design quotes against their named sections and the one review quote against the full JSON response. All eight section fingerprints match the locked run. Checked the 36 governing commitments in both coverage directions and all 21 proof rows, then walked the design for unclaimed behavior and evaluated the criteria against concrete counterexamples at the REV, ladder, elicit and disclosure boundaries. Confirmed the REV duplicate-target guard and the VT source-matching semantics in the pinned tree. Findings concern plan acceptance and evidence; no implementation or runtime conformance was exercised. Sequencing remains with RV-436."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-288"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "blocker"
+title = "The REV criterion requires duplicate modify rows the CLI refuses"
+detail = """
+Evidence at 58704ccb0. SL-288 design.md:491–492 requires one approved REV, and the table at :506–516 lists affected sections and excerpts. plan.toml:33–34 requires one REV and then a modify row per sec-5 target, enumerating ADR-015 §1, §4 and §5 and two SPEC-024 sections separately. commitment-ledger.toml:69–74 and plan.toml:40 reinforce the per-table-row reading. The REV command keys existing-target changes by (action, canonical target) and refuses a repeated pair (src/revision.rs:1090–1125). There is no §4 target distinct from ADR-015.
+
+Inference. After adding modify ADR-015 for §1, a second modify ADR-015 for §4 is refused. Grouping the three sections in one row works in the CLI but fails the stated row-by-row acceptance check. Require one modify row per entity with separately verified excerpts for every affected section, plus the new requirement create row. Compare those excerpts against the table's specific changes, including ADR-015 §5's gauge-only-without-prior condition and REQ-344's preserved claim-tier order and Pin/Human anchor gate."""
+disposition = "fix-now"
+response = "Verified: src/revision.rs build_existing_target_row refuses a second (action, target) row (OQ-1). PHASE-01/EX-2 now requires exactly one modify row per entity (ADR-015, SPEC-024, REQ-344, PRD-011) with a separate before/after excerpt per sec-5 table row, and names the ADR-015 §5 gauge-only-without-prior condition and the untouched REQ-344 claim-tier order and Pin/Human gate. VA-1 checks rows-per-entity plus excerpts."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified: src/revision.rs build_existing_target_row refuses a second (action, target) row (OQ-1). PHASE-01/EX-2 now requires exactly one modify row per entity (ADR-015, SPEC-024, REQ-344, PRD-011) with a separate before/after excerpt per sec-5 table row, and names the ADR-015 §5 gauge-only-without-prior condition and the untouched REQ-344 claim-tier order and Pin/Human gate. VA-1 checks rows-per-entity plus excerpts."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "The F-4 route still demands a reload the locked design forbids"
+detail = """
+Evidence at 58704ccb0. The current RV-434 F-4 response, quoted by SL-288 C-33 (commitment-ledger.toml:420–430), explicitly puts the probe in the first phase that connects a durable write to the real post-write corpus reload and describes both loads keeping diagnostics. The locked design puts the only disk read before the append and derives both pipelines in memory (design.md:246–253, :268–270, :308–314). PHASE-06/EX-4 requires that single read, but C-33's how and plan.md:47–51 silently substitute post-write disclosure for post-write corpus reload.
+
+Inference. Implementing the required single-read path leaves no host phase that literally satisfies the current response; adding a reload to fulfill the response would break the design and reopen concurrent-session attribution. Reconcile the routed obligation with the single-read design through the responsible review process. Preserve the command-level corrupt-superseder probe at the first durable-write integration and trace the refreshed response to it."""
+disposition = "fix-now"
+response = 'Verified: the RV-434 F-4 response still said "post-write corpus reload" and "both loads", contradicting the locked sec-3 single pre-write read. Amended RV-434 F-4 (responder amend turn) to the single-read wording and host constraint "first phase that wires a durable write to the post-write gauge disclosure"; probe obligation unchanged. Ledger: C-33 retired by intent variance, successor C-37 quotes the amended response; PHASE-06/EX-7 satisfies it.'
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Verified: the RV-434 F-4 response still said "post-write corpus reload" and "both loads", contradicting the locked sec-3 single pre-write read. Amended RV-434 F-4 (responder amend turn) to the single-read wording and host constraint "first phase that wires a durable write to the post-write gauge disclosure"; probe obligation unchanged. Ledger: C-33 retired by intent variance, successor C-37 quotes the amended response; PHASE-06/EX-7 satisfies it.'
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "Elicit exits exclude terminal questions but leave terminal evidence unprotected"
+detail = """
+Evidence at 58704ccb0. SL-288 design.md:366–377 and :526–529 explicitly retain terminal evidence for inference. The baseline resolver keeps terminal rows active (src/comparison/resolve.rs:462–469). C-15 starts its quote after the evidence-preservation sentence (commitment-ledger.toml:216–226). PHASE-03/EX-3 and EX-4 require terminal-free questions and full conflict payloads for live suspects (plan.toml:89–90). VT-1/VT-2 check band and source exclusions (plan.toml:95–96); C-05's sole exit is the REV requirement, PHASE-01/EX-4.
+
+Inference. A worker can strip ordinary active rows touching terminal entities from the evidence passed to elicit while reusing full quarantine diagnostics for live anchor reviews. A live pair whose determination depends on a closed item's anchor could then be re-offered. The terminal-role exclusions and payload check can all pass. Claim preservation of inference evidence in the code exits and verify a live pair whose expected determinacy changes when a needed terminal row is removed."""
+disposition = "fix-now"
+response = "Verified: sec-4 retains terminal evidence for inference and no code exit claimed it. Added C-38 (quote of the RFC-019 sentence) and PHASE-03/EX-7: rows touching terminal items remain in the pipeline and verdict system; a live pair determined only through a terminal row stays determined and is not offered. Proved by PHASE-03/VT-1 keyword terminal_evidence_still_determines_live_pair."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified: sec-4 retains terminal evidence for inference and no code exit claimed it. Added C-38 (quote of the RFC-019 sentence) and PHASE-03/EX-7: rows touching terminal items remain in the pipeline and verdict system; a live pair determined only through a terminal row stays determined and is not offered. Proved by PHASE-03/VT-1 keyword terminal_evidence_still_determines_live_pair."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "Shell proofs omit the successful disclosure on several write paths"
+detail = """
+Evidence at 58704ccb0. SL-288 design.md:186–205, :234–236 and :320–337 require the complete affected-member note through all write paths, with warning/refusal behavior determined by the validation path. PHASE-06/EX-1/3/4/6 claim this (plan.toml:172–177), but the proof table credits VT-1 and VT-2 (commitment-ledger.toml:552–558). Their named cases at plan.toml:184–185 cover a silent concurrent estimate write, corrupt-session record/withdraw/set cases, and successful clear. Neither VT calls for a clean multi-member compare-record note, an observed successful withdraw note, nor a positive retire-pin note. No VA checks the branch wiring or session-load reuse. The pin-retire branch returns separately in the baseline (src/commands/facet.rs:582–598).
+
+Inference. A worker can invoke GaugeCheck in each function but pass an empty touched set or the wrong session from pin retire. The clear witness still passes, and the other named cases do not observe that branch. A duplicate validation read can also pass the concurrent test if the post pipeline still uses the snapshot. Require observable clean-path assertions at representative independent append sites and an explicit review or instrumented check of the remaining branch wiring, exact IDs, output order, and reuse of the mandatory read."""
+disposition = "fix-now"
+response = "Accepted. Disclosure split into PHASE-06 (compare verbs) and PHASE-07 (value verbs). Clean-path witnesses added: record_multi_member_note_names_exact_ids, withdraw_discloses_revived_members (PHASE-06/VT-1), value_pin_retire_discloses_exact_ids and the clear note (PHASE-07/VT-1). PHASE-06/VA-1 and PHASE-07/VA-3 review each verb wiring for the session passed to disclose and the absence of a second session load; EX-4/EX-1 require the validation helpers to reuse the GaugeCheck sessions."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Disclosure split into PHASE-06 (compare verbs) and PHASE-07 (value verbs). Clean-path witnesses added: record_multi_member_note_names_exact_ids, withdraw_discloses_revived_members (PHASE-06/VT-1), value_pin_retire_discloses_exact_ids and the clear note (PHASE-07/VT-1). PHASE-06/VA-1 and PHASE-07/VA-3 review each verb wiring for the session passed to disclose and the absence of a second session load; EX-4/EX-1 require the validation helpers to reuse the GaugeCheck sessions."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "major"
+title = "State and conflict proofs miss the behavior the exits claim"
+detail = """
+Evidence at 58704ccb0. SL-288 design.md:390–410 and :437–458 require a positive-yield Comparison or AnchorReview to select Candidates, zero yield on sizing probes and claim reprobes, and a count of both conflict kinds regardless of yield. PHASE-04/EX-1 and EX-2 state those rules (plan.toml:116–117), but VT-1 names two no-yield sizing states plus an off-band witness with only anchor reviews. VT-2 asks for the footer, target-pool check and a render string, and VT-3 expects only presence of the JSON key and no empty fields (plan.toml:126–128, commitment-ledger.toml:524–534). The existing positive comparison is observable in tests/e2e_compare_elicit.rs:663–697; that witness cannot distinguish the anchor-review branch.
+
+Inference. The named proofs could accept a state predicate that considers only comparisons, a positive displayed yield on ClaimReprobe that the state predicate ignores, or a conflict count that omits ClaimReprobe entries. They could also accept a serializer that always emits zero and a human renderer with punctuation in source but no positive suffix in output. Link a witness for each qualifying kind in the state decision, assert zero yield for the non-qualifying kinds, and exercise a mixed-count fixture through the real human and JSON renderers. Pin an independently expected nonzero value and the always-present numeric zero with its human omission."""
+disposition = "fix-now"
+response = "Accepted. PHASE-04/EX-1 now requires a witness per qualifying kind (positive comparison; positive anchor review with no comparison) and zero yield for probes and reprobes; EX-2 requires a mixed fixture (anchor reviews + claim reprobe) with an independently expected nonzero count through the real human and JSON renderers, plus the zero case (suffix omitted, numeric 0 emitted). VT-1 adds positive_anchor_review_alone_sets_candidates and claim_reprobe_counts_as_pending_conflict; VT-3 now expects the rendered suffix."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. PHASE-04/EX-1 now requires a witness per qualifying kind (positive comparison; positive anchor review with no comparison) and zero yield for probes and reprobes; EX-2 requires a mixed fixture (anchor reviews + claim reprobe) with an independently expected nonzero count through the real human and JSON renderers, plus the zero case (suffix omitted, numeric 0 emitted). VT-1 adds positive_anchor_review_alone_sets_candidates and claim_reprobe_counts_as_pending_conflict; VT-3 now expects the rendered suffix."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "major"
+title = "The F-4 proof does not establish that the missing edge changes the answer"
+detail = """
+Evidence at 58704ccb0. RV-434 F-4's response and SL-288 PHASE-06/EX-7 require a present-but-unparseable superseder whose missing lifecycle fact changes the answer (plan.toml:178). VT-3's expectations and its only two keywords require a named fixture and incomplete warning, with no check that the edge changes the gauge answer (plan.toml:186, commitment-ledger.toml:560–562). This same witness is the sole linked proof for EX-5, which also requires the explicit readable-only empty result (plan.toml:176). An unreadable entity is skipped by src/catalog/scan.rs:179–203; the relevant fact would otherwise come from its outbound edge (src/priority/graph.rs:538–559).
+
+Inference. A malformed row with an irrelevant supersedes edge can pass a warning-only test. So can a command that emits the warning but drops the result body entirely, if the test merely rules out a clean result. Seed a readable superseder as a control and prove the independently expected affected set differs when its metadata is made unreadable, with the same valid write in both cases. Exercise the incomplete empty form explicitly if the corrupt-superseder fixture produces a nonempty set."""
+disposition = "fix-now"
+response = 'Accepted. PHASE-06/EX-7 adds a control: the same valid write with the superseder readable yields an independently expected, different member set, so the missing lifecycle fact demonstrably changes the answer. EX-5 requires both incomplete forms (nonempty list and "none found among readable entities"). VT-3 keywords add readable_superseder_control and the empty-form text.'
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Accepted. PHASE-06/EX-7 adds a control: the same valid write with the superseder readable yields an independently expected, different member set, so the missing lifecycle fact demonstrably changes the answer. EX-5 requires both incomplete forms (nonempty list and "none found among readable entities"). VT-3 keywords add readable_superseder_control and the empty-form text.'
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "The F-4 quote omits the response's final newline"
+detail = """
+Evidence. Parsing SL-288 commitment-ledger.toml at 58704ccb0 with TOML semantics yields a 994-character C-33 quote (lines 420–426). The full response returned by `doctrine review show RV-434 -f F-4 --json` has 995 characters. The values are identical except for one terminal LF in the response. `lib:reference/commitment-ledger.md` § Rules and § Refresh after a design revision require whole-response equality, and `quote` is immutable.
+
+Inference. A trimmed comparison would classify this row as current when the contract classifies it as stale. Preserve the historical quote and use the contract's retirement/successor path against the current authorized response."""
+disposition = "fix-now"
+response = "Verified: the response ends in LF and the C-33 literal closed without it. C-33 is retired (it was also stale per F-2); C-37 quotes the amended response with its trailing newline, and the cross-check now compares by equality."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified: the response ends in LF and the C-33 literal closed without it. C-33 is retired (it was also stale per F-2); C-37 quotes the amended response with its trailing newline, and the cross-check now compares by equality."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "Sizing exits miss wire compatibility and the proofs can discard eligible targets"
+detail = """
+Evidence at 58704ccb0. SL-288 design.md:466–486 preserves four label spellings, the JSON target object containing only id and estimate, and prior-only subject suppression. Design.md:628–631 requires both a closed-only negative and a live off-band fallback witness. PHASE-04/EX-4/5 (plan.toml:119–120) require the map and formatter and equal pools under both knob settings, but omit the labels and JSON shape as acceptance conditions. PHASE-03/VT-2 and PHASE-04/VT-2/3 (plan.toml:96, :127–128) name terminal exclusion, equality under the knob, an added conflict field and empty-string negatives without specifying the positive fallback or target wire shape. The existing serializer emits only id and estimate (src/commands/compare.rs:1328).
+
+Inference. A worker can serialize tier as a third target key, change pin's label, or preserve the in-band path while the shell strips live off-band fallback inputs under both settings. The existing synthetic fallback unit in src/priority/elicit.rs:2223 does not pass through that shell. An equality check and closed-only negative can pass all three changes. Claim the wire shape and label spellings, and require independently expected live target IDs under both settings, including the off-band fallback and the prior-only subject case."""
+disposition = "fix-now"
+response = "Accepted. Added C-40 (label spellings) and C-41 (JSON target {id, estimate}) on PHASE-04/EX-4, and C-43 (closed-only negative + live off-band fallback). PHASE-04/EX-5 now requires independently stated live target ids under both demote settings, in-band and off-band fallback, plus the prior-only subject case, through build_elicit_inputs. VT-3 asserts the target object shape."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Added C-40 (label spellings) and C-41 (JSON target {id, estimate}) on PHASE-04/EX-4, and C-43 (closed-only negative + live off-band fallback). PHASE-04/EX-5 now requires independently stated live target ids under both demote settings, in-band and off-band fallback, plus the prior-only subject case, through build_elicit_inputs. VT-3 asserts the target object shape."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = "The independent-oracle commitment has no exit across most test phases"
+detail = """
+Evidence at 58704ccb0. SL-288 design.md:572–574 requires every test to state independently expected output. C-34 links only PHASE-02/EX-4 and PHASE-05/EX-3 and calls the proof weak (commitment-ledger.toml:449–460). Its note says the rule is checked at each phase's review, while PHASE-03, PHASE-04 and PHASE-06 have neither an exit nor a proof for that review (plan.toml:86–99, :115–131, :171–188). The VT gate checks substrings in raw source (src/vtgate.rs:127–134).
+
+Inference. A test can compare two builds of an equally truncated sizing pool or just run the same faulty helper for both the actual and expected set. The gate and that test can both pass. Attach the commitment to acceptance criteria for the affected tests, or give a named VA the assertion review and link it; C-34's existing weak verdict accurately describes the current mapping."""
+disposition = "fix-now"
+response = "Accepted. Every code phase now carries an exit for independent test oracles (PHASE-03/EX-8, PHASE-04/EX-9, PHASE-06/EX-11, PHASE-07/EX-7, plus the existing PHASE-02/EX-4 and PHASE-05/EX-3), each proved by an agent review of the new tests (VA). C-34 links all six and its verdict is now proportionate."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Every code phase now carries an exit for independent test oracles (PHASE-03/EX-8, PHASE-04/EX-9, PHASE-06/EX-11, PHASE-07/EX-7, plus the existing PHASE-02/EX-4 and PHASE-05/EX-3), each proved by an agent review of the new tests (VA). C-34 links all six and its verdict is now proportionate."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "minor"
+title = "The ladder proofs leave reason payloads and shared use underchecked"
+detail = """
+Evidence at 58704ccb0. SL-288 design.md:125–129 preserves the value reason mappings, rater counts and bounds, and :163–168 specifically preserves the human equal judgement in the component's rater split. The current ValueProjected carries bounds and a human/agent split, and ValueGauge carries the judgement count (src/priority/surface.rs:957–975). PHASE-02/EX-1 and EX-3/4 (plan.toml:59–62) check source labels, the shared call, and caller gates, while VT-1/2 (plan.toml:67–68) name an anchored projection test, a gauge-only test and caller presence/absence tests. No expected payload count or bound is given. Separately, design.md:57–60 and :207–209 require disclosure to use explain's reason; PHASE-05/EX-3 requires the same output classification without demanding the resolver call or assigning a structural check (plan.toml:149–154).
+
+Inference. Switching gauge judgements to zero while preserving the source token, or copying the value ladder into gauge_members while passing all current fixtures, can satisfy the listed proof shapes. Claim preservation of the reason details with independent expected payloads. Require review of both readers and the disclosure core to verify that they use the shared reason or classifier at the stated seams."""
+disposition = "fix-now"
+response = "Accepted. Added C-42 and PHASE-02/EX-7: ValueProjected bounds and rater split (including a human --equal in an anchor-free component) and ValueGauge judgement count asserted with stated values (VT-2 reason_payloads_preserved). Added C-39 and PHASE-05/EX-3: gauge_members calls resolve_value_reason and walks no ladder; PHASE-05/VA-1 reads all three readers for that."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Added C-42 and PHASE-02/EX-7: ValueProjected bounds and rater split (including a human --equal in an anchor-free component) and ValueGauge judgement count asserted with stated values (VT-2 reason_payloads_preserved). Added C-39 and PHASE-05/EX-3: gauge_members calls resolve_value_reason and walks no ladder; PHASE-05/VA-1 reads all three readers for that."
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "minor"
+title = "The protected-symbol proof checks file statistics instead of the diff"
+detail = """
+Evidence at 58704ccb0. SL-288 design.md:560–564 preserves the projection's placement maths, the root loader and priority weights as well as three whole files. PHASE-06/EX-8 claims this, but its sole proof VA-1 specifies `git log --format=%H --grep SL-288` and `git show --stat` (plan.toml:179, :187, commitment-ledger.toml:564–566). PHASE-05 is allowed to edit project.rs and PHASE-02 edits graph.rs (design.md:552–555), so a file change is expected at both a protected and a changed seam.
+
+Inference. A patch that changes the component accessor and placement formula in one file, or changes value_rung and the root loader in another, has an expected-looking stat. A matching commit is only a positive control for log selection and cannot establish selection completeness or untouched symbols. Inspect hunks and symbol bodies over the slice's actual commit range for this exit."""
+disposition = "fix-now"
+response = "Accepted. The freeze check moved to PHASE-07/EX-4 (the last phase) and is now a hunk-level git diff from the plan commit to HEAD over the protected files and symbol bodies, with every project.rs and graph.rs hunk inspected (VA-1)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. The freeze check moved to PHASE-07/EX-4 (the last phase) and is now a hunk-level git diff from the plan commit to HEAD over the protected files and symbol bodies, with every project.rs and graph.rs hunk inspected (VA-1)."
+
+[[finding]]
+id = "F-12"
+status = "answered"
+severity = "minor"
+title = "The coverage census leaves live explain unmapped and five gate exits unproved"
+detail = """
+Evidence at 58704ccb0. All 36 governing rows have valid exit references and all 21 verification rows have valid proof rows. The reverse census leaves PHASE-02/EX-6, PHASE-03/EX-6, PHASE-04/EX-8, PHASE-05/EX-4, and PHASE-06/EX-10 without a commitment or proof. PHASE-06/EX-9 has VA-2 but no commitment. plan.md:69–72 explains its origin in the slice scope, while design.md:173–174 says the live IMP-431 item now has a human value and the intended transition is fixture-only. See the cross-check in lib:reference/commitment-ledger.md § Authoring procedure.
+
+Inference. A reviewer following only the proof table can miss whether each required gate was run for that phase. The live check passes on the baseline for a known reason and cannot verify the gauge-to-prior outcome. Give the procedural exits auditable gate evidence and explicitly resolve the scope-only check as a preservation witness or revise its acceptance basis."""
+disposition = "fix-now"
+response = "Accepted. Gate exits now require the gate run to be recorded in the phase notes; plan.md states they are procedural with that evidence. The live IMP-431 check (now PHASE-07/EX-5) is reframed as a preservation witness; the gauge-to-prior change is proved by the PHASE-02 fixture."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Gate exits now require the gate run to be recorded in the phase notes; plan.md states they are procedural with that evidence. The live IMP-431 check (now PHASE-07/EX-5) is reframed as a preservation witness; the gauge-to-prior change is proved by the PHASE-02 fixture."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -222,6 +222,7 @@ They are never put to
 a person as the subject or the target of a question. The shell passes
 `ElicitInputs.terminal: BTreeSet<String>`.'''
 satisfied_by = ["PHASE-03/EX-3"]
+needs = ["C-13"]
 how = "all five sec-4 source-table rows: band (comparison, sizing subject) via rankable; anchor-review and claim-reprobe skip terminal; sizing target pool excludes terminal in band and corpus-median fallback"
 verdict = "proportionate"
 
@@ -279,6 +280,7 @@ quote = '''
 - `SizingTarget.tier_label: String` becomes `tier: ClaimTier`. The local
   `tier_fn` closure is deleted.'''
 satisfied_by = ["PHASE-04/EX-4"]
+needs = ["C-15"]
 how = "estimate_anchored_targets becomes BTreeMap<String, ClaimTier> from estimate_claims.anchored minus terminal; one claim_tier_label used by probe reason and size: line"
 verdict = "proportionate"
 
@@ -340,7 +342,7 @@ the affected value components whose value now resolves to the gauge. It
 prints the names on stderr, after the write's normal stdout line. It prints
 nothing when no such member exists, and only when the check read the whole
 corpus.'''
-satisfied_by = ["PHASE-06/EX-1"]
+satisfied_by = ["PHASE-06/EX-1", "PHASE-07/EX-3"]
 how = "GaugeCheck::disclose prints the note on stderr after the stdout line; silence only on a clean full read with no gauge member"
 needs = ["C-24"]
 gated_by = ["PHASE-06/EN-1"]
@@ -353,7 +355,7 @@ source = { section = "sec-3", heading = "Target behaviour (DEC-424)" }
 quote = '''
 Only a human or pin value calibrates a component. An agent value never
 anchors projection (REV-024), so the hint names `--rater human`.'''
-satisfied_by = ["PHASE-06/EX-2"]
+satisfied_by = ["PHASE-06/EX-2", "PHASE-07/EX-3"]
 how = "hint line `calibrate with: doctrine value set <id> <magnitude> --rater human`, asserted in a shell test"
 verdict = "proportionate"
 
@@ -365,7 +367,7 @@ quote = '''
 Every verb that writes comparison rows (`compare record`, `compare withdraw`,
 `value set`, `value pin` with or without `--retire`, `value clear`) runs this
 one rule. No verb has its own domain logic.'''
-satisfied_by = ["PHASE-06/EX-3"]
+satisfied_by = ["PHASE-06/EX-3", "PHASE-07/EX-1"]
 how = "all five verbs (six paths with pin --retire) call GaugeCheck::read before and disclose after the append; no verb inspects domain"
 verdict = "proportionate"
 
@@ -376,7 +378,7 @@ source = { section = "sec-3", heading = "Why both before and after, and from one
 quote = '''
 The verb reads the corpus once, before it writes: the entity scan (for
 lifecycle statuses) and the ledger sessions.'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-06/EX-4", "PHASE-07/EX-1"]
 how = "GaugeCheck::read is the one scan + session load; post pipeline built in memory from those sessions plus the write's own; concurrent_disjoint_append_not_attributed"
 verdict = "proportionate"
 
@@ -413,7 +415,7 @@ quote = '''
 - **The disclosure adds no new way for a write to fail.** Whether the
   ledger read is mandatory depends on the write's validation path today,
   not on the verb:'''
-satisfied_by = ["PHASE-06/EX-6"]
+satisfied_by = ["PHASE-06/EX-6", "PHASE-07/EX-2"]
 how = "per sec-3 path table: mandatory paths keep their refusal and reuse the sessions; advisory paths append then warn in place of the note; exit 0 after a successful write"
 verdict = "proportionate"
 
@@ -441,8 +443,8 @@ projection's placement maths, `src/priority/render.rs` (the `ValueGauge` text
 already names the gauge), `load_comparison_pipeline_for_root` (its discarded
 diagnostics are pre-existing debt, recorded in sec-8; the new path does not
 use it), and priority weights.'''
-satisfied_by = ["PHASE-06/EX-8"]
-how = "commit-scoped git log over the slice's commits shows no change to claims.rs, resolve.rs, render.rs or the loader/weights"
+satisfied_by = ["PHASE-07/EX-4"]
+how = "hunk-level diff from the plan commit to HEAD over the protected files and symbol bodies (RV-435 F-11), run last in serial order (RV-436 F-1)"
 verdict = "proportionate"
 note = "render.rs: compare.rs owns the elicit render (tier label, footer), so sec-4's render work does not touch render.rs."
 
@@ -454,10 +456,10 @@ quote = '''
 Each test states its expected
 output independently. None passes by comparing two outputs of the code under
 test.'''
-satisfied_by = ["PHASE-02/EX-4", "PHASE-05/EX-3"]
+satisfied_by = ["PHASE-02/EX-4", "PHASE-03/EX-8", "PHASE-04/EX-9", "PHASE-05/EX-3", "PHASE-06/EX-11", "PHASE-07/EX-7"]
 how = "bound on the two phases where self-comparison is the live temptation (score vs reason; pre vs post pipelines)"
-verdict = "weak"
-note = "Applies to every phase's tests; checked at each phase's review, not by a gate."
+verdict = "proportionate"
+note = "Each code phase carries an exit for it, proved by an agent review of the new tests' assertions (RV-435 F-9)."
 
 [[commitment]]
 id = "C-35"
@@ -483,6 +485,88 @@ satisfied_by = ["PHASE-04/EX-7"]
 how = "agent runs compare elicit (human + JSON) on the live corpus after PHASE-04 and records the output in notes.md"
 verdict = "proportionate"
 
+# ── added at plan review (RV-435, RV-436) ───────────────────────────────────
+
+[[commitment]]
+id = "C-37"
+kind = "explicit"
+source = { review = "RV-434", finding = "F-4" }
+quote = '''
+Verified: load_comparison_pipeline_for_root passes a throwaway diagnostics vector to scan_entities. Design sec-3 now forbids that wrapper on the disclosure path: the one pre-write read (GaugeCheck::read) keeps scan diagnostics, and both pipelines are built in memory from it; any unreadable entity leads the note with an incomplete-coverage line naming it, and an empty result is never printed as clean. Probe: must hold against a present-but-unparseable entity whose missing lifecycle fact (a supersedes edge on a member) changes the answer; need not hold against a corrupt ledger file the pipeline load itself rejects (that is the load-failure warning). The criterion must assert a valid record succeeds, stderr names the unreadable entity and says incomplete, and no clean result is printed. Host-phase constraint: the first phase that wires a durable write to the post-write gauge disclosure. The pre-existing wrapper debt is recorded in sec-8 as follow-up.
+Follow-up tracked: the loader site is added to ISS-492 (scan callers drop diagnostics), which owns that class.
+'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "criterion cites RV-434 F-4 inline on PHASE-06, the first phase that wires a durable write (compare record) to the post-write gauge disclosure; a readable-superseder control proves the missing fact changes the answer"
+needs = ["C-31"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-38"
+kind = "explicit"
+source = { section = "sec-4", heading = "Frontier (inq-4, inq-10)" }
+quote = '''
+Terminal items stay in the
+comparison system as evidence for inference (RFC-019).'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "terminal rows stay in the pipeline and verdict system; a live pair determined only through a terminal row stays determined and is not offered"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-39"
+kind = "explicit"
+source = { section = "sec-3", heading = "Target behaviour (DEC-424)" }
+quote = '''
+"Resolves to the gauge" means `resolve_value_reason` returns `ValueGauge`.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "gauge_members classifies by calling resolve_value_reason over post; agent review confirms no third ladder walk"
+needs = ["C-10"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-40"
+kind = "explicit"
+source = { section = "sec-4", heading = "Sizing-target tier (inq-9)" }
+quote = '''
+- One `fn claim_tier_label(ClaimTier) -> &'static str` returns the existing
+  labels (`pin`, `human claim`, `agent claim`, `migrated claim`).'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "exact label spellings asserted"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-41"
+kind = "explicit"
+source = { section = "sec-4", heading = "Sizing-target tier (inq-9)" }
+quote = '''
+An empty label can no longer be represented. JSON is unaffected: its
+`target` object carries `id` and `estimate` only.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "tier is a ClaimTier, not a string; e2e asserts the JSON target object is {id, estimate}"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-42"
+kind = "explicit"
+source = { section = "sec-2", heading = "One ladder, two readers" }
+quote = '''
+The rater-count and bound helpers stay where they are.'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "ValueProjected bounds and rater split, and ValueGauge judgement count, asserted with stated values"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-43"
+kind = "implicit"
+source = { section = "sec-7", heading = "Verification" }
+quote = '''
+- `terminal_target_never_offered`: with only a closed, human-estimated item
+  as a target, no probe is offered against it. A live target outside the band
+  is chosen instead when one exists.'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-04/EX-5"]
+how = "closed-only negative and live off-band fallback, through build_elicit_inputs (the shell owns the terminal pool filter); repeated under both demote settings in PHASE-04"
+needs = ["C-15"]
+verdict = "proportionate"
+
 # ── proofs ──────────────────────────────────────────────────────────────────
 
 [[proof]]
@@ -495,11 +579,11 @@ proves = ["PHASE-01/EX-5"]
 
 [[proof]]
 criterion = "PHASE-02/VT-1"
-proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3"]
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4"]
 
 [[proof]]
 criterion = "PHASE-02/VT-2"
-proves = ["PHASE-02/EX-3", "PHASE-02/EX-4"]
+proves = ["PHASE-02/EX-3", "PHASE-02/EX-4", "PHASE-02/EX-7"]
 
 [[proof]]
 criterion = "PHASE-02/VA-1"
@@ -507,7 +591,7 @@ proves = ["PHASE-02/EX-5"]
 
 [[proof]]
 criterion = "PHASE-03/VT-1"
-proves = ["PHASE-03/EX-1", "PHASE-03/EX-2"]
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-7"]
 
 [[proof]]
 criterion = "PHASE-03/VT-2"
@@ -520,6 +604,10 @@ proves = ["PHASE-03/EX-1"]
 [[proof]]
 criterion = "PHASE-03/VA-2"
 proves = ["PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VA-3"
+proves = ["PHASE-03/EX-8"]
 
 [[proof]]
 criterion = "PHASE-04/VT-1"
@@ -542,6 +630,10 @@ criterion = "PHASE-04/VA-2"
 proves = ["PHASE-04/EX-7"]
 
 [[proof]]
+criterion = "PHASE-04/VA-3"
+proves = ["PHASE-04/EX-9"]
+
+[[proof]]
 criterion = "PHASE-05/VT-1"
 proves = ["PHASE-05/EX-1"]
 
@@ -550,24 +642,40 @@ criterion = "PHASE-05/VT-2"
 proves = ["PHASE-05/EX-2", "PHASE-05/EX-3"]
 
 [[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-3"]
+
+[[proof]]
 criterion = "PHASE-06/VT-1"
-proves = ["PHASE-06/EX-1", "PHASE-06/EX-3", "PHASE-06/EX-4", "PHASE-06/EX-6"]
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-3", "PHASE-06/EX-4", "PHASE-06/EX-6"]
 
 [[proof]]
 criterion = "PHASE-06/VT-2"
-proves = ["PHASE-06/EX-2", "PHASE-06/EX-3", "PHASE-06/EX-6"]
+proves = ["PHASE-06/EX-4"]
 
 [[proof]]
 criterion = "PHASE-06/VT-3"
-proves = ["PHASE-06/EX-5", "PHASE-06/EX-7"]
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-5", "PHASE-06/EX-7"]
 
 [[proof]]
 criterion = "PHASE-06/VA-1"
-proves = ["PHASE-06/EX-8"]
+proves = ["PHASE-06/EX-3", "PHASE-06/EX-4", "PHASE-06/EX-11"]
 
 [[proof]]
-criterion = "PHASE-06/VA-2"
-proves = ["PHASE-06/EX-9"]
+criterion = "PHASE-07/VT-1"
+proves = ["PHASE-07/EX-1", "PHASE-07/EX-2", "PHASE-07/EX-3"]
+
+[[proof]]
+criterion = "PHASE-07/VA-1"
+proves = ["PHASE-07/EX-4"]
+
+[[proof]]
+criterion = "PHASE-07/VA-2"
+proves = ["PHASE-07/EX-5"]
+
+[[proof]]
+criterion = "PHASE-07/VA-3"
+proves = ["PHASE-07/EX-1", "PHASE-07/EX-7"]
 
 # ── variances ───────────────────────────────────────────────────────────────
 
@@ -576,4 +684,27 @@ commitment = "C-13"
 class = "realisation"
 change = "sec-4 counts four sites; the tree has a fifth live copy of actionable && !promoted in src/priority/findings.rs (frontier_order_of). rankable replaces it too. Intent (one predicate, no live copies) holds."
 basis = "plan-time re-grep, 2026-12-04"
+phase = "plan"
+
+[[variance]]
+commitment = "C-33"
+class = "intent"
+change = "RV-434 F-4's response was amended: the host phase is the first that wires a durable write to the post-write gauge disclosure (single pre-write read), not a post-write corpus reload, matching the locked sec-3. The old quote also lacked the response's trailing newline (RV-435 F-7)."
+basis = "RV-434 F-4 amend turn (responder), prompted by RV-435 F-2"
+phase = "plan"
+retires = true
+successor = "C-37"
+
+[[variance]]
+commitment = "C-28"
+class = "realisation"
+change = "GaugeCheck needs a pipeline built from an in-memory scan plus sessions, but comparison_status_map is private to graph.rs and load_comparison_pipeline reads the ledger itself. A new graph.rs seam (pipeline from scanned entities + sessions + cfg) serves both load_comparison_pipeline and GaugeCheck, so compare.rs copies no status-map logic. sec-6 listed graph.rs for value_rung only."
+basis = "RV-436 F-2"
+phase = "plan"
+
+[[variance]]
+commitment = "C-27"
+class = "realisation"
+change = "GaugeCheck::disclose returns the note lines and the verb prints them (unit tests cannot capture process stderr); record_anchor and record_tombstones return the appended session; the verbs' own session loads (validate_supersedes, run_withdraw, active_value_anchors, anchor supersedes validation) reuse GaugeCheck's read. Disclosure wiring is split across PHASE-06 (compare verbs) and PHASE-07 (value verbs)."
+basis = "RV-436 F-3, F-4"
 phase = "plan"

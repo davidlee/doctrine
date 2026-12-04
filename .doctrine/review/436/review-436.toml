@@ -1,0 +1,295 @@
+id    = 436
+slug  = "sl-288-plan-review-sequencing"
+title = "SL-288 plan review — sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Sequencing pass on SL-288 plan at 58704ccb0, run against the tree. Read: design.md, plan.toml, plan.md, commitment-ledger.toml. Also read the sources: src/priority/{graph,surface,elicit,channels,partition}.rs, src/comparison/{store,project,wire}.rs, src/commands/{compare,facet}.rs, src/catalog/scan.rs, tests/e2e_{compare_elicit,value_claims}.rs.
+
+Checked and found sound:
+- Phase order agrees with C-01, C-07, C-14, C-24, C-25 and C-33 needs/gated_by.
+- PHASE-02's ladder change moves only score/band order, and its own EX-5 attributes that. No elicit test depends on a later phase. Elicit core reads projection, not the ladder, and the e2e elicit fixtures carry no agent value priors.
+- PHASE-03 keeps the D15 any-entries rule, so its band changes stay self-consistent. The anchor_review_not_k_gated witness (elicit.rs:1752) is rewritten in PHASE-04, which owns it.
+- A garbage session file is injectable: load_sessions fails on parse (store.rs:58-65). Scan diagnostics carry entity_key (catalog/scan.rs:181-187). The e2e files capture stderr, so PHASE-04/VT-3 and PHASE-06/VT-3 are reachable.
+- ElicitInputs and SizingInputs have one test constructor each (elicit.rs:1369, 1407), so adding fields is cheap.
+
+Raised:
+- F-1: slice-wide EX-8 is hosted on a phase that is not guaranteed last.
+- F-2: unplanned graph.rs pipeline-from-sessions seam.
+- F-3: stderr assertions are unreachable from unit tests.
+- F-4: PHASE-06 is oversized, with hidden helper re-plumbing.
+- F-5: home of the sizing-target terminal filter is ambiguous across 03/04.
+- F-6: missing needs edges C-20→C-15 and C-15→C-13.
+- F-7: PHASE-02/VT-2 score half is unreachable from surface.rs.
+- F-8: missed parallel candidate.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-288"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "PHASE-06/EX-8 slice-wide not-changed tripwire assumes PHASE-06 lands last; the plan's parallel tracks let it run before PHASE-03/04 commits exist"
+detail = """
+Expected: a slice-wide check (C-30, design sec-6 "Not changed") is hosted where every slice commit already exists — the last phase by construction, or audit.
+
+Observed (evidence):
+- plan.toml PHASE-06/EX-8 + VA-1: commit-scoped `git log --grep SL-288` over "SL-288's commits" must show no change to claims.rs, resolve.rs, render.rs, load_comparison_pipeline_for_root, placement maths, weights.
+- plan.toml PHASE-06 entrance_criteria: only EN-1 "PHASE-05 completed". Nothing gates on PHASE-04.
+- plan.md "Parallel candidates": after PHASE-02 the elicit track (03→04) and the disclosure track (05→06) "share no commitment dependency" and may be parallelised.
+- So under the plan's own parallel schedule PHASE-06 can conclude while PHASE-03/04 are unstarted or in flight; VA-1 then audits an incomplete commit set and certifies EX-8 prematurely.
+- The elicit track is the likelier one to stray into a frozen file: src/priority/render.rs already holds four ClaimTier→label matches (render.rs:712, 871, 921, 1029), and PHASE-04/EX-4 introduces `claim_tier_label`; a DRY-minded worker in PHASE-04 would reach for render.rs. That is exactly the file EX-8 protects, and EX-8 would already be green.
+
+Inference: the serial default happens to put PHASE-06 last, but the plan advertises the parallel order without guarding this criterion.
+
+Fix options: (a) add PHASE-06/EN-2 "PHASE-04 completed" whenever EX-8 stays on PHASE-06 (and say parallelism ends before PHASE-06 exits); or (b) move the tripwire to /audit (slice-wide by nature) and drop it from PHASE-06; or (c) put the same check on PHASE-04 as well. Same consideration applies, more weakly, to EX-9 (live explain IMP-431) — ladder-only, so harmless anywhere.
+"""
+disposition = "fix-now"
+response = "Accepted. Execution is serial; PHASE-06/EN-2 requires PHASE-04 complete, and the freeze check moved to PHASE-07 (last)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Execution is serial; PHASE-06/EN-2 requires PHASE-04 complete, and the freeze check moved to PHASE-07 (last)."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "PHASE-06 cannot build the pre/post pipelines from src/commands/compare.rs without an unplanned graph.rs seam (or a parallel copy of load_comparison_pipeline)"
+detail = """
+Expected: every module a phase must change is named in the phase (and in design sec-6 Code impact), especially a seam on which the RV-434 F-4 probe depends.
+
+Observed (evidence):
+- GaugeCheck must build pre = pipeline(sessions) and post = pipeline(sessions + own) in memory (design sec-3; PHASE-06/EX-4). The in-memory constructor is `comparison::pipeline_from_sessions` (src/comparison/store.rs:262), which takes 8 args: `statuses: &StatusMap`, est anchors, value ProjectionCfg, est ProjectionCfg, facet_uppers, margin, estimate_skew.
+- The only production derivation of those args is `load_comparison_pipeline` (src/priority/graph.rs:466-511), and it does not take sessions: it calls `comparison::load_pipeline(root, ...)`, which reads the ledger from disk itself (store.rs:240).
+- The StatusMap builder `comparison_status_map` is a private `fn` in graph.rs (graph.rs:538). graph.rs:520-536 explains why it must live there (ADR-001 layering: it needs `partition::status_class` + `ScannedEntity`).
+- So compare.rs can reach neither the status map nor the param derivation. PHASE-06 must either add a pub(crate) sessions-taking variant in graph.rs (for example, split `load_comparison_pipeline` into scan→args + `pipeline_from_sessions`), or copy the derivation into compare.rs. The second is a parallel implementation, and it would drift from scoring's pipeline.
+- Design sec-6 lists graph.rs only for `ValueRung`/`value_rung`. PHASE-06's objective and EX-1..EX-10 do not mention graph.rs. EX-8 freezes `load_comparison_pipeline_for_root` only, so the split is allowed, but nothing plans it.
+- PHASE-06/VT-3 (the F-4 probe) depends on exactly this map. The unparseable entity's lost `supersedes` edge matters only through `comparison_status_map`'s Superseded entries (graph.rs:555-570).
+- Inference: PHASE-05's pure tests will hand-build StatusMaps and call `pipeline_from_sessions` directly. They will go green while the production constructor is still unwritten, so the gap surfaces only mid-PHASE-06.
+
+Fix: name the graph.rs seam, either in PHASE-05 (so the pure core and its tests use the same constructor production will use) or as a PHASE-06 exit criterion, and record a sec-6 realisation variance in the commitment ledger.
+"""
+disposition = "fix-now"
+response = "Verified: comparison_status_map is private (graph.rs:538) and load_comparison_pipeline reads the ledger itself. PHASE-06/EX-4 now requires a new graph.rs seam building a Pipeline from (scanned entities, sessions, cfg), shared by load_comparison_pipeline, so compare.rs copies no status-map logic. Recorded as a realisation variance on C-28 (sec-6 named graph.rs for value_rung only). VT-2 on graph.rs."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified: comparison_status_map is private (graph.rs:538) and load_comparison_pipeline reads the ledger itself. PHASE-06/EX-4 now requires a new graph.rs seam building a Pipeline from (scanned entities, sessions, cfg), shared by load_comparison_pipeline, so compare.rs copies no status-map logic. Recorded as a realisation variance on C-28 (sec-6 named graph.rs for value_rung only). VT-2 on graph.rs."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "PHASE-06 VT-1/VT-2 assert stderr content from in-process unit tests in src/commands/*.rs, which cannot capture what the verbs print"
+detail = """
+Expected: each VT row's test_file can observe the behaviour it names.
+
+Observed (evidence):
+- PHASE-06/VT-1 (src/commands/compare.rs) and VT-2 (src/commands/facet.rs) prove EX-1 (note on stderr after the stdout line), EX-2 (hint line `--rater human`) and EX-6 (advisory path "append, then warn in place of the note"). Their keyword tests include `plain_record_with_unreadable_session_appends_and_warns`, `plain_value_set_with_unreadable_session_appends_and_warns` and `value_clear_last_anchor_discloses_gauge_members` (commitment-ledger [[proof]] rows for PHASE-06/VT-1 and VT-2).
+- The verbs write straight to the process streams: `writeln!(std::io::stderr(), ...)` (facet.rs:542, 610) and `writeln!(std::io::stdout(), ...)` (compare.rs run_capture ~385, run_withdraw, facet.rs run_value_*). An in-process `#[test]` cannot capture either stream.
+- House pattern: shell-level warnings are tested through the pure string builder. `scoring_inert_warning` (facet.rs:470) is asserted in `value_anchor_warn_posture_mirrors_all_kinds` (facet.rs:980), and that test checks only the append through the verb. Stream content is asserted black-box: tests/e2e_value_claims.rs:71 `stderr(&Output)`.
+- Design sec-3 gives `GaugeCheck::disclose(&self, own: &ComparisonSession)` with no return type. If disclose prints, the unit tests can assert only that the session landed. The "warns", "discloses" and hint-text halves would pass vacuously, or the tests could not be written as named.
+- The concurrency test is in the same position. `concurrent_disjoint_append_not_attributed` must drive read → foreign append → own append → disclose by hand, because run_capture has no hook between read and append. It can assert "stays silent" only if disclose returns its result.
+
+Fix: have PHASE-06 state the seam, for example `GaugeCheck::disclose` returns a `Disclosure` / rendered `Option<String>` (or writes to an injected `impl Write`) that the verb prints. Alternatively, move the stderr assertions for EX-1/EX-2/EX-6 to a tests/e2e_* file, which already captures stderr.
+"""
+disposition = "fix-now"
+response = "Verified: the verbs write to process stderr (facet.rs:542). GaugeCheck::disclose returns the note lines and the verb prints them (PHASE-06/EX-1); unit tests assert the lines, e2e (tests/e2e_value_claims.rs) asserts stream placement. Realisation variance on C-27."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified: the verbs write to process stderr (facet.rs:542). GaugeCheck::disclose returns the note lines and the verb prints them (PHASE-06/EX-1); unit tests assert the lines, e2e (tests/e2e_value_claims.rs) asserts stream placement. Realisation variance on C-27."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "PHASE-06 is oversized: 10 exit criteria, six write paths, three test files, plus unplanned signature changes to every session-loading write helper"
+detail = """
+Expected: a phase one worker can execute and end green in one sitting. Refactors the phase forces are named.
+
+Observed (evidence):
+- PHASE-06 carries EX-1..EX-10, three VT files (compare.rs, facet.rs, tests/e2e_value_claims.rs) and two VA rows. It also wires five verbs / six paths (EX-3), plus the graph.rs seam in F-2.
+- "Reuse the sessions" on the mandatory paths (EX-6; design sec-3 table) and passing `own: &ComparisonSession` to disclose both force signature changes the plan does not name:
+  - `record_anchor` (compare.rs:421) builds the session inside and returns only `PathBuf`. It also calls `load_sessions` itself for `--supersedes` (compare.rs:465). `run_value_set`/`run_value_pin` (facet.rs:534, 576) therefore have no session to hand to disclose, and no sessions to reuse.
+  - `record_tombstones` (compare.rs:495) has the same shape: it returns `PathBuf`. It serves `value clear` and `value pin --retire`.
+  - `active_value_anchors` (facet.rs:507) loads sessions itself (facet.rs:512).
+  - `validate_supersedes` (compare.rs:290) loads sessions itself (compare.rs:291).
+  - `run_withdraw` loads sessions itself (compare.rs:640).
+  - So "GaugeCheck::read is the only corpus read" (EX-4) means re-plumbing four helpers and five verbs to take or return sessions. Every refusal message must stay unchanged (EX-6).
+- Inference: this is the largest phase by surface. It mixes the shell protocol (GaugeCheck, degraded reads, F-4 probe) with mechanical per-verb wiring, and a mid-phase stop leaves some verbs disclosing and some not.
+
+Suggested split (F-4's host constraint, "first phase that wires a durable write to the post-write disclosure", is still met by the first half):
+- 06a: graph.rs seam (F-2), GaugeCheck read/disclose, `compare record` + `compare withdraw`, degraded-read note, F-4 probe (VT-1, VT-3).
+- 06b: `record_anchor`/`record_tombstones`/`active_value_anchors` re-plumbing, `value set`/`pin`/`pin --retire`/`clear` wiring, facet.rs tests (VT-2), plus EX-8/EX-9 if they stay phase-hosted (see F-1).
+"""
+disposition = "fix-now"
+response = "Verified: record_anchor returns only a path (compare.rs:421) and validate_supersedes, run_withdraw and active_value_anchors each load sessions. Split as suggested: PHASE-06 = graph seam + GaugeCheck + compare record/withdraw + F-4 probe; new PHASE-07 = value verbs, with record_anchor/record_tombstones returning the session and the validation helpers reusing the GaugeCheck read named in EX-1."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified: record_anchor returns only a path (compare.rs:421) and validate_supersedes, run_withdraw and active_value_anchors each load sessions. Split as suggested: PHASE-06 = graph seam + GaugeCheck + compare record/withdraw + F-4 probe; new PHASE-07 = value verbs, with record_anchor/record_tombstones returning the session and the validation helpers reusing the GaugeCheck read named in EX-1."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "major"
+title = "PHASE-03 and PHASE-04 both claim the sizing-target terminal filter, and where it lives decides whether PHASE-03/VT-2 terminal_target_never_offered can fail"
+detail = """
+Expected: one phase owns each mechanism, at one home. Its VT sits where the mechanism can be observed.
+
+Observed (evidence):
+- The target pool today is assembled in two places:
+  - In the shell, build_elicit_inputs fills `estimated_costs` over every `graph.attrs` entry (terminal included; compare.rs:758-810) and `estimate_anchored_targets` from `pipeline.estimate_claims.anchored` (compare.rs:857).
+  - In the core, `sizing_target` (elicit.rs:1154) intersects the two for both the in-band and corpus-median paths.
+- PHASE-03/EX-3 says "the sizing target pool excludes terminal items in-band and in the corpus-median fallback". PHASE-04/EX-4 says the tier map is "filled from estimate_claims.anchored minus terminal items". Design sec-4 (Sizing-target tier) places the filter in the shell ("The shell fills it ... minus terminal items").
+- If PHASE-03 filters in the shell, PHASE-03/VT-2 `terminal_target_never_offered` sits in src/priority/elicit.rs. Its tests build `SizingInputs` by hand (elicit.rs:1407 `fn sizing`), so they never pass through the shell. The test can pass only by pre-filtering its own input, which makes it vacuous for EX-3's target clause.
+- If PHASE-03 filters in the core via `inputs.terminal`, PHASE-04's shell "minus terminal" becomes a second copy of the same rule. PHASE-04 then rewrites the set into `BTreeMap<String, ClaimTier>` anyway, so PHASE-03's shell work, if any, is thrown away one phase later.
+- Ledger: C-15 (PHASE-03) and C-20 (PHASE-04) both carry the terminal clause, with no `needs` between them (see also F-6).
+
+Fix: decide the home in the plan.
+- Core option: `sizing_target` skips ids in `inputs.terminal`, VT-2 stays in elicit.rs, and PHASE-04/EX-4 drops "minus terminal" or cites PHASE-03.
+- Shell option: move `terminal_target_never_offered` (or a twin) to compare.rs over `build_elicit_inputs` + `assemble` with a closed, human-estimated item on disk, and have PHASE-04/EX-4 cite PHASE-03's filter instead of restating it.
+"""
+disposition = "fix-now"
+response = "Accepted: the shell owns the rule, per sec-4. PHASE-03/EX-3 places the terminal pool filter in build_elicit_inputs only; terminal_target_never_offered moved to PHASE-03/VT-1 in src/commands/compare.rs. PHASE-04/EX-4 converts the set to a map keeping that filter, with no second copy."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted: the shell owns the rule, per sec-4. PHASE-03/EX-3 places the terminal pool filter in build_elicit_inputs only; terminal_target_never_offered moved to PHASE-03/VT-1 in src/commands/compare.rs. PHASE-04/EX-4 converts the set to a map keeping that filter, with no second copy."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "Ledger needs edges understate the cross-phase dependencies: C-20 on C-15, and C-15 on C-13"
+detail = """
+Expected: after authoring, the commitment ledger's `needs` is the rationale for plan.toml's sequence. Each cross-phase entrance criterion traces to a `needs` edge (lib:reference/commitment-ledger.md § Plan review).
+
+Observed (evidence, commitment-ledger.toml):
+- C-20 (PHASE-04/EX-4: tier map "from estimate_claims.anchored minus terminal items") consumes the `terminal` set that C-15 introduces (PHASE-03/EX-3: "The shell passes ElicitInputs.terminal"). C-20 has no `needs`.
+- C-15's band clause ("band (comparison pairs, sizing subjects) via rankable") consumes C-13's `channels::rankable`. C-15 has no `needs`. C-14 correctly lists `needs = ["C-13"]`.
+- PHASE-04/EN-1 ("PHASE-03 completed (state and render are judged over the terminal-free band)") therefore has no `needs` behind it. Neither C-17, C-18 nor C-19 lists one.
+- Inference: the order in plan.toml is right. Only the rationale is missing.
+- The missing edge also hides that PHASE-04's only functional dependency on PHASE-03 is C-20's terminal set. State rule, pending_conflicts and footer (C-17..C-19) are independent of PHASE-03, and their tie to it is golden-attribution only (plan.md "Elicit split in two"). That is worth stating, so a dispatcher knows the 03→04 edge is a sequencing choice, not a data dependency.
+
+Fix: add `needs = ["C-15"]` to C-20 and `needs = ["C-13"]` to C-15, with `gated_by = ["PHASE-04/EN-1"]` on C-20. Optionally add a note on C-17..C-19 that their ordering after PHASE-03 is attribution-driven.
+"""
+disposition = "fix-now"
+response = "Accepted. Ledger now has C-15 needs C-13 and C-20 needs C-15; PHASE-04/EN-1 cites C-20 needs C-15."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Ledger now has C-15 needs C-13 and C-20 needs C-15; PHASE-04/EN-1 cites C-20 needs C-15."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "PHASE-02/VT-2 puts the score half of caller-contract tests in surface.rs, where effective_raw_value is unreachable"
+detail = """
+Expected: each VT row's test_file can reach the function its test exercises.
+
+Observed (evidence):
+- PHASE-02/EX-4 needs, per sec-2 caller-contract row, both a score expectation and a reason expectation. Examples: "value-bearing item with no evidence scores DEFAULT_VALUE with no reason line", and "inert kind with a projection scores from it with no score-facing reason". VT-2 puts `default_scores_without_reason` and `inert_projection_scores_without_reason` in src/priority/surface.rs.
+- `effective_raw_value` is a private `fn` in src/priority/graph.rs:181. The existing score-ladder tests call it from graph.rs's own test module with hand-built `ValueProjection` maps (graph.rs:1956 `effective_raw_value_provenance_chain_...`). surface.rs tests cannot call it.
+- From surface.rs the score half would need a full `graph::build` over a disk fixture, then an inverted `base_score` formula (value × kind_weight × tag_term / est_cost) to recover the raw value.
+- For the inert-kind row, the verbs cannot produce a value-domain projection on an inert kind: `admissible_value_pair` refuses record kinds (src/comparison/wire.rs:485, test at 1689). The fixture would need a hand-authored session, and whether resolve admits it is untested.
+- Inference: an executor will either promote `effective_raw_value` to pub(crate) (an unplanned visibility change) or quietly drop the score half.
+
+Fix: split each caller-contract test. Put the score half in graph.rs (VT-1's file, via `value_rung` + `effective_raw_value`) and the reason half in surface.rs, both with stated expectations. Alternatively, name the disk-fixture route and the visibility change in PHASE-02.
+"""
+disposition = "fix-now"
+response = "Verified: effective_raw_value is private to graph.rs (line 181) and admissible_value_pair refuses inert kinds. PHASE-02/EX-4 splits caller-contract tests: score halves in graph.rs (VT-1), reason halves in surface.rs (VT-2); inert cases build claims directly."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified: effective_raw_value is private to graph.rs (line 181) and admissible_value_pair refuses inert kinds. PHASE-02/EX-4 splits caller-contract tests: score halves in graph.rs (VT-1), reason halves in surface.rs (VT-2); inert cases build claims directly."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "nit"
+title = "Parallel candidate missed: component_entities and touched_subjects need neither the REV nor the new ladder"
+detail = """
+Expected: plan.md "Parallel candidates" names all independent work, especially work that could proceed while a human gate is open.
+
+Observed (evidence):
+- PHASE-01 ends on a user act (VH-1 / EX-5), and every code phase waits on it: PHASE-02/EN-1, then everything else through PHASE-02.
+- PHASE-05/EN-1 cites C-24 needs C-07, the ladder. That dependency holds only for `gauge_members`, which reads post `resolve_value_reason` == ValueGauge. `component_entities` (C-22, src/comparison/project.rs over the existing private `adjacency`/`components`, project.rs:117, 274) and `touched_subjects` (C-23, a resolution-status diff of two pipelines) read neither the ladder nor anything the REV governs.
+- Inference: those two pieces and their tests (PHASE-05/VT-1, and the touched_subjects rows of VT-2) could run during PHASE-01's approval wait, or alongside PHASE-02.
+
+Optional: note it in plan.md's Parallel candidates, or split PHASE-05 EN-1 so it gates only `gauge_members`. Low value if the user approves the REV promptly.
+"""
+disposition = "fix-now"
+response = "Accepted as a note: plan.md records the option (component_entities and touched_subjects need neither the REV nor the new ladder). Not adopted; the plan stays serial."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted as a note: plan.md records the option (component_entities and touched_subjects need neither the REV nor the new ladder). Not adopted; the plan stays serial."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
