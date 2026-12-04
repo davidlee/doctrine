@@ -1,0 +1,46 @@
+memory_uid = "mem_01a23f1cbc7a79d1aece997312dda485"
+memory_key = "mem.fact.comparison.supersession-domain-agnostic"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Comparison supersession is domain-agnostic; tombstoning a superseder revives its target"
+summary = "An estimate row can supersede a value anchor; withdrawing the superseder revives the target — row effects are not bounded by the writing verb's domain"
+created = "2026-12-04"
+updated = "2026-12-04"
+
+[scope]
+paths = ["src/comparison/resolve.rs", "src/commands/compare.rs"]
+globs = []
+commands = []
+tags = ["comparison", "footgun"]
+workspace = "default"
+repo = "github.com/davidlee/doctrine"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "f2d32ae0ee35de35e4e20bb6f16c16d9d71183db"
+ref_name = "refs/heads/edge"
+checkout_state_id = "e7be89b2cc1c7b55a0ff61b5feb069b86b47d6650590e8bfb5146ada08ec01ed"
+base_commit = "c674be9d8de69961955f994ca8ca68bcbf6a0f91"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "high"
+weight = 0
+
+[[source]]
+kind = "review"
+ref = "RV-434"
+

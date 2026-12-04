@@ -6,19 +6,22 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-03 · design/inquiring · 4b6e54b99
+fresh-as-of: 2026-12-04 · design/locked → plan · c674be9d8
 
 ### Produced
-- Scoped from ISS-546, ISS-547 (filed in IMP-528's elicitation session); ISS-544 fixed separately (`e40d2dc81`), ISS-545 fixed pre-slice (`3d71effde`).
-- Research round: `research/research.md` (gitignored) — frontier, state and ladder mechanics, ✓-verified.
-- Design inquiry settled: DEC-422, DEC-423, DEC-424 (commit for scope + DECs on edge).
-- No code yet; gate not applicable.
+- Design locked (run dr-01a23bb8, 8 sections; `design.md`) — commits c34abbe9c..c674be9d8. No code yet; gate not applicable.
+- inq-8/9/10 settled with the user (state from yield + conflicts count; sizing tier from estimate claims; terminal subjects excluded from conflict sources).
+- DEC-424 amended (row-status rule over all comparison writes).
+- RV-434 design review (Codex): conducted; 9 verified, F-4 answered on probe route.
+- minted: ISS-549 — demote knob vs prior-only sizing subjects (pre-existing). ISS-492 annotated with the root loader site.
 
 ### Learned
-- Value ladder (`src/priority/graph.rs` `effective_raw_value`) lets gauge shadow the agent prior; `est_cost` does not — the asymmetry DEC-422 removes.
+- mem.fact.comparison.supersession-domain-agnostic — row effects are not bounded by the writing verb's domain.
+- `value_rung` shared classifier removes the ladder-twin drift class (design sec-2).
 
 ### Open
-- DEC-423 — REV to author (ADR-015 §1/§5 + SPEC-024 elicit requirement) before or alongside code.
+- RV-434 F-4 — probe criterion (unparseable superseder → "incomplete" note) must be transcribed onto a phase criterion at `/plan`; verify after `slice phases`.
+- DEC-423 — the REV (ADR-015 §1/§4/§5, SPEC-024 ×2 + new REQ, REQ-344, PRD-011) lands before dependent code.
 
 ## Review passes
 
