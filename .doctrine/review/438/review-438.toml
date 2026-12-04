@@ -1,0 +1,167 @@
+id    = 438
+slug  = "sl-288-audit-reconciliation"
+title = "SL-288 audit — reconciliation"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Conformance self-audit of SL-288 on edge @ 537f9d018: `slice conformance 288` (5 undeclared, 0 undelivered, 9 conformant); `doctrine check gate` exit 0; `slice verify-vt 288` 14/14 PASS; per-phase VA evidence and golden attribution in notes.md; commitment ledger C-01..C-43 all mapped; every deferred/escalated/flagged Autonomy-log line (DEC-425, QUE-230, SPEC-024 load_pipeline drift, ADR-015 §1 bullet, RV-437 F-5, out-of-design edits). No code defect; governance/registry items carried in the Reconciliation Brief."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-288"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = 'Expected REV-077 FR-005 to match landed elicit behaviour; FR-005 says "no terminal subject" but promoted terminal subjects keep conflict entries'
+detail = """Evidence: REV-077 introduces SPEC-024 FR-005 stating no elicitation source offers a terminal item as subject. Code (4fddad663, src/priority/elicit.rs) sets ElicitInputs.terminal = terminal class minus promoted, so anchor-review / claim-reprobe entries for promoted (status resolved, hence terminal) subjects stay offered — as design sec-4 ("promoted subjects keep their conflict entries", C-16) says. User ruling DEC-425 (2026-12-04, "a) seems more correct") confirms the code: conflict questions follow evidence, not status. Terminal rows remain active in the constraint layer (mem.fact.comparison.terminal-rows-stay-active). The defect is FR-005's wording, which is approved but not applied."""
+disposition = "design-wrong"
+response = "Code is correct per design sec-4 / C-16 and user ruling DEC-425. Governance text is the defect: before applying REV-077 at /reconcile, narrow its introduced FR-005 — terminal items are never comparison or sizing subjects or targets; anchor-review and claim-reprobe questions on a terminal (incl. promoted) item stay offered while its evidence bounds live items. Settle DEC-425 (proposed → accepted) alongside. Brief: Governance/spec (REV), F-1."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Code is correct per design sec-4 / C-16 and user ruling DEC-425. Governance text is the defect: before applying REV-077 at /reconcile, narrow its introduced FR-005 — terminal items are never comparison or sizing subjects or targets; anchor-review and claim-reprobe questions on a terminal (incl. promoted) item stay offered while its evidence bounds live items. Settle DEC-425 (proposed → accepted) alongside. Brief: Governance/spec (REV), F-1."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry exists (Governance/spec, F-1)."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Expected SPEC-024 prose to name live seams; it names deleted comparison::load_pipeline"
+detail = "Evidence: PHASE-06 (2cadd619c) deleted comparison::load_pipeline (src/comparison/store.rs) after the graph::pipeline_from_scan seam left it with no non-test caller. SPEC-024 narrative still names load_pipeline at ~spec-024.md:103, :170, :198 (Autonomy log, PHASE-06 seat line). REV-077's SPEC-024 modify row does not cover these passages."
+disposition = "design-wrong"
+response = "Spec drift from a justified deletion. Reconcile sweeps SPEC-024 narrative to name load_sessions + graph::pipeline_from_scan in place of load_pipeline — through REV-077 (add to its SPEC-024 modify row) or a companion REV. Brief: Governance/spec (REV), F-2."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Spec drift from a justified deletion. Reconcile sweeps SPEC-024 narrative to name load_sessions + graph::pipeline_from_scan in place of load_pipeline — through REV-077 (add to its SPEC-024 modify row) or a companion REV. Brief: Governance/spec (REV), F-2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry exists (Governance/spec, F-2)."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Expected ADR-015 §1 absent-value bullet to state the new ladder; it still says projection resolves first and the unanchored fallback reproduces the same default"
+detail = """Evidence: under REV-077's order (pin > human > projection > agent > migrated > gauge > default), an anchor-free component's gauge placement now ranks below an agent prior. ADR-015 §1's "absent value" bullet describes the old position. It sits outside REV-077's edit set (design sec-5); the user approved REV-077 as-is knowing this (Autonomy log PHASE-01, deferred to /reconcile)."""
+disposition = "design-wrong"
+response = "ADR-015 §1 absent-value bullet must state the gauge's new place (below agent and migrated priors). User approved REV-077 without it; reconcile either adds the bullet edit to REV-077's ADR-015 row (needs user re-approval) or raises a small companion REV. Brief: Governance/spec (REV), F-3."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "ADR-015 §1 absent-value bullet must state the gauge's new place (below agent and migrated priors). User approved REV-077 without it; reconcile either adds the bullet edit to REV-077's ADR-015 row (needs user re-approval) or raises a small companion REV. Brief: Governance/spec (REV), F-3."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry exists (Governance/spec, F-3)."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Expected every edited code path declared in design sec-6 selectors; conformance reports findings.rs, store.rs, wire.rs undeclared"
+detail = 'Evidence: `doctrine slice conformance 288` → undeclared: src/priority/findings.rs (4fddad663: one-line swap of actionable&&!promoted for channels::rankable — the VA-1 caller list names it), src/comparison/store.rs (2cadd619c: load_pipeline deleted, two tests retargeted), src/comparison/wire.rs (2cadd619c: Clone derives on SessionHeader/Tombstone/ComparisonSession). All three logged "decided" in the Autonomy log with rationale. The other two undeclared paths (.doctrine/slice/288/notes.md, an observation record) are authored doctrine state, not code — noise. Undelivered: 0.'
+disposition = "design-wrong"
+response = "Each edit is in scope and logged with rationale (findings.rs is a rankable caller; store.rs deletion is write-less-code; wire.rs derives keep the sketched disclose signature). The selector registry under-declares. Reconcile: `doctrine slice selector add 288` for src/priority/findings.rs, src/comparison/store.rs, src/comparison/wire.rs (design-target), mirrored in design.md sec-6. notes.md / observation record are authored state — no selector. Brief: Per-slice, F-4."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Each edit is in scope and logged with rationale (findings.rs is a rankable caller; store.rs deletion is write-less-code; wire.rs derives keep the sketched disclose signature). The selector registry under-declares. Reconcile: `doctrine slice selector add 288` for src/priority/findings.rs, src/comparison/store.rs, src/comparison/wire.rs (design-target), mirrored in design.md sec-6. notes.md / observation record are authored state — no selector. Brief: Per-slice, F-4."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry exists (Per-slice, selector add)."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Expected the sec-4 candidates rule's anchor-review arm to be reachable; no assemble input yet found that gives an AnchorReview positive yield"
+detail = "Evidence: elicit.rs anchor_review_candidates computes guaranteed yield as the min over revise (AnchorRemoved) and uphold (RowsRetired) hypotheticals. Charter B (PHASE-04) found no input reaching gy > 0; queue_state is witnessed only by hand-built entries (positive_anchor_review_alone_sets_candidates). Tracked as QUE-230 (open). Inference: if the min is structurally ≤ 0, the arm is dead but harmless — the rule is correct where it fires, and a dead arm never misreports state. Not settled by this audit."
+disposition = "tolerated"
+response = 'A dead arm cannot misreport state: queue_state is correct whenever an AnchorReview entry has positive yield, and its pure-function witness pins that. Proving unreachability is research, owned by QUE-230. If QUE-230 settles "never", the FR-005 / sec-4 rule simplifies to comparisons only through a later REV. Not blocking.'
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = 'A dead arm cannot misreport state: queue_state is correct whenever an AnchorReview entry has positive yield, and its pure-function witness pins that. Proving unreachability is research, owned by QUE-230. If QUE-230 settles "never", the FR-005 / sec-4 rule simplifies to comparisons only through a later REV. Not blocking.'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rationale holds; QUE-230 owns the open question."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Expected a test interposing between GaugeCheck's read and the writer's append; read-before-append is proven by code reading and two e2e tests only"
+detail = "Evidence: RV-437 F-5 (tolerated there). PHASE-06/07 VA-3 establish read-once-then-append order by code reading; e2e tests cover the attributed-append control. No interleaving test exists."
+disposition = "tolerated"
+response = "The read-then-append order is sequential in one function per verb (VA-3) with no await or callback between; an interposing test would need a seam that exists only for the test. Code reading plus the two e2e tests is proportionate. Accepted test-strength gap, as RV-437 F-5."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The read-then-append order is sequential in one function per verb (VA-3) with no await or callback between; an interposing test would need a seam that exists only for the test. Code reading plus the two e2e tests is proportionate. Accepted test-strength gap, as RV-437 F-5."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

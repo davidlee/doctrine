@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24009-ca49-7ee2-afd2-e706afda0a0c"
+recorded_at = "2026-12-04T07:51:53.161545808Z"
+kind = "friction"
+summary = "audit skill: step 7 names only 'slice status <id> reconcile', refused from started"
+detail = "/audit SL-288: slice was 'started' at audit; the skill's hand-off line says run 'doctrine slice status <id> reconcile', which the binary refuses (reconcile reachable only from audit). Needed 'slice status 288 audit' first. The skill should name the started→audit move (at audit open) or both steps."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
