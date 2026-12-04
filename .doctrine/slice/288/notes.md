@@ -6,25 +6,23 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · plan locked → ready · e82aad5e0
+fresh-as-of: 2026-12-04 · PHASE-07 (implementation complete, pre-audit) · d36e08960
 
 ### Produced
-- Design locked (run dr-01a23bb8, 8 sections; `design.md`) — commits c34abbe9c..c674be9d8.
-- Plan: 7 phases (`plan.toml`, `plan.md`), commitment ledger (`commitment-ledger.toml`, 43 rows, C-33 retired → C-37) — 58704ccb0..e82aad5e0. Phase sheets materialised.
-- `orchestration.md` — execution sketch (super-orchestrator; PHASE-01 attended).
-- RV-434 F-4 response amended to the single-read design, transcribed onto PHASE-06/EX-7, verified; RV-434 done.
-- RV-435 (plan, commitments) done: 17 verified (F-14 tolerated — corpus boundary). RV-436 (plan, sequencing) done: 9 verified.
-- minted: ISS-549 (design). ISS-492 annotated with the root loader site.
+- PHASE-01 — REV-077 authored + approved, not applied (1483f4959, 4187cee74).
+- PHASE-02..07 — addb4a2c8, 4fddad663, fe24dbc3b, 2f9a5dba2, 2cadd619c, 08d69abeb; gate green, 14/14 VTs pass; no golden moved.
+- RV-437 — Codex code review over PHASE-05..07, concluded (6312e4757, 521146c7f, dd40ef0ba).
+- minted: ISS-550 — projection debug_assert can fire post-append (frozen file); ISS-551 — load_sessions drops dir-entry errors; CHR-185 — shared priority test fixture module.
+- Reconcile obligations: see § Autonomy log (ADR-015 §1 absent-value bullet; SPEC-024 `load_pipeline` drift; FR-005 narrowing per DEC-425; RV-437 F-5).
 
 ### Learned
-- mem.fact.comparison.supersession-domain-agnostic — row effects are not bounded by the writing verb's domain.
-- `value_rung` shared classifier removes the ladder-twin drift class (design sec-2).
-- The REV CLI refuses a second modify row per target (src/revision.rs OQ-1): one row per entity, per-section excerpts in prose.
-- Capture refuses cross-domain anchor supersession, but session parse does not re-check it; the plan states that corpus boundary.
+- mem.fact.comparison.terminal-rows-stay-active — terminal items' rows still bound live values.
+- mem.fact.revision.introduce-vs-create — REV `introduce` = new requirement, `create` = new spec.
+- `verify-vt` reports a single-commit phase UNATTRIBUTABLE until `slice record-delta --commit` (observation recorded, 642e97730).
 
 ### Open
-- PHASE-01 needs the user's approval of the REV (DEC-423) before any code phase.
-- REV application is /reconcile's.
+- DEC-425 — elicit conflict questions follow evidence, not status (user ruling; narrows REV-077 FR-005 at /reconcile).
+- QUE-230 — can an anchor review carry positive yield (dead-arm suspicion, PHASE-04).
 
 ## Review passes
 

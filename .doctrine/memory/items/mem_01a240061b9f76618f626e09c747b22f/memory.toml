@@ -1,0 +1,46 @@
+memory_uid = "mem_01a240061b9f76618f626e09c747b22f"
+memory_key = "mem.fact.revision.introduce-vs-create"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "REV introduce adds a requirement; create adds a spec"
+summary = "revision change add: --action introduce mints a new requirement in a live SPEC; --action create mints a new spec"
+created = "2026-12-04"
+updated = "2026-12-04"
+
+[scope]
+paths = []
+globs = []
+commands = ["doctrine revision change add"]
+tags = ["revision"]
+workspace = "default"
+repo = "github.com/davidlee/doctrine"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "7024117858ca2d4907ebb4464b0b690035eb451b"
+ref_name = "refs/heads/edge"
+checkout_state_id = "e637c647d0c64ce47afe8190320c81d3139201157778eccc17f132cc7a27b45c"
+base_commit = "d36e089602b756f1bb271d9d678df023532f7820"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "slice"
+ref = "SL-288"
+

@@ -1,0 +1,46 @@
+memory_uid = "mem_01a240061b367c03ba151393d5a4c144"
+memory_key = "mem.fact.comparison.terminal-rows-stay-active"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Terminal items' comparison rows stay active"
+summary = "Only superseded entities' rows go InertLifecycle; resolved/done items' comparisons and anchors still bound live items' projected values"
+created = "2026-12-04"
+updated = "2026-12-04"
+
+[scope]
+paths = ["src/comparison/resolve.rs", "src/priority/elicit.rs"]
+globs = []
+commands = []
+tags = ["comparison", "elicit"]
+workspace = "default"
+repo = "github.com/davidlee/doctrine"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "7024117858ca2d4907ebb4464b0b690035eb451b"
+ref_name = "refs/heads/edge"
+checkout_state_id = "e42b6020111dd47f9be06f30c054411af765a475873f99ca64c1fb7aff482817"
+base_commit = "d36e089602b756f1bb271d9d678df023532f7820"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "slice"
+ref = "SL-288"
+

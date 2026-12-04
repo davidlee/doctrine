@@ -1,0 +1,1 @@
+`doctrine revision change add --action introduce --new-label FR-NNN --member-of SPEC-NNN` stages a new **requirement** in an existing spec. `--action create` stages a new **spec** (src/revision.rs ChangeAction). Plans that say "create row for a new requirement" mean `introduce`.
