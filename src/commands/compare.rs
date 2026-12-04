@@ -539,8 +539,9 @@ fn run_capture(args: &RecordArgs) -> anyhow::Result<()> {
 
 /// Print the disclosure lines on stderr, after the write's normal stdout line
 /// (C-25). Advisory only: a stderr write failure is swallowed, so the
-/// disclosure adds no new way for a write to fail (C-32).
-fn print_disclosure(check: &GaugeCheck, own: &ComparisonSession) {
+/// disclosure adds no new way for a write to fail (C-32). Called by EVERY
+/// comparison-row writer, after its stdout success line.
+pub(crate) fn print_disclosure(check: &GaugeCheck, own: &ComparisonSession) {
     use std::io::Write as _;
     for line in check.disclose(own) {
         let _ignored = writeln!(std::io::stderr(), "{line}");
@@ -575,7 +576,16 @@ pub(crate) struct AnchorSpec {
 /// against the corpus, then append a fresh clobber-refusing file. EVERY
 /// invocation mints (D10 — no idempotency guard); the row uid/date are the
 /// single impure edge, exactly as `run_capture`.
-pub(crate) fn record_anchor(root: &Path, spec: &AnchorSpec) -> anyhow::Result<PathBuf> {
+///
+/// `sessions` is a LAZY ledger source: it is called only on the
+/// `--supersedes` path (which must validate against the corpus), so a plain
+/// write never gains the ledger read as a failure mode (C-32). Returns the
+/// written path and the appended session, so the caller can disclose over it.
+pub(crate) fn record_anchor<'s>(
+    root: &Path,
+    spec: &AnchorSpec,
+    sessions: impl FnOnce() -> anyhow::Result<std::borrow::Cow<'s, [ComparisonSession]>>,
+) -> anyhow::Result<(PathBuf, ComparisonSession)> {
     let session_uid = uuid::Uuid::now_v7().to_string();
     let row_uid = uuid::Uuid::now_v7().to_string();
     let date = crate::clock::today();
@@ -619,7 +629,7 @@ pub(crate) fn record_anchor(root: &Path, spec: &AnchorSpec) -> anyhow::Result<Pa
     // Supersession scope (SL-220 §4): resolve the target uid against the corpus
     // and check its (subject, domain, lens) match — refused AT CAPTURE.
     if let Some(target_uid) = spec.supersedes.as_deref() {
-        let sessions = load_sessions(root)?;
+        let sessions = sessions()?;
         let target = sessions
             .iter()
             .flat_map(|s| &s.judgements)
@@ -642,18 +652,21 @@ pub(crate) fn record_anchor(root: &Path, spec: &AnchorSpec) -> anyhow::Result<Pa
         judgement,
     );
     let text = comparison::to_toml(&session)?;
-    write_session_file(root, &date, &session_uid, &text)
+    let path = write_session_file(root, &date, &session_uid, &text)?;
+    Ok((path, session))
 }
 
 /// Append ONE session carrying tombstones for `targets` (SL-220 §4): the
 /// `value clear` / `value pin --retire` withdrawal path, reusing the create-new
 /// session seam. `targets` is caller-guaranteed non-empty (the no-op is
-/// short-circuited upstream). Stamps the CURRENT wire discriminators.
+/// short-circuited upstream). Stamps the CURRENT wire discriminators. Returns
+/// the written path and the appended session, so the caller can disclose over
+/// it.
 pub(crate) fn record_tombstones(
     root: &Path,
     targets: &[String],
     note: Option<&str>,
-) -> anyhow::Result<PathBuf> {
+) -> anyhow::Result<(PathBuf, ComparisonSession)> {
     let session_uid = uuid::Uuid::now_v7().to_string();
     let date = crate::clock::today();
     let tombstones: Vec<Tombstone> = targets
@@ -679,7 +692,8 @@ pub(crate) fn record_tombstones(
         tombstones,
     };
     let text = comparison::to_toml(&session)?;
-    write_session_file(root, &date, &session_uid, &text)
+    let path = write_session_file(root, &date, &session_uid, &text)?;
+    Ok((path, session))
 }
 
 /// Write a fresh session file `<date>-<uid>.toml` under

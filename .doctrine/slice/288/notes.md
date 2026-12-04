@@ -155,6 +155,36 @@ Charters: A (PHASE-02), B (03–04), C (05–06), D (07 + Codex code review over
   skeleton, fixtures validated with a temporary impl. pi `implement` T3
   green + wiring (32 req, ~$0.03), clean first pass.
 
+- **PHASE-07 gate:** `./target/debug/doctrine check gate` exit 0 on the
+  PHASE-07 tree (pre-commit, 2026-12-04): clippy clean, 131 test targets ok,
+  bun bridge 22 pass. EX-6.
+- **PHASE-07 VA-1 (freeze, EX-4):** `git diff 58704ccb0..HEAD` over
+  claims.rs, resolve.rs, render.rs: empty. project.rs: two additive hunks
+  (`component_entities` + its test, a `use` line) — no placement-maths line
+  touched. graph.rs: ladder hunks (`ValueRung`/`value_rung`, PHASE-02,
+  in scope), doc-comment hunks, and `load_comparison_pipeline` split into
+  `load_sessions` + `pipeline_from_scan` (PHASE-06); the body of
+  `load_comparison_pipeline_for_root` is unchanged (its only hunk is a doc
+  comment on the next fn). No weight value changed ("weights" hits are
+  footer text). PHASE-07 itself touches only compare.rs/facet.rs.
+- **PHASE-07 VA-2 (live corpus, fresh binary):** `doctrine explain IMP-431`
+  → `value 1.8 — human claim (2026-12-03)`; score line `value 1.6` (base).
+  No undisclosed 1.0. EX-5.
+- **PHASE-07 VA-3:** each value verb reads `GaugeCheck::read` once after
+  entity resolve; `--supersedes` validation reads `check.sessions()` through
+  `record_anchor`'s lazy source; `value clear` / `pin --retire` take
+  `active_value_anchors(check.sessions()?, …)`; each prints
+  `print_disclosure(&check, &session)` on stderr after its stdout line, over
+  the session it appended; no second `load_sessions` on a value path. Estimate
+  diff: only `|| load_sessions(&root).map(Cow::Owned)` and `(path, _session)`
+  destructuring — read points, refusals, output unchanged; estimate tests
+  unedited and green. New tests state literal note vectors / line prefixes
+  / file counts. EX-1, EX-3, EX-7, EX-9.
+- PHASE-07 passes: Sonnet capsule-worker T1 tests (8 unit green-on-arrival
+  as contract pins, 2 e2e red on empty stderr; fixtures validated with a
+  temporary hack, restored). pi `implement` T2 green (27 req, ~$0.024),
+  clean first pass.
+
 ## Golden attribution — PHASE-02
 
 No golden row moved. `tests/e2e_priority_golden.rs`, every other `e2e_*golden`
@@ -248,3 +278,7 @@ pass unedited). Pinned expectations that moved, each to one sec-4 rule:
 - PHASE-06 · `GaugeCheck::disclose` returns nothing when the write touched no value row, even on a degraded scan (design: "If there are none, the disclosure is skipped and prints nothing"); a scan/ledger/pipeline failure gives one `warning: gauge check skipped: …` line · reading of sec-3 · decided.
 - PHASE-06 · `GaugeCheck::read` runs before `resolve_participant`, so a refused record also pays one corpus read; no new failure mode · decided.
 - PHASE-06 · seat: charter C deleted `comparison::load_pipeline` (no non-test caller after `pipeline_from_scan`); SPEC-024 prose still names it (spec-024.md lines ~103, ~170, ~198) · spec drift for /reconcile (REV or direct edit) · deferred.
+- PHASE-07 · `record_anchor` takes a lazy session source (`FnOnce() -> Result<Cow<[ComparisonSession]>>`) rather than `Option<&[…]>`: keeps the read after `validate_judgement`, so estimate refusal order is unchanged (EX-9) and value paths borrow the check's sessions · API shape · decided.
+- PHASE-07 · VT-1 unit tests are green against pre-wiring code (they pin disclose-over-the-appended-session and the refusals); the red tests are VT-2's e2e stderr checks, which observe the wiring · test placement · decided.
+- PHASE-07 · value verbs read `GaugeCheck` after entity resolve (compare.rs reads it before resolve) — saves a corpus read on a bad id · decided.
+- PHASE-07 · facet.rs test module copies four helpers from compare.rs tests (`appended_since`, `gauge_note`, `plant_corrupt_session`, `session_files`); a shared `#[cfg(test)]` comparison fixture module would dedupe them (with PHASE-02's priority fixtures) · out of phase scope · deferred.

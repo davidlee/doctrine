@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use anyhow::Context;
 use clap::{Args, ValueEnum};
 
-use crate::comparison::{AdmissionKind, RaterKind};
+use crate::comparison::{AdmissionKind, ComparisonSession, RaterKind};
 
 #[cfg(test)]
 use crate::catalog::scan::ScanMode;
@@ -324,7 +324,9 @@ pub(crate) fn run_estimate_set(args: &EstimateSetArgs) -> anyhow::Result<()> {
         est_lower: Some(lower),
         est_upper: Some(upper),
     };
-    let path = crate::commands::compare::record_anchor(&root, &spec)?;
+    let (path, _session) = crate::commands::compare::record_anchor(&root, &spec, || {
+        crate::comparison::load_sessions(&root).map(std::borrow::Cow::Owned)
+    })?;
     writeln!(
         std::io::stdout(),
         "estimate set: {canonical} bounds=({lower}, {upper}) rater={} — session {}",
@@ -383,7 +385,8 @@ fn run_estimate_pin_inner(args: &EstimatePinArgs, is_interactive: bool) -> anyho
         if uids.is_empty() {
             anyhow::bail!("{canonical}: no active pin to retire");
         }
-        let path = crate::commands::compare::record_tombstones(&root, &uids, args.note.as_deref())?;
+        let (path, _session) =
+            crate::commands::compare::record_tombstones(&root, &uids, args.note.as_deref())?;
         writeln!(
             std::io::stdout(),
             "estimate pin retired: {canonical} ({} row(s)) — session {}",
@@ -421,7 +424,9 @@ fn run_estimate_pin_inner(args: &EstimatePinArgs, is_interactive: bool) -> anyho
         est_lower: Some(lower),
         est_upper: Some(upper),
     };
-    let path = crate::commands::compare::record_anchor(&root, &spec)?;
+    let (path, _session) = crate::commands::compare::record_anchor(&root, &spec, || {
+        crate::comparison::load_sessions(&root).map(std::borrow::Cow::Owned)
+    })?;
     writeln!(
         std::io::stdout(),
         "estimate pinned: {canonical} bounds=({lower}, {upper}) — session {}",
@@ -453,7 +458,8 @@ pub(crate) fn run_estimate_clear(args: &EstimateClearArgs) -> anyhow::Result<()>
         )?;
         return Ok(());
     }
-    let path = crate::commands::compare::record_tombstones(&root, &uids, args.note.as_deref())?;
+    let (path, _session) =
+        crate::commands::compare::record_tombstones(&root, &uids, args.note.as_deref())?;
     writeln!(
         std::io::stdout(),
         "estimate cleared: {canonical} ({} row(s)) — session {}",
@@ -504,13 +510,15 @@ struct ActiveAnchor {
 /// (lens-tagged) — the same selection the claims pass makes, since `resolve`
 /// marks every lens-tagged row `InertLens` unconditionally. An empty
 /// `StatusMap` suffices (anchor liveness needs no entity-status classes).
+///
+/// Takes the already-loaded `sessions` (the write's single ledger read,
+/// SL-288 PHASE-07) so the caller can disclose over the same read.
 fn active_value_anchors(
-    root: &std::path::Path,
+    sessions: &[ComparisonSession],
     subject: &str,
 ) -> anyhow::Result<Vec<ActiveAnchor>> {
     use crate::comparison::ResolutionStatus;
-    let sessions = crate::comparison::load_sessions(root)?;
-    let resolution = crate::comparison::resolve(&sessions, &crate::comparison::StatusMap::new())?;
+    let resolution = crate::comparison::resolve(sessions, &crate::comparison::StatusMap::new())?;
     let mut out = Vec::new();
     for (j, status) in &resolution.rows {
         if !matches!(
@@ -535,6 +543,9 @@ pub(crate) fn run_value_set(args: &ValueSetArgs) -> anyhow::Result<()> {
     use std::io::Write;
     let root = crate::root::find(args.path.clone(), &crate::root::default_markers())?;
     let (_path, canonical) = resolve_entity_path_and_canonical(&root, &args.id)?;
+    // The one corpus read the write discloses over (SL-288 PHASE-07, C-27):
+    // never fails, so the disclosure adds no new way to fail (C-32).
+    let check = crate::commands::compare::GaugeCheck::read(&root);
 
     // REV-022 Q1 / D7: an anchor on a non-value-bearing kind is scoring-inert.
     // Warn (to stderr) but still capture — the claim lands, just inert.
@@ -555,13 +566,16 @@ pub(crate) fn run_value_set(args: &ValueSetArgs) -> anyhow::Result<()> {
         est_lower: None,
         est_upper: None,
     };
-    let path = crate::commands::compare::record_anchor(&root, &spec)?;
+    let (path, session) = crate::commands::compare::record_anchor(&root, &spec, || {
+        check.sessions().map(std::borrow::Cow::Borrowed)
+    })?;
     writeln!(
         std::io::stdout(),
         "value set: {canonical} magnitude={} — session {}",
         args.magnitude,
         path.display()
     )?;
+    crate::commands::compare::print_disclosure(&check, &session);
     Ok(())
 }
 
@@ -578,9 +592,11 @@ fn run_value_pin_inner(args: &ValuePinArgs, is_interactive: bool) -> anyhow::Res
     require_interactive(is_interactive)?;
     let root = crate::root::find(args.path.clone(), &crate::root::default_markers())?;
     let (_path, canonical) = resolve_entity_path_and_canonical(&root, &args.id)?;
+    // The one corpus read this write discloses over (SL-288 PHASE-07, C-27).
+    let check = crate::commands::compare::GaugeCheck::read(&root);
 
     if args.retire {
-        let uids: Vec<String> = active_value_anchors(&root, &canonical)?
+        let uids: Vec<String> = active_value_anchors(check.sessions()?, &canonical)?
             .into_iter()
             .filter(|a| a.is_pin)
             .map(|a| a.uid)
@@ -588,13 +604,15 @@ fn run_value_pin_inner(args: &ValuePinArgs, is_interactive: bool) -> anyhow::Res
         if uids.is_empty() {
             anyhow::bail!("{canonical}: no active pin to retire");
         }
-        let path = crate::commands::compare::record_tombstones(&root, &uids, args.note.as_deref())?;
+        let (path, session) =
+            crate::commands::compare::record_tombstones(&root, &uids, args.note.as_deref())?;
         writeln!(
             std::io::stdout(),
             "value pin retired: {canonical} ({} row(s)) — session {}",
             uids.len(),
             path.display()
         )?;
+        crate::commands::compare::print_disclosure(&check, &session);
         return Ok(());
     }
 
@@ -623,12 +641,15 @@ fn run_value_pin_inner(args: &ValuePinArgs, is_interactive: bool) -> anyhow::Res
         est_lower: None,
         est_upper: None,
     };
-    let path = crate::commands::compare::record_anchor(&root, &spec)?;
+    let (path, session) = crate::commands::compare::record_anchor(&root, &spec, || {
+        check.sessions().map(std::borrow::Cow::Borrowed)
+    })?;
     writeln!(
         std::io::stdout(),
         "value pinned: {canonical} magnitude={magnitude} — session {}",
         path.display()
     )?;
+    crate::commands::compare::print_disclosure(&check, &session);
     Ok(())
 }
 
@@ -636,8 +657,10 @@ pub(crate) fn run_value_clear(args: &ValueClearArgs) -> anyhow::Result<()> {
     use std::io::Write;
     let root = crate::root::find(args.path.clone(), &crate::root::default_markers())?;
     let (_path, canonical) = resolve_entity_path_and_canonical(&root, &args.id)?;
+    // The one corpus read this write discloses over (SL-288 PHASE-07, C-27).
+    let check = crate::commands::compare::GaugeCheck::read(&root);
 
-    let active = active_value_anchors(&root, &canonical)?;
+    let active = active_value_anchors(check.sessions()?, &canonical)?;
     // A pin is a durable admission — correction is `value pin --retire`, never
     // clear (design §4).
     if active.iter().any(|a| a.is_pin) {
@@ -655,13 +678,15 @@ pub(crate) fn run_value_clear(args: &ValueClearArgs) -> anyhow::Result<()> {
         writeln!(std::io::stdout(), "no value anchor to clear: {canonical}")?;
         return Ok(());
     }
-    let path = crate::commands::compare::record_tombstones(&root, &uids, args.note.as_deref())?;
+    let (path, session) =
+        crate::commands::compare::record_tombstones(&root, &uids, args.note.as_deref())?;
     writeln!(
         std::io::stdout(),
         "value cleared: {canonical} ({} row(s)) — session {}",
         uids.len(),
         path.display()
     )?;
+    crate::commands::compare::print_disclosure(&check, &session);
     Ok(())
 }
 
@@ -910,7 +935,7 @@ mod tests {
     /// The live value-anchor rows on `subject` — read back through the corpus
     /// resolve pass (excludes superseded/tombstoned rows).
     fn live_anchors(root: &std::path::Path, subject: &str) -> Vec<ActiveAnchor> {
-        active_value_anchors(root, subject).unwrap()
+        active_value_anchors(&crate::comparison::load_sessions(root).unwrap(), subject).unwrap()
     }
 
     /// `value set` mints a session-of-one anchor with the stamped
@@ -1563,5 +1588,324 @@ mod tests {
             after.contains("impact = \"critical\""),
             "missing impact:\n{after}"
         );
+    }
+
+    // ---- SL-288 PHASE-07: gauge disclosure on the value verbs ----------------
+
+    use crate::commands::compare::GaugeCheck;
+    use crate::comparison::{
+        COMPARISON_SCHEMA, COMPARISON_VERSION, ComparisonSession, DOMAIN_VALUE, FRAME_EQUAL_EFFORT,
+        Judgement, Response, RowForm, SessionHeader,
+    };
+
+    /// A live (`started`) slice — the kind that carries value in the pipeline.
+    fn seed_live_slice(root: &std::path::Path, id: u32) {
+        let dir = root.join(format!(".doctrine/slice/{id:03}"));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join(format!("slice-{id:03}.toml")),
+            format!(
+                "id = {id}\nslug = \"s{id}\"\ntitle = \"Slice {id}\"\nstatus = \"started\"\n\
+                 created = \"2026-01-01\"\nupdated = \"2026-01-01\"\n[relationships]\n"
+            ),
+        )
+        .unwrap();
+        std::fs::write(dir.join(format!("slice-{id:03}.md")), "b\n").unwrap();
+    }
+
+    /// One agent value-domain order row: `winner` preferred over `loser`.
+    fn order_row(uid: &str, seq: u32, winner: &str, loser: &str) -> Judgement {
+        Judgement {
+            uid: uid.to_string(),
+            seq,
+            a: winner.to_string(),
+            b: Some(loser.to_string()),
+            response: Some(Response::PreferA),
+            domain: DOMAIN_VALUE.to_string(),
+            frame: FRAME_EQUAL_EFFORT.to_string(),
+            form: RowForm::Order,
+            magnitude: None,
+            est_lower: None,
+            est_upper: None,
+            supersedes: None,
+            lens: None,
+            rater: RaterKind::Agent,
+            by: None,
+            note: None,
+            date: Some("2026-07-10".to_string()),
+            observed_at: None,
+            basis: None,
+            admission: None,
+        }
+    }
+
+    /// Write a session file holding the given order rows `(winner, loser)`.
+    fn write_order_rows(root: &std::path::Path, pairs: &[(&str, &str)]) {
+        let judgements = pairs
+            .iter()
+            .enumerate()
+            .map(|(i, (w, l))| order_row(&format!("row-{i}"), u32::try_from(i).unwrap(), w, l))
+            .collect();
+        let session = ComparisonSession {
+            schema: COMPARISON_SCHEMA.to_string(),
+            version: COMPARISON_VERSION,
+            session: SessionHeader {
+                uid: "rows".to_string(),
+                date: "2026-07-10".to_string(),
+                audience: None,
+            },
+            judgements,
+            tombstones: Vec::new(),
+        };
+        let dir = root.join(".doctrine/comparisons");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("2026-07-10-rows.toml"),
+            crate::comparison::to_toml(&session).unwrap(),
+        )
+        .unwrap();
+    }
+
+    /// SL-001..SL-003 live, with order rows SL-001 > SL-002 > SL-003: one
+    /// value component whose only calibration is whatever anchor the test adds.
+    fn seed_gauge_component(root: &std::path::Path) {
+        for id in 1..=3 {
+            seed_live_slice(root, id);
+        }
+        write_order_rows(root, &[("SL-001", "SL-002"), ("SL-002", "SL-003")]);
+    }
+
+    /// The comparison session files on disk, sorted.
+    fn session_files(root: &std::path::Path) -> Vec<std::path::PathBuf> {
+        let mut files: Vec<_> = std::fs::read_dir(root.join(".doctrine/comparisons"))
+            .into_iter()
+            .flatten()
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.extension().is_some_and(|x| x == "toml"))
+            .collect();
+        files.sort();
+        files
+    }
+
+    /// The session(s) on disk that `check` (read before the write) did not see.
+    fn appended_since(root: &std::path::Path, check: &GaugeCheck) -> Vec<ComparisonSession> {
+        let seen: Vec<String> = check
+            .sessions()
+            .unwrap()
+            .iter()
+            .map(|s| s.session.uid.clone())
+            .collect();
+        crate::comparison::load_sessions(root)
+            .unwrap()
+            .into_iter()
+            .filter(|s| !seen.contains(&s.session.uid))
+            .collect()
+    }
+
+    /// The note lines a calibrating write over `ids` must print (C-25/C-26).
+    fn gauge_note(ids: &str) -> Vec<String> {
+        vec![
+            format!(
+                "note: valued by the gauge (no human value in their comparison component): {ids}"
+            ),
+            "  calibrate with: doctrine value set <id> <magnitude> --rater human".to_string(),
+        ]
+    }
+
+    fn plant_corrupt_session(root: &std::path::Path) {
+        let dir = root.join(".doctrine/comparisons");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("2026-01-01-corrupt.toml"), "not = [valid\n").unwrap();
+    }
+
+    fn pin_args(id: &str, root: &std::path::Path) -> ValuePinArgs {
+        ValuePinArgs {
+            id: id.into(),
+            magnitude: Some(9.0),
+            retire: false,
+            by: Some("ada".into()),
+            basis: None,
+            note: None,
+            supersedes: None,
+            path: Some(root.to_path_buf()),
+        }
+    }
+
+    fn clear_args(id: &str, root: &std::path::Path) -> ValueClearArgs {
+        ValueClearArgs {
+            id: id.into(),
+            note: None,
+            lens: None,
+            path: Some(root.to_path_buf()),
+        }
+    }
+
+    /// C-25/C-26: clearing the component's last human anchor leaves SL-001's
+    /// whole component (SL-001, SL-002, SL-003) valued by the gauge — the
+    /// note names all three, not only the cleared subject.
+    #[test]
+    fn value_clear_last_anchor_discloses_gauge_members() {
+        let (_tmp, root) = mk_project_root();
+        seed_gauge_component(&root);
+        run_value_set(&set_args("SL-001", 9.0, &root)).unwrap();
+        assert_eq!(live_anchors(&root, "SL-001").len(), 1, "precondition");
+
+        let check = GaugeCheck::read(&root);
+        run_value_clear(&clear_args("SL-001", &root)).unwrap();
+
+        let appended = appended_since(&root, &check);
+        assert_eq!(appended.len(), 1, "one tombstone session");
+        assert_eq!(
+            check.disclose(&appended[0]),
+            gauge_note("SL-001, SL-002, SL-003")
+        );
+    }
+
+    /// As above through `value pin --retire`: a pin calibrates the component;
+    /// retiring it leaves the three members on the gauge.
+    #[test]
+    fn value_pin_retire_discloses_exact_ids() {
+        let (_tmp, root) = mk_project_root();
+        seed_gauge_component(&root);
+        run_value_pin_inner(&pin_args("SL-001", &root), true).unwrap();
+        assert_eq!(live_anchors(&root, "SL-001").len(), 1, "precondition");
+
+        let check = GaugeCheck::read(&root);
+        let retire = ValuePinArgs {
+            magnitude: None,
+            by: None,
+            retire: true,
+            ..pin_args("SL-001", &root)
+        };
+        run_value_pin_inner(&retire, true).unwrap();
+
+        let appended = appended_since(&root, &check);
+        assert_eq!(appended.len(), 1, "one tombstone session");
+        assert_eq!(
+            check.disclose(&appended[0]),
+            gauge_note("SL-001, SL-002, SL-003")
+        );
+    }
+
+    /// C-32: a plain `value set` has no ledger-validating path, so an
+    /// unreadable session does not stop it; the check degrades to a warning.
+    #[test]
+    fn plain_value_set_with_unreadable_session_appends_and_warns() {
+        let (_tmp, root) = mk_project_root();
+        seed_live_slice(&root, 1);
+        plant_corrupt_session(&root);
+        let check = GaugeCheck::read(&root);
+        let before = session_files(&root);
+
+        run_value_set(&set_args("SL-001", 9.0, &root)).unwrap();
+
+        let after = session_files(&root);
+        assert_eq!(
+            after.len(),
+            before.len() + 1,
+            "exactly one session appended"
+        );
+        let new_file = after.iter().find(|p| !before.contains(p)).unwrap();
+        let own = crate::comparison::parse(&std::fs::read_to_string(new_file).unwrap()).unwrap();
+        let lines = check.disclose(&own);
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert!(
+            lines[0].starts_with("warning: gauge check skipped: comparison ledger unreadable: "),
+            "{lines:?}"
+        );
+    }
+
+    /// C-32: `--supersedes` validates its target against the ledger, so an
+    /// unreadable session still refuses it (unchanged), appending nothing.
+    #[test]
+    fn value_set_supersedes_with_unreadable_session_still_refuses() {
+        let (_tmp, root) = mk_project_root();
+        seed_live_slice(&root, 1);
+        plant_corrupt_session(&root);
+        let before = session_files(&root);
+        let mut args = set_args("SL-001", 9.0, &root);
+        args.supersedes = Some("some-row-uid".into());
+
+        let err = run_value_set(&args).unwrap_err();
+
+        assert!(
+            format!("{err:#}").contains("parse comparison session"),
+            "{err:#}"
+        );
+        assert_eq!(session_files(&root), before, "nothing appended");
+    }
+
+    /// EX-8: the ledger is readable but the entity scan fails outright. The
+    /// write is advisory-checked, so it still lands and the check warns.
+    #[test]
+    fn value_clear_with_failed_entity_scan_appends_and_warns() {
+        let (_tmp, root) = mk_project_root();
+        seed_gauge_component(&root);
+        run_value_set(&set_args("SL-001", 9.0, &root)).unwrap();
+        // `adr` as a regular file: the kinds walk's read_dir on it errors.
+        std::fs::write(root.join(".doctrine/adr"), "not a directory").unwrap();
+        let mut diagnostics = Vec::new();
+        assert!(
+            crate::catalog::scan::scan_entities(
+                &root,
+                &mut diagnostics,
+                crate::catalog::scan::ScanMode::default()
+            )
+            .is_err(),
+            "fixture precondition: the entity scan fails"
+        );
+        let check = GaugeCheck::read(&root);
+
+        run_value_clear(&clear_args("SL-001", &root)).unwrap();
+
+        let appended = appended_since(&root, &check);
+        assert_eq!(appended.len(), 1, "one tombstone session");
+        let lines = check.disclose(&appended[0]);
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert!(
+            lines[0].starts_with("warning: gauge check skipped: entity scan failed: "),
+            "{lines:?}"
+        );
+    }
+
+    /// C-32: `value clear` loads live anchors from the ledger — an unreadable
+    /// session refuses it, appending nothing.
+    #[test]
+    fn value_clear_with_unreadable_session_still_refuses() {
+        let (_tmp, root) = mk_project_root();
+        seed_live_slice(&root, 1);
+        plant_corrupt_session(&root);
+        let before = session_files(&root);
+
+        let err = run_value_clear(&clear_args("SL-001", &root)).unwrap_err();
+
+        assert!(
+            format!("{err:#}").contains("parse comparison session"),
+            "{err:#}"
+        );
+        assert_eq!(session_files(&root), before, "nothing appended");
+    }
+
+    /// C-32: `value pin --retire` loads live anchors too — same refusal.
+    #[test]
+    fn value_pin_retire_with_unreadable_session_still_refuses() {
+        let (_tmp, root) = mk_project_root();
+        seed_live_slice(&root, 1);
+        plant_corrupt_session(&root);
+        let before = session_files(&root);
+        let retire = ValuePinArgs {
+            magnitude: None,
+            by: None,
+            retire: true,
+            ..pin_args("SL-001", &root)
+        };
+
+        let err = run_value_pin_inner(&retire, true).unwrap_err();
+
+        assert!(
+            format!("{err:#}").contains("parse comparison session"),
+            "{err:#}"
+        );
+        assert_eq!(session_files(&root), before, "nothing appended");
     }
 }

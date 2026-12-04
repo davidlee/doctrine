@@ -576,3 +576,62 @@ fn degraded_scan_with_no_gauge_member_says_none_found() {
          note: valued by the gauge: none found among readable entities\n"
     );
 }
+
+/// SL-001 holds the component's only human value; SL-001 > SL-002 > SL-003 are
+/// recorded as value-domain order rows (the `compare record` default frame).
+fn seed_calibrated_component(root: &Path) {
+    for id in 1..=3 {
+        seed_live_slice(root, id, "");
+    }
+    ok(&run(
+        root,
+        &["value", "set", "SL-001", "9", "--rater", "human"],
+    ));
+    record(root, "SL-001", "SL-002", &["--prefer", "a"]);
+    record(root, "SL-002", "SL-003", &["--prefer", "a"]);
+}
+
+/// C-25 + stream order on `value clear`: the normal line is on STDOUT with no
+/// note; clearing the last human value leaves the whole component — SL-001,
+/// SL-002, SL-003 — on the gauge, named on STDERR with the `--rater human` hint.
+#[test]
+fn value_clear_note_on_stderr_after_stdout() {
+    let dir = project();
+    let root = dir.path();
+    seed_calibrated_component(root);
+
+    let out = run(root, &["value", "clear", "SL-001"]);
+
+    ok(&out);
+    let so = stdout(&out);
+    assert!(
+        so.starts_with("value cleared: SL-001 (1 row(s)) — session "),
+        "{so}"
+    );
+    assert!(!so.contains("note:"), "no note on stdout: {so}");
+    assert_eq!(
+        stderr(&out),
+        gauge_note("SL-001, SL-002, SL-003"),
+        "stderr is exactly the note and the hint"
+    );
+}
+
+/// C-31 on the value path: an unreadable entity leads stderr with the
+/// incomplete line; the write still succeeds and the member set follows it.
+#[test]
+fn value_path_reports_incomplete() {
+    let dir = project();
+    let root = dir.path();
+    seed_calibrated_component(root);
+    seed_unparseable_slice(root, 9);
+
+    let out = run(root, &["value", "clear", "SL-001"]);
+
+    ok(&out);
+    let err = stderr(&out);
+    let rest = after_incomplete_lead(
+        &err,
+        "gauge check incomplete: 1 entities unreadable (SL-009)\n",
+    );
+    assert_eq!(rest, gauge_note("SL-001, SL-002, SL-003"));
+}
