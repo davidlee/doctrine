@@ -115,6 +115,24 @@ Charters: A (PHASE-02), B (03–04), C (05–06), D (07 + Codex code review over
   through `assemble`). pi `implement` T2 green (54 req, ~$0.05), clean first
   pass incl. the extracted `queue_state` and its witness test.
 
+- **PHASE-05 gate:** `./target/debug/doctrine check gate` exit 0 on the
+  PHASE-05 tree (pre-commit, 2026-12-04): clippy clean, all test targets
+  green, bun bridge 22 pass. EX-4.
+- **PHASE-05 VA-1:** `gauge_members` (surface.rs) classifies each member by
+  calling `resolve_value_reason(post, m)` and matching `ValueGauge`; it walks
+  no rung itself. `resolve_value_reason` maps `graph::value_rung`, the one
+  ladder `effective_raw_value` also reads. `component_entities` reuses
+  project.rs's `adjacency` + `components`. EX-3.
+- **PHASE-05 VA-2:** the eight tests state literal sets/vecs; fixture
+  preconditions (row `ResolutionStatus`, gauge-or-not) are asserted first.
+  Wrong-implementation check by reasoning: comparing compilation status too
+  makes cycle-split touched {A,B,C}; post-only components make it ["C"] —
+  both fail the stated literals. EX-5.
+- PHASE-05 passes: Sonnet capsule-worker T1 eight red tests + stubs (fixtures
+  validated by a temporary implementation, restored). pi `implement` T2 green
+  (20 req, ~$0.02), clean first pass; orchestrator replaced its O(n²) uid
+  lookup with a map.
+
 ## Golden attribution — PHASE-02
 
 No golden row moved. `tests/e2e_priority_golden.rs`, every other `e2e_*golden`
@@ -201,3 +219,5 @@ pass unedited). Pinned expectations that moved, each to one sec-4 rule:
   `render_elicit_human` writes straight to stdout · test placement · decided.
 - PHASE-03 · seat ruling on charter B's EX-3/C-16 collision: promoted backlog items are `resolved` (terminal), so design sec-4 "promoted subjects keep their conflict entries" contradicts REV-077 FR-005 "no terminal subject". Charter B kept conflict entries for promoted subjects (ElicitInputs.terminal = terminal − promoted). Left as landed; user decides at the morning report (keep as design says, or exclude promoted-terminal subjects too and amend FR-005/design at /reconcile) · escalated.
 - PHASE-04 · charter B flags that a positive-yield anchor review appears unreachable through `assemble`; if so the anchor-review arm of the sec-4 state rule never fires · for /audit · deferred.
+- PHASE-05 · `component_entities`, `touched_subjects`, `gauge_members` carry `cfg_attr(not(test), expect(dead_code))` until PHASE-06 wires a caller (repo's staged-ahead pattern; remove in PHASE-06) · lint accommodation · decided.
+- PHASE-05 · no golden moved: PHASE-05 adds pure functions with no caller outside tests · decided.

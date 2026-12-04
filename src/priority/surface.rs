@@ -986,6 +986,70 @@ pub(crate) fn resolve_value_reason(
     }
 }
 
+/// Endpoints of value-domain rows whose resolution differs between `pre`
+/// and `post`, or that `post` alone holds. `post` must be `pre`'s sessions
+/// plus this write's own session, so the diff is exactly this write. Pure.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "SL-288 PHASE-06: used in tests")
+)]
+pub(crate) fn touched_subjects(
+    pre: &comparison::Pipeline,
+    post: &comparison::Pipeline,
+) -> BTreeSet<String> {
+    let before: BTreeMap<&str, &comparison::ResolutionStatus> = pre
+        .rows
+        .iter()
+        .map(|row| (row.uid.as_str(), &row.state.resolution))
+        .collect();
+    let mut touched = BTreeSet::new();
+    for row in &post.rows {
+        if row.domain != comparison::DOMAIN_VALUE {
+            continue;
+        }
+        if before.get(row.uid.as_str()) != Some(&&row.state.resolution) {
+            touched.insert(row.a.clone());
+            if let Some(b) = &row.b {
+                touched.insert(b.clone());
+            }
+        }
+    }
+    touched
+}
+
+/// Members of the touched subjects' value components (before ∪ after the
+/// write) whose value resolves to the gauge after it. Sorted, deduplicated.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "SL-288 PHASE-06: used in tests")
+)]
+pub(crate) fn gauge_members(
+    pre: &comparison::Pipeline,
+    post: &comparison::Pipeline,
+    touched: &BTreeSet<String>,
+) -> Vec<String> {
+    let mut members = BTreeSet::new();
+    for subject in touched {
+        members.extend(comparison::component_entities(
+            &pre.value.constraint_set,
+            subject,
+        ));
+        members.extend(comparison::component_entities(
+            &post.value.constraint_set,
+            subject,
+        ));
+    }
+    members
+        .into_iter()
+        .filter(|member| {
+            matches!(
+                resolve_value_reason(post, member),
+                Some(ReasonKind::ValueGauge { .. })
+            )
+        })
+        .collect()
+}
+
 /// The impure `show` value-line helper (SL-220 PHASE-06, design §6) — the ONE
 /// scan-threading seam every entity `show` shell calls, dissolving the former
 /// nine-fold `format_value_normal` duplication. Loads the comparison pipeline,
@@ -3142,5 +3206,267 @@ mod tests {
                 "{id}: {line}"
             );
         }
+    }
+
+    // ── SL-288 PHASE-05: gauge disclosure core ────────────────────────────
+    //
+    // Pure: sessions are built in memory. `pre` is the base session; `post`
+    // is the base plus the write's own session. Expected values are literals.
+
+    use crate::comparison::{
+        COMPARISON_SCHEMA, COMPARISON_VERSION, ComparisonSession, DOMAIN_ESTIMATE, DOMAIN_PRIORITY,
+        FRAME_MORE_WORK, FRAME_PREFER_FIRST, RaterKind, ResolutionStatus, Response, SessionHeader,
+        Tombstone, VALUE_PROJECTION_PARAMS,
+    };
+
+    fn gauge_session(
+        uid: &str,
+        judgements: Vec<Judgement>,
+        tombstones: Vec<Tombstone>,
+    ) -> ComparisonSession {
+        ComparisonSession {
+            schema: COMPARISON_SCHEMA.to_string(),
+            version: COMPARISON_VERSION,
+            session: SessionHeader {
+                uid: uid.to_string(),
+                date: "2026-07-16".to_string(),
+                audience: None,
+            },
+            judgements,
+            tombstones,
+        }
+    }
+
+    /// `(pre, post)`: `pre` over the base session alone; `post` over the base
+    /// plus this write's own session ("base" sorts before "own").
+    fn pre_post(
+        base: Vec<Judgement>,
+        own: Vec<Judgement>,
+        own_tombstones: Vec<Tombstone>,
+    ) -> (comparison::Pipeline, comparison::Pipeline) {
+        let sessions = [
+            gauge_session("base", base, Vec::new()),
+            gauge_session("own", own, own_tombstones),
+        ];
+        let of = |sessions: &[ComparisonSession]| {
+            comparison::pipeline_from_sessions(
+                sessions,
+                &comparison::StatusMap::new(),
+                &comparison::AnchorMap::new(),
+                &VALUE_PROJECTION_PARAMS,
+                &VALUE_PROJECTION_PARAMS,
+                &BTreeMap::new(),
+                1.0,
+                0.65,
+            )
+            .unwrap()
+        };
+        (of(&sessions[..1]), of(&sessions))
+    }
+
+    fn order(uid: &str, winner: &str, loser: &str) -> Judgement {
+        value_row(
+            uid,
+            winner,
+            Some((loser, Response::PreferA)),
+            None,
+            RaterKind::Human,
+        )
+    }
+
+    fn anchor(uid: &str, subject: &str, magnitude: f64, rater: RaterKind) -> Judgement {
+        value_row(uid, subject, None, Some(magnitude), rater)
+    }
+
+    /// An estimate-domain order row (more work: `a` over `b`).
+    fn estimate_order(uid: &str, a: &str, b: &str) -> Judgement {
+        let mut j = order(uid, a, b);
+        j.domain = DOMAIN_ESTIMATE.to_string();
+        j.frame = FRAME_MORE_WORK.to_string();
+        j
+    }
+
+    fn tombstone_of(uid: &str, target: &str) -> Tombstone {
+        Tombstone {
+            uid: uid.to_string(),
+            seq: 0,
+            target: target.to_string(),
+            date: "2026-07-16".to_string(),
+            note: None,
+        }
+    }
+
+    fn strings(items: &[&str]) -> BTreeSet<String> {
+        items.iter().map(|s| (*s).to_string()).collect()
+    }
+
+    fn resolution_of(p: &comparison::Pipeline, uid: &str) -> ResolutionStatus {
+        p.rows
+            .iter()
+            .find(|r| r.uid == uid)
+            .unwrap_or_else(|| panic!("no row {uid}"))
+            .state
+            .resolution
+            .clone()
+    }
+
+    fn is_gauge(p: &comparison::Pipeline, id: &str) -> bool {
+        matches!(
+            resolve_value_reason(p, id),
+            Some(ReasonKind::ValueGauge { .. })
+        )
+    }
+
+    /// Human value on A, A > B > C; the write records C > A and closes a
+    /// cycle. C3 removes every edge on it: B and C fall to the gauge, and B
+    /// is reachable from neither endpoint of the new row afterwards.
+    #[test]
+    fn cycle_split_names_unreachable_member() {
+        let (pre, post) = pre_post(
+            vec![
+                anchor("anc", "A", 6.0, RaterKind::Human),
+                order("ab", "A", "B"),
+                order("bc", "B", "C"),
+            ],
+            vec![order("ca", "C", "A")],
+            Vec::new(),
+        );
+        assert!(!is_gauge(&pre, "B") && !is_gauge(&pre, "C"), "fixture");
+        assert!(is_gauge(&post, "B") && is_gauge(&post, "C"), "fixture");
+
+        let touched = touched_subjects(&pre, &post);
+        assert_eq!(touched, strings(&["A", "C"]));
+        assert_eq!(gauge_members(&pre, &post, &touched), vec!["B", "C"]);
+    }
+
+    /// An estimate row retires the human value anchor (supersession applies
+    /// before domain gating): A and B lose their calibration and fall to the
+    /// gauge. The estimate row itself is not a value row.
+    #[test]
+    fn estimate_row_superseding_value_anchor_discloses() {
+        let mut retire = estimate_order("est", "A", "B");
+        retire.supersedes = Some("anc".to_string());
+        let (pre, post) = pre_post(
+            vec![
+                anchor("anc", "A", 6.0, RaterKind::Human),
+                order("ab", "A", "B"),
+            ],
+            vec![retire],
+            Vec::new(),
+        );
+        assert_eq!(resolution_of(&pre, "anc"), ResolutionStatus::Active);
+        assert_eq!(
+            resolution_of(&post, "anc"),
+            ResolutionStatus::Superseded {
+                by: "est".to_string()
+            }
+        );
+
+        let touched = touched_subjects(&pre, &post);
+        assert_eq!(touched, strings(&["A"]));
+        assert_eq!(gauge_members(&pre, &post, &touched), vec!["A", "B"]);
+    }
+
+    /// C > A is held superseded by an estimate row. Withdrawing that row
+    /// revives C > A, which closes the cycle through the anchored A.
+    #[test]
+    fn withdrawing_superseder_revives_value_row_and_discloses() {
+        let mut hold = estimate_order("est", "C", "A");
+        hold.supersedes = Some("ca".to_string());
+        let (pre, post) = pre_post(
+            vec![
+                anchor("anc", "A", 6.0, RaterKind::Human),
+                order("ab", "A", "B"),
+                order("bc", "B", "C"),
+                order("ca", "C", "A"),
+                hold,
+            ],
+            Vec::new(),
+            vec![tombstone_of("t1", "est")],
+        );
+        assert_eq!(
+            resolution_of(&pre, "ca"),
+            ResolutionStatus::Superseded {
+                by: "est".to_string()
+            }
+        );
+        assert_eq!(resolution_of(&post, "ca"), ResolutionStatus::Active);
+
+        let touched = touched_subjects(&pre, &post);
+        assert_eq!(touched, strings(&["A", "C"]));
+        assert_eq!(gauge_members(&pre, &post, &touched), vec!["B", "C"]);
+    }
+
+    /// A priority-domain row resolves `InertDomain`: it never counts.
+    #[test]
+    fn priority_domain_write_is_silent() {
+        let mut own = order("pr", "A", "B");
+        own.domain = DOMAIN_PRIORITY.to_string();
+        own.frame = FRAME_PREFER_FIRST.to_string();
+        let (pre, post) = pre_post(vec![order("bc", "B", "C")], vec![own], Vec::new());
+        assert_eq!(resolution_of(&post, "pr"), ResolutionStatus::InertDomain);
+
+        let touched = touched_subjects(&pre, &post);
+        assert_eq!(touched, strings(&[]));
+        assert_eq!(gauge_members(&pre, &post, &touched), Vec::<String>::new());
+    }
+
+    /// An estimate row that supersedes nothing changes no value row.
+    #[test]
+    fn estimate_write_without_value_supersession_is_silent() {
+        let (pre, post) = pre_post(
+            vec![
+                anchor("anc", "A", 6.0, RaterKind::Human),
+                order("ab", "A", "B"),
+            ],
+            vec![estimate_order("est", "A", "B")],
+            Vec::new(),
+        );
+        assert_eq!(resolution_of(&post, "est"), ResolutionStatus::Active);
+
+        let touched = touched_subjects(&pre, &post);
+        assert_eq!(touched, strings(&[]));
+        assert_eq!(gauge_members(&pre, &post, &touched), Vec::<String>::new());
+    }
+
+    /// No human value in the component; A holds an agent prior (DEC-422), so
+    /// it is not named. B and C fall to the gauge and are.
+    #[test]
+    fn gauge_members_skips_prior_bearing_members() {
+        let (pre, post) = pre_post(
+            vec![
+                anchor("pri", "A", 3.0, RaterKind::Agent),
+                order("ab", "A", "B"),
+            ],
+            vec![order("bc", "B", "C")],
+            Vec::new(),
+        );
+        assert!(
+            !is_gauge(&post, "A"),
+            "fixture: the prior outranks the gauge"
+        );
+
+        let touched = touched_subjects(&pre, &post);
+        assert_eq!(touched, strings(&["B", "C"]));
+        assert_eq!(gauge_members(&pre, &post, &touched), vec!["B", "C"]);
+    }
+
+    /// A human anchor on A calibrates the whole chain: every member projects.
+    #[test]
+    fn gauge_members_silent_for_anchored_component() {
+        let (pre, post) = pre_post(
+            vec![
+                anchor("anc", "A", 6.0, RaterKind::Human),
+                order("ab", "A", "B"),
+                order("bc", "B", "C"),
+            ],
+            vec![order("cd", "C", "D")],
+            Vec::new(),
+        );
+        assert!(!is_gauge(&post, "D"), "fixture: D projects off the anchor");
+
+        let touched = touched_subjects(&pre, &post);
+        assert_eq!(touched, strings(&["C", "D"]));
+        assert_eq!(gauge_members(&pre, &post, &touched), Vec::<String>::new());
     }
 }

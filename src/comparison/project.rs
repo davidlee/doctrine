@@ -124,6 +124,33 @@ fn adjacency(edges: &EdgeMap) -> (Adj, Adj) {
     (out, inn)
 }
 
+/// Every entity in `entity`'s connected component of the value constraint
+/// graph: retained strict edges plus class membership, `entity` included.
+/// Quarantined and incomparable rows link nothing. Empty when the entity has
+/// no row evidence.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "SL-288 PHASE-06: used in tests")
+)]
+pub(crate) fn component_entities(cs: &ConstraintSet, entity: &str) -> BTreeSet<String> {
+    let Some(class) = cs.classes.get(entity) else {
+        return BTreeSet::new();
+    };
+    let nodes: BTreeSet<ClassId> = cs.classes.values().cloned().collect();
+    let (out, inn) = adjacency(&cs.edges);
+    let Some(members) = components(&nodes, &out, &inn)
+        .into_iter()
+        .find(|component| component.contains(class))
+    else {
+        return BTreeSet::new();
+    };
+    cs.classes
+        .iter()
+        .filter(|(_, member)| members.contains(*member))
+        .map(|(id, _)| id.clone())
+        .collect()
+}
+
 /// Reverse-topological order (sinks/lowest first), deterministic by class id
 /// (Kahn over out-degree; every node in `nodes`, including edge-free isolates,
 /// is emitted). Post-C3 the graph is a DAG (PHASE-03 guarantee), so this
@@ -404,7 +431,10 @@ fn place_component(
 #[cfg(test)]
 mod tests {
     use super::super::compile::{AnchorMap, QuarantinePolicy, compile};
-    use super::{Projection, ProjectionCfg, VALUE_PROJECTION_PARAMS, ValueProvenance, project};
+    use super::{
+        Projection, ProjectionCfg, VALUE_PROJECTION_PARAMS, ValueProvenance, component_entities,
+        project,
+    };
     use crate::comparison::{
         DOMAIN_VALUE, FRAME_EQUAL_EFFORT, Judgement, RaterKind, Response, RowForm,
     };
@@ -1174,5 +1204,52 @@ mod tests {
 
             step_milli += 50;
         }
+    }
+
+    // ---- SL-288 PHASE-05: component_entities ------------------------------
+
+    fn set(members: &[&str]) -> std::collections::BTreeSet<String> {
+        members.iter().map(|m| (*m).to_string()).collect()
+    }
+
+    /// Expected sets are literals. Rows: A = B (one class), B > C (a strict
+    /// edge), D > E (a separate component); X > Y and Y > X (a 2-cycle the
+    /// symmetric policy quarantines — links nothing); P ~ Q (incomparable —
+    /// links nothing).
+    #[test]
+    fn component_entities_spans_classes_and_edges() {
+        let mut eq = judgement("eq", "A", "B");
+        eq.response = Some(Response::Equal);
+        let mut inc = judgement("inc", "P", "Q");
+        inc.response = Some(Response::Incomparable);
+        let rows = [
+            eq,
+            judgement("bc", "B", "C"),
+            judgement("de", "D", "E"),
+            judgement("xy", "X", "Y"),
+            judgement("yx", "Y", "X"),
+            inc,
+        ];
+        let refs: Vec<&Judgement> = rows.iter().collect();
+        let cs = compile(&refs, &AnchorMap::new(), QuarantinePolicy::Symmetric);
+        assert!(
+            cs.quarantined.contains_key("xy") && cs.quarantined.contains_key("yx"),
+            "fixture: the 2-cycle is quarantined: {:?}",
+            cs.quarantined
+        );
+
+        // The class member and the edge both link: A = B > C is one component.
+        for member in ["A", "B", "C"] {
+            assert_eq!(component_entities(&cs, member), set(&["A", "B", "C"]));
+        }
+        assert_eq!(component_entities(&cs, "D"), set(&["D", "E"]));
+        assert_eq!(component_entities(&cs, "E"), set(&["D", "E"]));
+        // Quarantined and incomparable rows link nothing: singletons.
+        assert_eq!(component_entities(&cs, "X"), set(&["X"]));
+        assert_eq!(component_entities(&cs, "Y"), set(&["Y"]));
+        assert_eq!(component_entities(&cs, "P"), set(&["P"]));
+        assert_eq!(component_entities(&cs, "Q"), set(&["Q"]));
+        // No row evidence at all.
+        assert_eq!(component_entities(&cs, "Z"), set(&[]));
     }
 }
