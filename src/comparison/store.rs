@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! `comparison::store` — the one impure seam (SL-213 design §1, the
 //! `coverage_store` precedent): [`load_sessions`] scans `.doctrine/comparisons/
-//! *.toml`, and [`load_pipeline`] composes the full pure pipeline (`resolve` →
-//! `compile` → `project`) behind the single call the priority build shell
-//! makes, returning every PHASE-06 surface's derived accessors alongside the
+//! *.toml`, and [`pipeline_from_sessions`] composes the full pure pipeline
+//! (`resolve` → `compile` → `project`) the priority shell builds through
+//! `priority::graph::pipeline_from_scan`, returning every PHASE-06 surface's derived accessors alongside the
 //! final `Projection`.
 //!
 //! Depends only on `wire` (this module's siblings) and `fs` (design §1 module
@@ -67,8 +67,8 @@ pub(crate) fn load_sessions(root: &Path) -> anyhow::Result<Vec<ComparisonSession
 }
 
 /// One row's OWNED render-ready summary + its joined [`RowState`] (design §4
-/// S2). Owned because `Judgement` has no `Clone` (PHASE-01) — nothing borrows
-/// past [`load_pipeline`]'s return. In `resolve`'s total display order
+/// S2). Owned, not borrowed, so nothing borrows past
+/// [`pipeline_from_sessions`]'s return. In `resolve`'s total display order
 /// (`(date, session_uid, seq)`).
 pub(crate) struct RowSummary {
     pub uid: String,
@@ -217,40 +217,7 @@ impl DomainSystem {
     }
 }
 
-/// Compose the full pipeline (design §1 integration point): [`load_sessions`]
-/// → [`pipeline_from_sessions`]. Empty sessions (no comparisons dir, or an
-/// empty one) short-circuit before any resolve/compile/project call — the
-/// behaviour-preservation gate: every existing priority suite runs with zero
-/// comparison sessions on disk, so this must cost nothing beyond the one
-/// directory read.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "PHASE-04 pipeline wiring: load_pipeline receives 7 params — root + 5 shared (statuses, est_anchors, value_cfg, est_cfg) + 3 new PHASE-04 params (facet_uppers, margin, estimate_skew). Acceptable for an integration seam."
-)]
-pub(crate) fn load_pipeline(
-    root: &Path,
-    statuses: &StatusMap,
-    est_anchors: &AnchorMap,
-    value_cfg: &ProjectionCfg,
-    est_cfg: &ProjectionCfg,
-    facet_uppers: &BTreeMap<String, f64>,
-    margin: f64,
-    estimate_skew: f64,
-) -> anyhow::Result<Pipeline> {
-    let sessions = load_sessions(root)?;
-    pipeline_from_sessions(
-        &sessions,
-        statuses,
-        est_anchors,
-        value_cfg,
-        est_cfg,
-        facet_uppers,
-        margin,
-        estimate_skew,
-    )
-}
-
-/// The disk-FREE inner half of [`load_pipeline`]: `resolve` → `compile` →
+/// The disk-FREE pipeline over loaded sessions: `resolve` → `compile` →
 /// `project`, PLUS the PHASE-06 derived accessors every surface needs, over
 /// an ALREADY-LOADED session slice. Split out so tests compose sessions in
 /// memory without a filesystem round-trip (the pure/impure split the
@@ -540,7 +507,7 @@ pub(crate) fn cost_feed(est_projection: &Projection) -> CostFeed {
 
 #[cfg(test)]
 mod tests {
-    use super::{AnchorMap, Projection, ProjectionCfg, StatusMap, load_pipeline, load_sessions};
+    use super::{AnchorMap, Projection, ProjectionCfg, StatusMap, load_sessions};
     use crate::comparison::{
         COMPARISON_SCHEMA, COMPARISON_VERSION, ClaimResolution, ComparisonSession, DOMAIN_ESTIMATE,
         DOMAIN_VALUE, FRAME_COST_ANCHOR, FRAME_EQUAL_EFFORT, FRAME_MORE_WORK, FRAME_VALUE_ANCHOR,
@@ -675,8 +642,8 @@ mod tests {
     #[test]
     fn no_sessions_on_disk_is_an_empty_projection() {
         let dir = tempfile::tempdir().unwrap();
-        let pipeline = load_pipeline(
-            dir.path(),
+        let pipeline = pipeline_from_sessions(
+            &load_sessions(dir.path()).unwrap(),
             &StatusMap::new(),
             &Default::default(),
             &CFG,
@@ -706,8 +673,8 @@ mod tests {
             ))
             .unwrap(),
         );
-        let pipeline = load_pipeline(
-            root,
+        let pipeline = pipeline_from_sessions(
+            &load_sessions(root).unwrap(),
             &StatusMap::new(),
             &Default::default(),
             &CFG,

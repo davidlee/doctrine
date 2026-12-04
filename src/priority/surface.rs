@@ -989,10 +989,6 @@ pub(crate) fn resolve_value_reason(
 /// Endpoints of value-domain rows whose resolution differs between `pre`
 /// and `post`, or that `post` alone holds. `post` must be `pre`'s sessions
 /// plus this write's own session, so the diff is exactly this write. Pure.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "SL-288 PHASE-06: used in tests")
-)]
 pub(crate) fn touched_subjects(
     pre: &comparison::Pipeline,
     post: &comparison::Pipeline,
@@ -1019,10 +1015,6 @@ pub(crate) fn touched_subjects(
 
 /// Members of the touched subjects' value components (before ∪ after the
 /// write) whose value resolves to the gauge after it. Sorted, deduplicated.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "SL-288 PHASE-06: used in tests")
-)]
 pub(crate) fn gauge_members(
     pre: &comparison::Pipeline,
     post: &comparison::Pipeline,

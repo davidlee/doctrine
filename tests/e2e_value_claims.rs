@@ -398,3 +398,181 @@ fn clear_tombstones_then_ladder_falls_through_to_no_value_line() {
         "the tombstoned claim leaves no value-source line: {out}"
     );
 }
+
+// =============================================================================
+// SL-288 PHASE-06 — gauge disclosure on stderr (C-25, C-26, C-31, DEC-424)
+// =============================================================================
+
+/// A live slice with raw `extra` TOML appended (a `[[relation]]` row, say).
+fn seed_live_slice(root: &Path, id: u32, extra: &str) {
+    write(
+        root,
+        &format!(".doctrine/slice/{id:03}/slice-{id:03}.toml"),
+        &format!(
+            "id = {id}\nslug = \"s{id}\"\ntitle = \"Slice {id}\"\nstatus = \"started\"\n\
+             created = \"2026-01-01\"\nupdated = \"2026-01-01\"\n[relationships]\n{extra}"
+        ),
+    );
+    write(
+        root,
+        &format!(".doctrine/slice/{id:03}/slice-{id:03}.md"),
+        "b\n",
+    );
+}
+
+/// An entity directory whose TOML does not parse — present but unreadable.
+fn seed_unparseable_slice(root: &Path, id: u32) {
+    write(
+        root,
+        &format!(".doctrine/slice/{id:03}/slice-{id:03}.toml"),
+        "id = [unterminated\n",
+    );
+}
+
+/// The `[[relation]]` row making a slice supersede `target`.
+fn supersedes_row(target: &str) -> String {
+    format!("\n[[relation]]\nlabel = \"supersedes\"\ntarget = \"{target}\"\n")
+}
+
+/// `compare record <a> <b> <response...>` that must succeed; its output.
+fn record(root: &Path, a: &str, b: &str, response: &[&str]) -> Output {
+    let mut args = vec!["compare", "record", a, b];
+    args.extend_from_slice(response);
+    let out = run(root, &args);
+    ok(&out);
+    out
+}
+
+/// The note lines a calibrating write over `ids` prints on stderr.
+fn gauge_note(ids: &str) -> String {
+    format!(
+        "note: valued by the gauge (no human value in their comparison component): {ids}\n\
+         \x20 calibrate with: doctrine value set <id> <magnitude> --rater human\n"
+    )
+}
+
+/// The members line of a stderr that opens with the incomplete lead: the
+/// text after the lead's own line.
+fn after_incomplete_lead<'a>(err: &'a str, lead: &str) -> &'a str {
+    err.strip_prefix(lead)
+        .unwrap_or_else(|| panic!("stderr must open with the incomplete line `{lead}`:\n{err}"))
+}
+
+/// C-25 + stream order: the write's normal line is on STDOUT with no note; the
+/// note and its `--rater human` hint are on STDERR, naming the exact ids — the
+/// earlier-row member SL-003 included.
+#[test]
+fn gauge_note_goes_to_stderr_after_the_stdout_line() {
+    let dir = project();
+    let root = dir.path();
+    for id in 1..=3 {
+        seed_live_slice(root, id, "");
+    }
+    record(root, "SL-002", "SL-003", &["--prefer", "a"]);
+
+    let out = record(root, "SL-001", "SL-002", &["--equal"]);
+
+    let so = stdout(&out);
+    assert!(so.starts_with("compare: captured "), "{so}");
+    assert!(!so.contains("note:"), "no note on stdout: {so}");
+    assert_eq!(
+        stderr(&out),
+        gauge_note("SL-001, SL-002, SL-003"),
+        "stderr is exactly the note and the hint"
+    );
+}
+
+/// Corpus for the F-4 probe and its control (RV-434): P=SL-001, M=SL-002,
+/// Q=SL-003, superseder X=SL-004. Two anchor-free equal-effort rows P>M and
+/// M>Q are recorded; the measured write is `P = Q`.
+///
+/// Readable, X's `supersedes` edge marks M superseded, so M's rows are inert and
+/// the component of the write is {P, Q}. If X cannot be read that fact is
+/// missing: M's rows stay active and the component is {P, M, Q}.
+fn seed_superseder_corpus(root: &Path, superseder_extra: Option<&str>) {
+    seed_live_slice(root, 1, "");
+    seed_live_slice(root, 2, "");
+    seed_live_slice(root, 3, "");
+    match superseder_extra {
+        Some(extra) => seed_live_slice(root, 4, extra),
+        None => seed_unparseable_slice(root, 4),
+    }
+    record(root, "SL-001", "SL-002", &["--prefer", "a"]);
+    record(root, "SL-002", "SL-003", &["--prefer", "a"]);
+}
+
+/// RV-434 F-4 (C-33/C-37): a present-but-unparseable entity whose missing
+/// `supersedes` edge on a member changes the answer. The valid write succeeds,
+/// stderr leads with the incomplete line naming the entity, and the member set
+/// that follows is not presented as clean.
+#[test]
+fn record_with_unparseable_superseder_reports_incomplete() {
+    let dir = project();
+    let root = dir.path();
+    seed_superseder_corpus(root, None);
+
+    let out = run(root, &["compare", "record", "SL-001", "SL-003", "--equal"]);
+
+    assert!(
+        out.status.success(),
+        "the write still succeeds: {}",
+        stderr(&out)
+    );
+    let err = stderr(&out);
+    let rest = after_incomplete_lead(
+        &err,
+        "gauge check incomplete: 1 entities unreadable (SL-004)\n",
+    );
+    assert_eq!(
+        rest,
+        gauge_note("SL-001, SL-002, SL-003"),
+        "M (SL-002) is wrongly live without the superseder, so it is named — under the incomplete lead"
+    );
+}
+
+/// The control for the F-4 probe: the SAME write with the superseder readable.
+/// No incomplete line; M is superseded, its rows are inert, and the
+/// independently stated set is {P, Q} — different from the probe's.
+#[test]
+fn readable_superseder_control() {
+    let dir = project();
+    let root = dir.path();
+    seed_superseder_corpus(root, Some(&supersedes_row("SL-002")));
+
+    let out = run(root, &["compare", "record", "SL-001", "SL-003", "--equal"]);
+
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert_eq!(
+        stderr(&out),
+        gauge_note("SL-001, SL-003"),
+        "no incomplete line; the superseded M is not named"
+    );
+}
+
+/// C-31 empty form: a degraded scan with no gauge member never prints nothing.
+/// Human anchors cover both components, so the readable answer is empty — the
+/// incomplete lead and `none found among readable entities` say so.
+#[test]
+fn degraded_scan_with_no_gauge_member_says_none_found() {
+    let dir = project();
+    let root = dir.path();
+    seed_live_slice(root, 1, "");
+    seed_live_slice(root, 2, "");
+    seed_unparseable_slice(root, 9);
+    ok(&run(
+        root,
+        &["value", "set", "SL-001", "9", "--rater", "human"],
+    ));
+    ok(&run(
+        root,
+        &["value", "set", "SL-002", "3", "--rater", "human"],
+    ));
+
+    let out = record(root, "SL-001", "SL-002", &["--prefer", "a"]);
+
+    assert_eq!(
+        stderr(&out),
+        "gauge check incomplete: 1 entities unreadable (SL-009)\n\
+         note: valued by the gauge: none found among readable entities\n"
+    );
+}

@@ -128,10 +128,6 @@ fn adjacency(edges: &EdgeMap) -> (Adj, Adj) {
 /// graph: retained strict edges plus class membership, `entity` included.
 /// Quarantined and incomparable rows link nothing. Empty when the entity has
 /// no row evidence.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "SL-288 PHASE-06: used in tests")
-)]
 pub(crate) fn component_entities(cs: &ConstraintSet, entity: &str) -> BTreeSet<String> {
     let Some(class) = cs.classes.get(entity) else {
         return BTreeSet::new();

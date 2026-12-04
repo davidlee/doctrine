@@ -152,7 +152,7 @@ pub(crate) enum Response {
 }
 
 /// The `[session]` header table.
-#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct SessionHeader {
     pub uid: String,
     pub date: String,
@@ -230,7 +230,7 @@ impl Judgement {
 
 /// One `[[tombstone]]` row: an append-only withdrawal of a judgement row,
 /// referenced by uid (file-order-independent).
-#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Tombstone {
     pub uid: String,
     pub seq: u32,
@@ -241,8 +241,9 @@ pub(crate) struct Tombstone {
 }
 
 /// The file model — serializes 1:1 to the documented schema. No `Eq`
-/// (contains [`Judgement`]).
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+/// (contains [`Judgement`]). `Clone` lets the disclosure compose
+/// `sessions + own` in memory (SL-288 PHASE-06).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub(crate) struct ComparisonSession {
     /// [`COMPARISON_SCHEMA`], checked on parse.
     pub schema: String,

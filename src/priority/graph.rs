@@ -484,9 +484,9 @@ pub(crate) fn build(root: &std::path::Path) -> anyhow::Result<PriorityGraph> {
 /// is unchanged (the scan order the caller supplies), preserving byte-identical output.
 ///
 /// SL-213 PHASE-05: also composes the comparison-tier value projection
-/// (`comparison::load_pipeline`, the ONE disk touch for the comparisons
+/// ([`load_comparison_pipeline`], the ONE disk touch for the comparisons
 /// ledger) and threads it into [`build_from_with_cfg`]. No comparisons on disk
-/// ⇒ `load_pipeline` short-circuits to an empty pipeline ⇒ byte-identical to
+/// ⇒ the pipeline short-circuits to an empty pipeline ⇒ byte-identical to
 /// the pre-SL-213 build (behaviour-preservation gate).
 ///
 /// # Errors
@@ -527,9 +527,32 @@ pub(crate) fn build_from(
 /// [`build_from`]'s own load consumes. Same layering rationale as its
 /// siblings (this file's doc on [`comparison_status_map`]): needs
 /// `partition::status_class` + `ScannedEntity`, both above `comparison`.
+///
+/// SL-288 PHASE-06: the body is a [`load_sessions`](comparison::load_sessions)
+/// call plus [`pipeline_from_scan`] — the disk-free seam (DEC-424).
 pub(crate) fn load_comparison_pipeline(
     root: &std::path::Path,
     scanned: &[relation_graph::ScannedEntity],
+    cfg: &config::PriorityConfig,
+) -> anyhow::Result<comparison::Pipeline> {
+    let sessions = comparison::load_sessions(root)?;
+    pipeline_from_scan(scanned, &sessions, cfg)
+}
+
+/// The disk-FREE seam shared by [`load_comparison_pipeline`] and the gauge
+/// disclosure (SL-288 DEC-424): build the comparison-tier pipeline from an
+/// ALREADY-LOADED entity scan and session slice. It owns the ONE status-map
+/// derivation ([`comparison_status_map`]) and the domain projection params, so
+/// no caller copies that logic — the disclosure composes `pre`/`post`
+/// pipelines by calling this twice with the same scan and different sessions.
+///
+/// # Errors
+///
+/// Propagates a resolve/compile failure or an internal cordage rejection of
+/// well-formed adapter input (an adapter bug, not a recoverable condition).
+pub(crate) fn pipeline_from_scan(
+    scanned: &[relation_graph::ScannedEntity],
+    sessions: &[comparison::ComparisonSession],
     cfg: &config::PriorityConfig,
 ) -> anyhow::Result<comparison::Pipeline> {
     // SL-220 PHASE-05: no facet→AnchorMap builder — the value system's compile
@@ -557,8 +580,8 @@ pub(crate) fn load_comparison_pipeline(
     // Est anchors are empty — the pipeline derives them from `estimate_claims`
     // (PHASE-06 flip: facets no longer anchor the est system).
     let empty_est_anchors = AnchorMap::new();
-    comparison::load_pipeline(
-        root,
+    comparison::pipeline_from_sessions(
+        sessions,
         &statuses,
         &empty_est_anchors,
         &value_cfg,
@@ -598,7 +621,7 @@ pub(crate) fn load_comparison_pipeline_for_root(
 /// `comparison`, so it is the layering-safe home for the bridge; building it
 /// inside `comparison::store` would put `comparison` in a two-way dependency
 /// with `priority` (a cycle), since `priority::graph` also calls
-/// `comparison::load_pipeline`.
+/// [`comparison::pipeline_from_sessions`].
 fn comparison_status_map(scanned: &[relation_graph::ScannedEntity]) -> StatusMap {
     let mut map = StatusMap::new();
     for entity in scanned {
@@ -2093,7 +2116,7 @@ mod tests {
     }
 
     /// VT-2: a real comparison session on disk flows end to end through
-    /// `store::load_pipeline` into `build`'s `value_dim` — a two-node,
+    /// `load_comparison_pipeline` into `build`'s `value_dim` — a two-node,
     /// anchor-free chain projects via the P8 gauge spread (`comparison::project`
     /// golden `s1_chain8_gauge`'s two-node case: winner 4/3, loser 2/3 of
     /// `DEFAULT_VALUE`), and the preferred side scores higher.

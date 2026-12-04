@@ -133,6 +133,28 @@ Charters: A (PHASE-02), B (03–04), C (05–06), D (07 + Codex code review over
   (20 req, ~$0.02), clean first pass; orchestrator replaced its O(n²) uid
   lookup with a map.
 
+- **PHASE-06 gate:** `./target/debug/doctrine check gate` exit 0 on the
+  PHASE-06 tree (pre-commit, 2026-12-04): clippy clean, all test targets
+  green (doctrine bin 5243 pass), bun bridge 22 pass. EX-10.
+- **PHASE-06 VA-3:** `run_capture` reads `GaugeCheck::read` once; only the
+  `--supersedes` path takes `check.sessions()?` (refusal kept); plain record
+  never reads the ledger itself. `run_withdraw` takes `check.sessions()?` in
+  place of its own `load_sessions`. Both print `check.disclose(&session)` —
+  the session they appended — on stderr after the stdout line. `GaugeCheck`
+  and `load_comparison_pipeline` both build through
+  `graph::pipeline_from_scan` (one status map, one projection config); no
+  call to `load_comparison_pipeline_for_root` on the path. Tests assert full
+  literal stderr / line vectors; the F-4 probe (SL-001, SL-002, SL-003 under
+  `gauge check incomplete: 1 entities unreadable (SL-004)`) and its readable
+  control (SL-001, SL-003) state different sets; the concurrent test carries
+  an attributed-append control. EX-3, EX-4, EX-7, EX-11.
+- **PHASE-06 golden attribution:** no golden or test-data file moved; the
+  only behaviour change is new stderr lines on `compare record|withdraw`.
+- PHASE-06 passes: pi `implement` T1 `pipeline_from_scan` seam (23 req,
+  ~$0.015). Sonnet capsule-worker T2 red tests (5 unit, 4 e2e) + GaugeCheck
+  skeleton, fixtures validated with a temporary impl. pi `implement` T3
+  green + wiring (32 req, ~$0.03), clean first pass.
+
 ## Golden attribution — PHASE-02
 
 No golden row moved. `tests/e2e_priority_golden.rs`, every other `e2e_*golden`
@@ -221,3 +243,7 @@ pass unedited). Pinned expectations that moved, each to one sec-4 rule:
 - PHASE-04 · charter B flags that a positive-yield anchor review appears unreachable through `assemble`; if so the anchor-review arm of the sec-4 state rule never fires · for /audit · deferred.
 - PHASE-05 · `component_entities`, `touched_subjects`, `gauge_members` carry `cfg_attr(not(test), expect(dead_code))` until PHASE-06 wires a caller (repo's staged-ahead pattern; remove in PHASE-06) · lint accommodation · decided.
 - PHASE-05 · no golden moved: PHASE-05 adds pure functions with no caller outside tests · decided.
+- PHASE-06 · deleted `comparison::load_pipeline` (store.rs): after the `pipeline_from_scan` seam it had no non-test caller; its two store tests now call `load_sessions` + `pipeline_from_sessions`. store.rs is outside sec-6's file list; dead-code-with-expect was the alternative · write less code · decided.
+- PHASE-06 · derived `Clone` on `SessionHeader`, `Tombstone`, `ComparisonSession` (wire.rs, outside sec-6's list) so `disclose(&self, own: &ComparisonSession)` builds `sessions + own` in memory as the design sketch says, instead of a TOML round-trip · keeps the sketched signature · decided.
+- PHASE-06 · `GaugeCheck::disclose` returns nothing when the write touched no value row, even on a degraded scan (design: "If there are none, the disclosure is skipped and prints nothing"); a scan/ledger/pipeline failure gives one `warning: gauge check skipped: …` line · reading of sec-3 · decided.
+- PHASE-06 · `GaugeCheck::read` runs before `resolve_participant`, so a refused record also pays one corpus read; no new failure mode · decided.

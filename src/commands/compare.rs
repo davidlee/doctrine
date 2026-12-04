@@ -30,6 +30,8 @@ use std::path::{Path, PathBuf};
 use anyhow::Context;
 use clap::{Args, Subcommand, ValueEnum};
 
+use crate::catalog::hydrate::CatalogKey;
+
 use crate::comparison::{
     self, COMPARISONS_DIR, ComparisonSession, FRAME_EQUAL_EFFORT, FRAME_MORE_WORK,
     FRAME_PREFER_FIRST, Judgement, RaterKind, ResolutionStatus, Response, RowForm, RowSummary,
@@ -287,8 +289,7 @@ fn resolve_response(
 /// human is present, so an unknown uid is a hard error, not a load-time
 /// warning. Resolution happens here in the shell; the pure tiers never trust
 /// an unresolved ref.
-fn validate_supersedes(root: &Path, target: &str) -> anyhow::Result<()> {
-    let sessions = load_sessions(root)?;
+fn validate_supersedes(sessions: &[ComparisonSession], target: &str) -> anyhow::Result<()> {
     let known = sessions
         .iter()
         .any(|s| s.judgements.iter().any(|j| j.uid == target));
@@ -300,12 +301,157 @@ fn validate_supersedes(root: &Path, target: &str) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Gauge-disclosure output lines (STD-001; SL-288 PHASE-06, C-25/C-26/C-31/C-32).
+/// Verbatim texts the disclosure prints on stderr after a write's stdout line.
+mod gauge_text {
+    /// Lead of the member note; the comma-joined member ids follow.
+    pub(super) const NOTE_PREFIX: &str =
+        "note: valued by the gauge (no human value in their comparison component): ";
+    /// The calibration hint — names `--rater human` (an agent value never anchors).
+    pub(super) const CALIBRATE_HINT: &str =
+        "  calibrate with: doctrine value set <id> <magnitude> --rater human";
+    /// The empty answer of a degraded (incomplete) check — never silence.
+    pub(super) const NONE_FOUND: &str =
+        "note: valued by the gauge: none found among readable entities";
+    /// Lead of the incomplete line; `N entities unreadable (<ids>)` follows.
+    pub(super) const INCOMPLETE_PREFIX: &str = "gauge check incomplete: ";
+    /// Prefix of every skipped-check warning; the cause follows.
+    pub(super) const SKIPPED_PREFIX: &str = "warning: gauge check skipped: ";
+    /// Cause: the entity scan failed outright.
+    pub(super) const SCAN_FAILED: &str = "entity scan failed: ";
+    /// Cause: the comparison ledger could not be read.
+    pub(super) const LEDGER_UNREADABLE: &str = "comparison ledger unreadable: ";
+}
+
+/// The one corpus read a comparison-row write makes before it appends
+/// (SL-288 PHASE-06, DEC-424, C-27/C-28): the entity scan WITH its
+/// diagnostics retained (C-29 — the root loader discards them), the ledger
+/// sessions, and the priority config. [`GaugeCheck::read`] never fails; each
+/// leg keeps its own `Result`, so a mandatory path refuses through
+/// [`GaugeCheck::sessions`] exactly as it did, and an advisory path can still
+/// append and then disclose a skipped check (C-32 — no new way to fail).
+pub(crate) struct GaugeCheck {
+    scan: anyhow::Result<Vec<crate::relation_graph::ScannedEntity>>,
+    diagnostics: Vec<crate::catalog::diagnostic::CatalogDiagnostic>,
+    sessions: anyhow::Result<Vec<ComparisonSession>>,
+    cfg: PriorityConfig,
+}
+
+impl GaugeCheck {
+    /// Read the corpus once: scan (diagnostics kept), sessions, config.
+    pub(crate) fn read(root: &Path) -> Self {
+        let mut diagnostics = Vec::new();
+        let scan = crate::catalog::scan::scan_entities(
+            root,
+            &mut diagnostics,
+            crate::catalog::scan::ScanMode::default(),
+        );
+        Self {
+            scan,
+            diagnostics,
+            sessions: load_sessions(root),
+            cfg: crate::priority::config::load(root),
+        }
+    }
+
+    /// The loaded ledger sessions — the mandatory-path accessor. A read
+    /// failure surfaces with its original text, so a validating write refuses
+    /// as before.
+    pub(crate) fn sessions(&self) -> anyhow::Result<&[ComparisonSession]> {
+        self.sessions
+            .as_deref()
+            .map_err(|e| anyhow::anyhow!("{e:#}"))
+    }
+
+    /// The disclosure lines (stderr, after the write's stdout line) for the
+    /// write that appended `own`. Compares `pipeline(sessions)` with
+    /// `pipeline(sessions + own)` over the SAME read; prints nothing itself.
+    /// Empty when the write touched no value row.
+    pub(crate) fn disclose(&self, own: &ComparisonSession) -> Vec<String> {
+        use gauge_text as t;
+        let skipped = |cause: String| vec![format!("{}{cause}", t::SKIPPED_PREFIX)];
+        let scan = match &self.scan {
+            Ok(scan) => scan,
+            Err(e) => return skipped(format!("{}{e:#}", t::SCAN_FAILED)),
+        };
+        let sessions = match &self.sessions {
+            Ok(sessions) => sessions,
+            Err(e) => return skipped(format!("{}{e:#}", t::LEDGER_UNREADABLE)),
+        };
+        let pipelines = self.pre_post(scan, sessions, own);
+        let (pre, post) = match pipelines {
+            Ok(p) => p,
+            Err(e) => return skipped(format!("{e:#}")),
+        };
+
+        let touched = crate::priority::surface::touched_subjects(&pre, &post);
+        if touched.is_empty() {
+            return Vec::new();
+        }
+        let members = crate::priority::surface::gauge_members(&pre, &post, &touched);
+        self.render(&members)
+    }
+
+    /// Build the before/after pipelines over `scan`: the read's sessions, then
+    /// those sessions plus this write's own row.
+    fn pre_post(
+        &self,
+        scan: &[crate::relation_graph::ScannedEntity],
+        sessions: &[ComparisonSession],
+        own: &ComparisonSession,
+    ) -> anyhow::Result<(comparison::Pipeline, comparison::Pipeline)> {
+        let pre = graph::pipeline_from_scan(scan, sessions, &self.cfg)?;
+        let mut with_own = sessions.to_vec();
+        with_own.push(own.clone());
+        let post = graph::pipeline_from_scan(scan, &with_own, &self.cfg)?;
+        Ok((pre, post))
+    }
+
+    /// The canonical ids of the entities this read could not parse, sorted and
+    /// deduplicated (C-31).
+    fn unreadable(&self) -> Vec<String> {
+        self.diagnostics
+            .iter()
+            .filter(|d| d.severity == crate::catalog::diagnostic::Severity::Error)
+            .filter_map(|d| d.entity_key.as_ref().map(CatalogKey::canonical))
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect()
+    }
+
+    /// The answer lines: the incomplete lead first when the read was degraded,
+    /// then the member note + calibration hint (or the degraded empty form).
+    /// A clean read with no member prints nothing.
+    fn render(&self, members: &[String]) -> Vec<String> {
+        use gauge_text as t;
+        let unreadable = self.unreadable();
+        let degraded = !unreadable.is_empty();
+        let mut lines = Vec::new();
+        if degraded {
+            lines.push(format!(
+                "{}{} entities unreadable ({})",
+                t::INCOMPLETE_PREFIX,
+                unreadable.len(),
+                unreadable.join(", ")
+            ));
+        }
+        if !members.is_empty() {
+            lines.push(format!("{}{}", t::NOTE_PREFIX, members.join(", ")));
+            lines.push(t::CALIBRATE_HINT.to_string());
+        } else if degraded {
+            lines.push(t::NONE_FOUND.to_string());
+        }
+        lines
+    }
+}
+
 /// The capture flow: resolve → admissibility → build → validate → mint (impure
 /// edge) → write a fresh session-of-one file (clobber-refusing).
 fn run_capture(args: &RecordArgs) -> anyhow::Result<()> {
     use std::io::Write;
 
     let root = crate::root::find(args.path.clone(), &crate::root::default_markers())?;
+    let check = GaugeCheck::read(&root);
 
     // Resolve both refs (existence + kind). Order: refs before admissibility so
     // a dangling ref is the first refusal.
@@ -334,7 +480,7 @@ fn run_capture(args: &RecordArgs) -> anyhow::Result<()> {
 
     // Supersession target resolved against the corpus before any write.
     if let Some(target) = args.supersedes.as_deref() {
-        validate_supersedes(&root, target)?;
+        validate_supersedes(check.sessions()?, target)?;
     }
 
     // Impure edge: v7 uids (hyphenated, per the schema) + today's date.
@@ -387,7 +533,18 @@ fn run_capture(args: &RecordArgs) -> anyhow::Result<()> {
         path.display(),
         session_uid
     )?;
+    print_disclosure(&check, &session);
     Ok(())
+}
+
+/// Print the disclosure lines on stderr, after the write's normal stdout line
+/// (C-25). Advisory only: a stderr write failure is swallowed, so the
+/// disclosure adds no new way for a write to fail (C-32).
+fn print_disclosure(check: &GaugeCheck, own: &ComparisonSession) {
+    use std::io::Write as _;
+    for line in check.disclose(own) {
+        let _ignored = writeln!(std::io::stderr(), "{line}");
+    }
 }
 
 /// The value-anchor payload the `value set|pin` verbs mint (SL-220 §4). Pure
@@ -637,7 +794,8 @@ fn run_list(args: &ListArgs) -> anyhow::Result<()> {
 fn run_withdraw(args: &WithdrawArgs) -> anyhow::Result<()> {
     use std::io::Write;
     let root = crate::root::find(args.path.clone(), &crate::root::default_markers())?;
-    let sessions = load_sessions(&root)?;
+    let check = GaugeCheck::read(&root);
+    let sessions = check.sessions()?;
 
     // The uid must name a live judgement row.
     let Some(target_session) = sessions
@@ -698,6 +856,7 @@ fn run_withdraw(args: &WithdrawArgs) -> anyhow::Result<()> {
         args.uid,
         path.display()
     )?;
+    print_disclosure(&check, &session);
     Ok(())
 }
 
@@ -3624,5 +3783,203 @@ mod tests {
                 "promoted off band"
             );
         });
+    }
+
+    // -----------------------------------------------------------------------
+    // SL-288 PHASE-06 — the gauge disclosure (C-25..C-32, DEC-424)
+    // -----------------------------------------------------------------------
+
+    /// The sessions on disk that `check` did not read (what the write appended,
+    /// plus anything that landed concurrently).
+    fn appended_since(root: &Path, check: &GaugeCheck) -> Vec<ComparisonSession> {
+        let seen: Vec<String> = check
+            .sessions()
+            .unwrap()
+            .iter()
+            .map(|s| s.session.uid.clone())
+            .collect();
+        load_sessions(root)
+            .unwrap()
+            .into_iter()
+            .filter(|s| !seen.contains(&s.session.uid))
+            .collect()
+    }
+
+    /// `--equal` capture over two refs (frame `equal-effort`, agent rater).
+    fn capture_equal(root: &Path, a: &str, b: &str) -> RecordArgs {
+        RecordArgs {
+            prefer: None,
+            equal: true,
+            ..capture(root, a, b, "a")
+        }
+    }
+
+    /// The note lines a calibrating write over `ids` must print (C-25/C-26).
+    fn gauge_note(ids: &str) -> Vec<String> {
+        vec![
+            format!(
+                "note: valued by the gauge (no human value in their comparison component): {ids}"
+            ),
+            "  calibrate with: doctrine value set <id> <magnitude> --rater human".to_string(),
+        ]
+    }
+
+    /// C-25: the note names EVERY member of the touched component, not only the
+    /// write's own endpoints — ISS-003 is named because an earlier row put it in
+    /// the component of ISS-002.
+    #[test]
+    fn record_multi_member_note_names_exact_ids() {
+        let (_tmp, root) = mk_project_root();
+        for id in 1..=3 {
+            seed_live_issue(&root, id);
+        }
+        write_judgements(
+            &root,
+            "earlier",
+            vec![mk_judgement("e1", 0, "ISS-002", "ISS-003")],
+        );
+
+        let check = GaugeCheck::read(&root);
+        run_capture(&capture_equal(&root, "ISS-001", "ISS-002")).unwrap();
+        let own = appended_since(&root, &check).remove(0);
+
+        assert_eq!(
+            check.disclose(&own),
+            vec![
+                "note: valued by the gauge (no human value in their comparison component): ISS-001, ISS-002, ISS-003".to_string(),
+                "  calibrate with: doctrine value set <id> <magnitude> --rater human".to_string(),
+            ]
+        );
+    }
+
+    /// Tombstoning a superseding row revives the row it had retired, so a
+    /// withdrawal discloses the revived members (design: "a write affects").
+    #[test]
+    fn withdraw_discloses_revived_members() {
+        let (_tmp, root) = mk_project_root();
+        for id in 1..=3 {
+            seed_live_issue(&root, id);
+        }
+        let mut superseder = mk_judgement("r2", 1, "ISS-002", "ISS-003");
+        superseder.supersedes = Some("r1".to_string());
+        write_judgements(
+            &root,
+            "rows",
+            vec![mk_judgement("r1", 0, "ISS-001", "ISS-002"), superseder],
+        );
+
+        let check = GaugeCheck::read(&root);
+        run_withdraw(&withdraw_args(&root, "r2", None)).unwrap();
+        let own = appended_since(&root, &check).remove(0);
+
+        assert_eq!(check.disclose(&own), gauge_note("ISS-001, ISS-002"));
+    }
+
+    /// Design sec-7: a row another process appends between the read and the
+    /// append is outside BOTH pipelines. An estimate write is silent — and the
+    /// concurrent row, had it been this write's, would have named its members.
+    #[test]
+    fn concurrent_disjoint_append_not_attributed() {
+        let (_tmp, root) = mk_project_root();
+        for id in 1..=4 {
+            seed_live_issue(&root, id);
+        }
+
+        let check = GaugeCheck::read(&root);
+        write_judgements(
+            &root,
+            "concurrent",
+            vec![mk_judgement("c1", 0, "ISS-001", "ISS-002")],
+        );
+        let more_work = RecordArgs {
+            frame: FrameArg::MoreWork,
+            ..capture(&root, "ISS-003", "ISS-004", "a")
+        };
+        run_capture(&more_work).unwrap();
+
+        let appended = appended_since(&root, &check);
+        let own = appended
+            .iter()
+            .find(|s| s.session.uid != "concurrent")
+            .expect("this write's session");
+        assert_eq!(check.disclose(own), Vec::<String>::new());
+
+        let concurrent = appended
+            .iter()
+            .find(|s| s.session.uid == "concurrent")
+            .expect("the concurrent session");
+        assert_eq!(
+            check.disclose(concurrent),
+            gauge_note("ISS-001, ISS-002"),
+            "control: the same row attributed to this write is disclosed"
+        );
+    }
+
+    /// Plant a `.toml` the ledger reader cannot parse.
+    fn plant_corrupt_session(root: &Path) {
+        let dir = root.join(".doctrine").join(COMPARISONS_DIR);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("2026-01-01-corrupt.toml"), "not = [valid\n").unwrap();
+    }
+
+    /// C-32: a validating write keeps today's refusal when the ledger cannot be
+    /// read, and appends nothing.
+    #[test]
+    fn withdraw_with_unreadable_session_still_refuses() {
+        let (_tmp, root) = mk_project_root();
+        seed_live_issue(&root, 1);
+        seed_live_issue(&root, 2);
+        write_judgements(
+            &root,
+            "rows",
+            vec![mk_judgement("r1", 0, "ISS-001", "ISS-002")],
+        );
+        plant_corrupt_session(&root);
+        let before = session_files(&root);
+
+        // The mandatory-path accessor carries the ledger error verbatim.
+        let via_check = GaugeCheck::read(&root).sessions().map(<[_]>::len);
+        assert_eq!(
+            format!("{:#}", via_check.unwrap_err()),
+            format!("{:#}", load_sessions(&root).unwrap_err()),
+        );
+
+        let err = run_withdraw(&withdraw_args(&root, "r1", None)).unwrap_err();
+
+        assert!(
+            format!("{err:#}").contains("parse comparison session"),
+            "the ledger read error is the refusal: {err:#}"
+        );
+        assert_eq!(session_files(&root), before, "nothing appended");
+    }
+
+    /// C-32: a plain record needs no ledger read, so an unreadable ledger never
+    /// blocks it — it appends, and the disclosure is a warning in place of the
+    /// note.
+    #[test]
+    fn plain_record_with_unreadable_session_appends_and_warns() {
+        let (_tmp, root) = mk_project_root();
+        seed_live_issue(&root, 1);
+        seed_live_issue(&root, 2);
+        plant_corrupt_session(&root);
+
+        let check = GaugeCheck::read(&root);
+        run_capture(&capture(&root, "ISS-001", "ISS-002", "a")).unwrap();
+
+        let files = session_files(&root);
+        assert_eq!(files.len(), 2, "the corrupt file plus the appended one");
+        let appended = files
+            .iter()
+            .find(|f| !f.to_string_lossy().ends_with("corrupt.toml"))
+            .expect("the appended session file");
+        let own = comparison::parse(&std::fs::read_to_string(appended).unwrap()).unwrap();
+
+        let lines = check.disclose(&own);
+        assert_eq!(lines.len(), 1, "exactly the warning: {lines:?}");
+        assert!(
+            lines[0].starts_with("warning: gauge check skipped: comparison ledger unreadable: "),
+            "{}",
+            lines[0]
+        );
     }
 }
