@@ -2,7 +2,7 @@ id      = 77
 slug    = "gauge-below-value-prior-elicit-band-rules"
 title   = "Gauge below value prior; elicit band rules"
 status  = "proposed"   # work lifecycle: proposed | started | done | abandoned
-approval = "none"      # SEPARATE axis, orthogonal to status: none | requested | approved | rejected
+approval = "approved"
 updated = "2026-12-04"
 tags    = []
 
