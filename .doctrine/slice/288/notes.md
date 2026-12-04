@@ -199,3 +199,5 @@ pass unedited). Pinned expectations that moved, each to one sec-4 rule:
   · flag for audit (design sec-4 claim) · decided.
 - PHASE-04 · human state-line suffix is asserted e2e only:
   `render_elicit_human` writes straight to stdout · test placement · decided.
+- PHASE-03 · seat ruling on charter B's EX-3/C-16 collision: promoted backlog items are `resolved` (terminal), so design sec-4 "promoted subjects keep their conflict entries" contradicts REV-077 FR-005 "no terminal subject". Charter B kept conflict entries for promoted subjects (ElicitInputs.terminal = terminal − promoted). Left as landed; user decides at the morning report (keep as design says, or exclude promoted-terminal subjects too and amend FR-005/design at /reconcile) · escalated.
+- PHASE-04 · charter B flags that a positive-yield anchor review appears unreachable through `assemble`; if so the anchor-review arm of the sec-4 state rule never fires · for /audit · deferred.
