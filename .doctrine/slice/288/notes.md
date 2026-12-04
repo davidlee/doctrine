@@ -6,15 +6,17 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-04 · audit (RV-438 concluded) · 537f9d018
+fresh-as-of: 2026-12-04 · close
 
 ### Produced
 - PHASE-01 — REV-077 authored + approved, not applied (1483f4959, 4187cee74).
 - PHASE-02..07 — addb4a2c8, 4fddad663, fe24dbc3b, 2f9a5dba2, 2cadd619c, 08d69abeb; gate green, 14/14 VTs pass; no golden moved.
 - RV-437 — Codex code review over PHASE-05..07, concluded (6312e4757, 521146c7f, dd40ef0ba).
 - minted: ISS-550 — projection debug_assert can fire post-append (frozen file); ISS-551 — load_sessions drops dir-entry errors; CHR-185 — shared priority test fixture module.
-- RV-438 — reconciliation audit, concluded: 6 findings verified, no code defect; Reconciliation Brief = reconcile's worklist.
-- Reconcile obligations: RV-438 brief (supersedes the pointer below); see § Autonomy log (ADR-015 §1 absent-value bullet; SPEC-024 `load_pipeline` drift; FR-005 narrowing per DEC-425; RV-437 F-5).
+- RV-438 — reconciliation audit, concluded: 6 findings verified, no code defect.
+- REV-077 — amended per RV-438 F-1..F-3, re-approved, applied, done; SPEC-024 FR-005 = REQ-486 (active).
+- DEC-425 — accepted at reconcile; choice text corrected to promoted-only, matching the code.
+- Observations: audit-skill status-move friction; no verb to amend an approved REV change row.
 
 ### Learned
 - mem.fact.comparison.terminal-rows-stay-active — terminal items' rows still bound live values.
@@ -22,7 +24,6 @@ fresh-as-of: 2026-12-04 · audit (RV-438 concluded) · 537f9d018
 - `verify-vt` reports a single-commit phase UNATTRIBUTABLE until `slice record-delta --commit` (observation recorded, 642e97730).
 
 ### Open
-- DEC-425 — elicit conflict questions follow evidence, not status (user ruling; narrows REV-077 FR-005 at /reconcile).
 - QUE-230 — can an anchor review carry positive yield (dead-arm suspicion, PHASE-04).
 
 ## Review passes

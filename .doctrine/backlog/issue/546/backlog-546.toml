@@ -5,10 +5,10 @@ id = 546
 slug = "compare-elicit-offers-sizing-probes-for-terminal-items"
 title = "compare elicit offers sizing probes for terminal items"
 kind = "issue"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "fixed"
 created = "2026-12-03"
-updated = "2026-12-03"
+updated = "2026-12-04"
 tags = []
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
