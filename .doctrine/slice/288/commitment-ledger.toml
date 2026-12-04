@@ -666,7 +666,7 @@ criterion = "PHASE-06/VT-3"
 proves = ["PHASE-06/EX-1", "PHASE-06/EX-5", "PHASE-06/EX-7"]
 
 [[proof]]
-criterion = "PHASE-06/VA-2"
+criterion = "PHASE-06/VA-3"
 proves = ["PHASE-06/EX-3", "PHASE-06/EX-4", "PHASE-06/EX-10", "PHASE-06/EX-11"]
 
 [[proof]]

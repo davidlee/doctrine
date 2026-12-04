@@ -96,14 +96,14 @@ exit_criteria = [
   { id = "EX-5", text = "Every moved golden row is attributed in notes.md to an intended sec-4 elicit rule (or jointly with a PHASE-02 direct mover); an unattributed row is a defect fixed before exit." },
   { id = "EX-6", text = "`doctrine check gate` is green; the run is recorded in the phase notes." },
   { id = "EX-7", text = "Terminal evidence stays available for inference: rows touching terminal items remain in the pipeline and verdict system elicit reads. A live pair whose order is determined only through a terminal item's row stays determined and is not offered." },
-  { id = "EX-8", text = "This phase's new tests state their expected outputs independently; none passes by comparing two outputs of the code under test (sec-7)." },
+  { id = "EX-8", text = "All new or updated tests in this phase state their expected outputs independently; none passes by comparing two outputs of the code under test (sec-7)." },
 ]
 verification = [
   { id = "VT-1", expects = "shell band and pool: terminal and promoted items never enter the band; band is score-ordered; terminal target never offered, live off-band fallback chosen; terminal evidence still determines a live pair", test_file = "src/commands/compare.rs", keywords = ["channels::rankable", "terminal_item_never_enters_band", "promoted_item_never_enters_band", "band_is_score_ordered_not_sequence_ordered", "terminal_target_never_offered", "terminal_evidence_still_determines_live_pair"], waived = false },
   { id = "VT-2", expects = "core sources: anchor review and reprobe skip terminal subjects; a live suspect keeps its full conflict", test_file = "src/priority/elicit.rs", keywords = ["terminal: BTreeSet<String>", "terminal_subject_raises_no_anchor_review_or_reprobe", "live_suspect_keeps_terminal_conflict_rows"], waived = false },
   { id = "VA-1", text = "Agent greps src/ for `actionable(` paired with `promoted(` outside channels.rs and #[cfg(test)] code, with channels::rankable's own body as the positive control; no live copy remains (EX-1)." },
   { id = "VA-2", text = "Agent reviews every moved golden diff and records the attribution in notes.md (EX-5)." },
-  { id = "VA-3", text = "Agent reviews each new test's assertions for independently stated expectations (EX-8), and confirms the phase notes record a green `doctrine check gate` run at the phase's final commit (EX-6)." },
+  { id = "VA-3", text = "Agent reviews each new or updated test's assertions for independently stated expectations (EX-8), and confirms the phase notes record a green `doctrine check gate` run at the phase's final commit (EX-6)." },
 ]
 specs        = []
 requirements = []
@@ -129,7 +129,7 @@ exit_criteria = [
   { id = "EX-6", text = "Every moved golden row is attributed in notes.md to a sec-4 rule (state token, conflict count, footer, tier label) or jointly with a PHASE-02 mover." },
   { id = "EX-7", text = "Live corpus: `compare elicit` (human and --json) offers no terminal subject or target and does not report candidates over a queue holding only probes or conflicts; the output is recorded in notes.md." },
   { id = "EX-8", text = "`doctrine check gate` is green; the run is recorded in the phase notes." },
-  { id = "EX-9", text = "This phase's new tests state their expected outputs independently; none passes by comparing two outputs of the code under test (sec-7)." },
+  { id = "EX-9", text = "All new or updated tests in this phase state their expected outputs independently; none passes by comparing two outputs of the code under test (sec-7)." },
 ]
 verification = [
   { id = "VT-1", expects = "state yield rule per qualifying kind and both pool states, zero yield for probes/reprobes, pending_conflicts counting both conflict kinds, weighted-not-raw stability, tier from estimate claims", test_file = "src/priority/elicit.rs", keywords = ["pending_conflicts", "probe_only_queue_indeterminate_reports_stalled", "probe_only_queue_determined_reports_stable", "positive_anchor_review_alone_sets_candidates", "claim_reprobe_counts_as_pending_conflict", "stable_is_weighted_not_raw", "anchor_review_not_k_gated", "sizing_target_tier_comes_from_estimate_claims", "fn claim_tier_label"], waived = false },
@@ -137,7 +137,7 @@ verification = [
   { id = "VT-3", expects = "e2e mixed-conflict fixture: human render shows the nonzero suffix, JSON carries the same count; zero case omits the suffix and emits 0; target object is {id, estimate}; no empty fields", test_file = "tests/e2e_compare_elicit.rs", keywords = ["pending_conflicts", "conflicts pending", "( backing)", ", )"], waived = false },
   { id = "VA-1", text = "Agent reviews every moved golden diff and records the attribution in notes.md (EX-6)." },
   { id = "VA-2", text = "Agent runs `compare elicit` and `compare elicit --json` on the live corpus and records the outcome in notes.md (EX-7)." },
-  { id = "VA-3", text = "Agent reviews each new test's assertions for independently stated expectations (EX-9), and confirms the phase notes record a green `doctrine check gate` run at the phase's final commit (EX-8)." },
+  { id = "VA-3", text = "Agent reviews each new or updated test's assertions for independently stated expectations (EX-9), and confirms the phase notes record a green `doctrine check gate` run at the phase's final commit (EX-8)." },
 ]
 specs        = []
 requirements = []
@@ -158,13 +158,13 @@ exit_criteria = [
   { id = "EX-2", text = "`touched_subjects(pre, post)` returns the endpoints of value-domain rows whose resolution differs between pre and post or that post alone holds; priority-domain rows never count. An estimate row superseding a value anchor touches the retired row's subjects; withdrawing a superseder touches the revived row's subjects." },
   { id = "EX-3", text = "`gauge_members(pre, post, touched)` returns, sorted and deduplicated, the members of the union of each touched subject's pre and post components for which `resolve_value_reason` over post returns ValueGauge — it calls that function and walks no ladder of its own. Cycle split (human A, A > B > C, record C > A) names B and C; prior-bearing members and anchored components are never named. Tests state expected sets directly, never by comparing two outputs of the code under test." },
   { id = "EX-4", text = "`doctrine check gate` is green; the run is recorded in the phase notes." },
-  { id = "EX-5", text = "All new tests in this phase — component accessor, row-status diff and gauge members — state their expected outputs independently; none passes by comparing two outputs of the code under test (sec-7)." },
+  { id = "EX-5", text = "All new or updated tests in this phase — component accessor, row-status diff and gauge members — state their expected outputs independently; none passes by comparing two outputs of the code under test (sec-7)." },
 ]
 verification = [
   { id = "VT-1", expects = "component accessor with quarantine and incomparable negative controls", test_file = "src/comparison/project.rs", keywords = ["fn component_entities", "component_entities_spans_classes_and_edges"], waived = false },
   { id = "VT-2", expects = "pure diff and gauge-member tests from design sec-7", test_file = "src/priority/surface.rs", keywords = ["fn touched_subjects", "fn gauge_members", "cycle_split_names_unreachable_member", "estimate_row_superseding_value_anchor_discloses", "withdrawing_superseder_revives_value_row_and_discloses", "priority_domain_write_is_silent", "estimate_write_without_value_supersession_is_silent", "gauge_members_skips_prior_bearing_members", "gauge_members_silent_for_anchored_component"], waived = false },
   { id = "VA-1", text = "Agent reads gauge_members, effective_raw_value and resolve_value_reason and confirms the disclosure core classifies through resolve_value_reason and no reader re-walks the ladder (EX-3; PHASE-02/EX-3)." },
-  { id = "VA-2", text = "Agent reviews every new test's assertions for independently stated expectations (EX-5), and confirms the phase notes record a green `doctrine check gate` run at the phase's final commit (EX-4)." },
+  { id = "VA-2", text = "Agent reviews every new or updated test's assertions for independently stated expectations (EX-5), and confirms the phase notes record a green `doctrine check gate` run at the phase's final commit (EX-4)." },
 ]
 specs        = []
 requirements = []
@@ -192,13 +192,13 @@ exit_criteria = [
   { id = "EX-6", text = "The disclosure adds no failure mode on compare paths, per the sec-3 path table: `compare record --supersedes` and `compare withdraw` keep their existing refusal on ledger-read failure; plain `compare record` appends, then warns in place of the note. A failed entity scan warns in place of the note. A successful write exits 0." },
   { id = "EX-7", text = "RV-434 F-4 probe: in a corpus holding a present-but-unparseable entity that supersedes a member, a valid `compare record` succeeds, stderr names the unreadable entity and says 'incomplete', and no clean result (definitive list or silence) is printed. A control run of the same write with that superseder readable yields an independently expected, different member set — so the missing lifecycle fact demonstrably changes the answer. Does not cover a corrupt ledger file the pipeline load rejects (that is the EX-6 warning)." },
   { id = "EX-10", text = "`doctrine check gate` is green; the run is recorded in the phase notes." },
-  { id = "EX-11", text = "This phase's new tests state their expected outputs independently; none passes by comparing two outputs of the code under test (sec-7)." },
+  { id = "EX-11", text = "All new or updated tests in this phase state their expected outputs independently; none passes by comparing two outputs of the code under test (sec-7)." },
 ]
 verification = [
   { id = "VT-1", expects = "GaugeCheck unit tests over returned lines: multi-member record note with exact ids and hint, withdraw note, concurrent append not attributed, withdraw refusal kept, advisory append-and-warn", test_file = "src/commands/compare.rs", keywords = ["struct GaugeCheck", "fn disclose", "record_multi_member_note_names_exact_ids", "withdraw_discloses_revived_members", "concurrent_disjoint_append_not_attributed", "withdraw_with_unreadable_session_still_refuses", "plain_record_with_unreadable_session_appends_and_warns"], waived = false },
   { id = "VT-4", expects = "pipeline-from-scan seam shared with load_comparison_pipeline", test_file = "src/priority/graph.rs", keywords = ["fn pipeline_from_scan"], waived = false },
   { id = "VT-3", expects = "command-level: note on stderr after stdout; F-4 probe with readable-superseder control; incomplete empty form", test_file = "tests/e2e_value_claims.rs", keywords = ["gauge check incomplete", "none found among readable entities", "record_with_unparseable_superseder_reports_incomplete", "readable_superseder_control"], waived = false },
-  { id = "VA-2", text = "Agent reviews each new test's assertions for independently stated expectations (EX-11); reads both verbs' wiring for the session passed to disclose and the absence of a second session load (EX-3, EX-4); follows load_comparison_pipeline and GaugeCheck into pipeline_from_scan and confirms one shared assembly with no copied status-map or projection-config logic (EX-4); and confirms the phase notes record a green `doctrine check gate` run at the phase's final commit (EX-10)." },
+  { id = "VA-3", text = "Agent reviews each new or updated test's assertions for independently stated expectations (EX-11); reads both verbs' wiring for the session passed to disclose and the absence of a second session load (EX-3, EX-4); follows load_comparison_pipeline and GaugeCheck into pipeline_from_scan and confirms one shared assembly with no copied status-map or projection-config logic (EX-4); and confirms the phase notes record a green `doctrine check gate` run at the phase's final commit (EX-10)." },
 ]
 specs        = []
 requirements = []
@@ -221,16 +221,16 @@ exit_criteria = [
   { id = "EX-4", text = "Hunk-level review of the slice's diff (from the plan commit to HEAD) shows no change to src/comparison/claims.rs, src/comparison/resolve.rs, src/priority/render.rs, the body of load_comparison_pipeline_for_root, the projection's placement maths in project.rs, or priority weights (design sec-6 Not changed)." },
   { id = "EX-5", text = "Live preservation witness: `doctrine explain IMP-431` names its human value as source and shows no undisclosed 1.0. (IMP-431 gained a human value after ISS-547; the gauge-to-prior change itself is proved by PHASE-02's fixture.)" },
   { id = "EX-6", text = "`doctrine check gate` is green; the run is recorded in the phase notes." },
-  { id = "EX-7", text = "This phase's new tests state their expected outputs independently; none passes by comparing two outputs of the code under test (sec-7)." },
+  { id = "EX-7", text = "All new or updated tests in this phase state their expected outputs independently; none passes by comparing two outputs of the code under test (sec-7)." },
   { id = "EX-8", text = "Degraded entity scan on value paths: GaugeCheck::read returns its sessions independently of the entity scan, so a failed or degraded scan never blocks validation or the append. On a mandatory-read value path (e.g. `value clear`) with a failing entity scan and readable sessions, the write lands, exits 0, and a warning replaces the note; with unreadable entities, the note leads with the incomplete line." },
-  { id = "EX-9", text = "The estimate verbs (`estimate set`, `estimate pin`, `estimate clear`), which share record_anchor and record_tombstones, keep their behaviour: they supply their own session load to the changed helpers, their --supersedes and retire/clear refusals are unchanged, they print no gauge note, and their existing tests pass unedited." },
+  { id = "EX-9", text = "The estimate verbs (`estimate set`, `estimate pin`, `estimate clear`), which share record_anchor and record_tombstones, keep their behaviour: each path reads the ledger exactly where it does today — only `--supersedes` validation and retire/clear target selection, and it supplies those sessions to the changed helpers; plain `estimate set` and fresh `estimate pin` do no ledger read and cannot fail on an unreadable session; their refusals are unchanged, they print no gauge note, and their existing tests pass unedited." },
 ]
 verification = [
   { id = "VT-1", expects = "value verbs: clear and pin --retire notes with exact ids and hint; advisory vs mandatory read paths; failed entity scan on a mandatory path still appends and warns", test_file = "src/commands/facet.rs", keywords = ["GaugeCheck", "value_clear_last_anchor_discloses_gauge_members", "value_pin_retire_discloses_exact_ids", "plain_value_set_with_unreadable_session_appends_and_warns", "value_set_supersedes_with_unreadable_session_still_refuses", "value_clear_with_failed_entity_scan_appends_and_warns"], waived = false },
   { id = "VT-2", expects = "command-level: value clear prints the note on stderr after its stdout line; incomplete line on a value path", test_file = "tests/e2e_value_claims.rs", keywords = ["value_clear_note_on_stderr_after_stdout", "value_path_reports_incomplete"], waived = false },
   { id = "VA-1", text = "Agent runs `git diff <plan-commit>..HEAD` over the sec-6 not-changed paths and symbols and inspects every hunk in project.rs and graph.rs against the protected bodies (EX-4)." },
   { id = "VA-2", text = "Agent runs `doctrine explain IMP-431` on the live corpus and records the value line in notes.md (EX-5)." },
-  { id = "VA-3", text = "Agent reviews each new test's assertions for independently stated expectations (EX-7); reads each value verb's wiring for the session passed to disclose, the absence of a second session load, and each print site's stream and order (EX-1, EX-3); confirms the estimate verbs' diff is limited to supplying their sessions (EX-9); and confirms the phase notes record a green `doctrine check gate` run at the phase's final commit (EX-6)." },
+  { id = "VA-3", text = "Agent reviews each new or updated test's assertions for independently stated expectations (EX-7); reads each value verb's wiring for the session passed to disclose, the absence of a second session load, and each print site's stream and order (EX-1, EX-3); confirms the estimate verbs' diff is limited to supplying their sessions (EX-9); and confirms the phase notes record a green `doctrine check gate` run at the phase's final commit (EX-6)." },
 ]
 specs        = []
 requirements = []

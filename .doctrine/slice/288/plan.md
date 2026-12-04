@@ -93,8 +93,8 @@ Design commitments, their satisfying exit criteria, and the proofs are in
   (AGENTS.md), not a design commitment, and each is proved by a VA that reads
   the recorded gate run; PHASE-07/EX-5 comes from the slice scope; PHASE-07/
   EX-9 is behaviour preservation for callers the design does not name.
-- **Retired criterion ids.** PHASE-06's EX-8, EX-9, VT-2 and VA-1 moved or
-  changed meaning at plan review; they are not reused (RV-435 F-15). Their
-  checks live at PHASE-07/EX-4, EX-5, VT-1 and VA-1.
+- **Retired criterion ids.** PHASE-06's EX-8, EX-9, VT-2, VA-1 and VA-2 moved
+  or changed meaning at plan review; they are not reused (RV-435 F-15). Their
+  checks live at PHASE-07/EX-4, EX-5, VT-1, VA-1 and VA-2.
 - **Golden attribution** (PHASE-02/03/04) is recorded in `notes.md`, one
   block per phase, per design sec-7's cause taxonomy.

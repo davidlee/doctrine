@@ -55,6 +55,22 @@ Round 2 on the plan revision at a1a7e79d4. I re-read plan.toml, plan.md and comm
 - Checked and sound: PHASE-06 EX ids skip EX-8/EX-9 rather than renumbering, consistent with immutable ids. The ledger proofs point to PHASE-07. validate_supersedes has one caller (compare.rs:337).
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Round 3 on the revision at 5b3ddfd50 (diff against a1a7e79d4 over plan.toml, plan.md and commitment-ledger.toml).
+
+F-9 verified.
+
+No new sequencing defects. Checked:
+- PHASE-07/EX-8 and VT-1 value_clear_with_failed_entity_scan_appends_and_warns are reachable: scan_entities fails only through scan_ids' non-NotFound read_dir error (entity.rs:256-261), and a fixture can trigger that by putting a regular file at an unrelated kind dir. The read-sessions-independently-of-scan property EX-8 states is already implied by PHASE-06/EX-6 on the mandatory withdraw path, so PHASE-07 does not reshape PHASE-06's API.
+- PHASE-07/VT-2 (e2e stream placement) sits after PHASE-06/VT-3's e2e harness exists.
+- The renumbering keeps retired ids unused: PHASE-06 VT-2/VA-1 became VT-4/VA-2, recorded in plan.md.
+- Proof rows match the new ids.
+- Serial order and entrance criteria are unchanged.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-288"
 
@@ -352,7 +368,7 @@ note = "Checked: PHASE-05/EN-1 and plan.md record that component_entities and to
 
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-07/EX-1 changes record_anchor/record_tombstones, but four estimate-verb callers it doesn't name share them"
 detail = """
@@ -380,6 +396,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Verified (facet.rs:327, 386, 424, 456). New PHASE-07/EX-9: the estimate verbs supply their own session load to the changed helpers, keep their --supersedes and retire/clear refusals, print no gauge note, and their existing tests pass unedited; PHASE-07/VA-3 confirms their diff is limited to supplying sessions."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at 5b3ddfd50: PHASE-07/EX-9 names estimate set/pin/clear and says how they behave: they load their own sessions for the changed helpers, their refusals are unchanged, they print no gauge note, and their existing tests pass unedited. PHASE-07/VA-3 confirms their diff only supplies sessions, and a C-27 variance records the corpus boundary."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
