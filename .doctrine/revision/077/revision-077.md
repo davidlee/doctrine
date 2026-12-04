@@ -158,6 +158,22 @@ After:
 >   value on any member to calibrate`. The gauge appears only when the item has
 >   no prior; an item with an agent or migrated prior shows that claim instead.
 
+**Edit 1.4 — §1 › absent-data bullets, the absent-value bullet (added at
+reconcile, RV-438 F-3).**
+
+Before:
+
+> with comparison evidence (RFC-019), absent authored value
+> resolves through projection first (see *Value-source resolution*), and
+> projection's unanchored fallback reproduces this same default;
+
+After:
+
+> with comparison evidence (RFC-019), absent authored value
+> resolves through the *Value-source resolution* ladder; an anchor-free
+> component's gauge spread centres on this same default and ranks below any
+> agent or migrated prior;
+
 ### Change row — modify SPEC-024
 
 **Edit 2.1 — Responsibilities (`spec-024.toml` `responsibilities`, the seam
@@ -175,7 +191,10 @@ After:
 > Feed `priority::graph` through one seam: `effective_raw_value`'s ladder
 > (pin > human claim > comparison projection (`Authored`/`Projected`) > agent
 > claim > migrated claim > gauge > default) and the estimate-domain cost feed,
-> from a single `load_pipeline` call per graph build.
+> from one ledger read (`load_comparison_pipeline`) per graph build.
+
+(The `load_pipeline` → `load_comparison_pipeline` change was added at
+reconcile, RV-438 F-2: SL-288 PHASE-06 deleted `comparison::load_pipeline`.)
 
 **Edit 2.2 — "The value derivation and the seam into the priority graph",
 first two sentences.**
@@ -208,7 +227,23 @@ After:
 > projection rather than as anchors above it, and the gauge, a placeholder
 > rather than evidence, sits below the priors.
 
-The rest of the section is unchanged.
+The rest of the section is unchanged apart from Edit 2.3.
+
+**Edit 2.3 — deleted `load_pipeline` named in three prose passages (added at
+reconcile, RV-438 F-2).** SL-288 PHASE-06 deleted `comparison::load_pipeline`;
+`priority::graph::load_comparison_pipeline` is now `comparison::load_sessions`
+plus the disk-free `priority::graph::pipeline_from_scan`, which calls
+`store::pipeline_from_sessions`.
+
+- *The evidence model*: "wired by `store::load_pipeline`" → "wired by
+  `store::pipeline_from_sessions`, reached through
+  `priority::graph::pipeline_from_scan`".
+- *The value derivation …*: "calls `comparison::load_pipeline` exactly once
+  per build" → "calls `load_comparison_pipeline` (`comparison::load_sessions`
+  + `pipeline_from_scan`) exactly once per build".
+- *Behaviour preservation*: "(`load_pipeline` short-circuits to an empty
+  pipeline)" → "(`pipeline_from_sessions` short-circuits to an empty
+  pipeline)".
 
 ### Change row — modify REQ-344
 
@@ -273,7 +308,8 @@ After:
 Title: *Elicit band and queue state*.
 
 Statement: the elicit queue draws its band from the set `next` ranks, never
-offers a terminal item, reports `candidates` only on positive yield, scopes
+offers a terminal item as a comparison or sizing subject or target, nor a
+non-promoted terminal item as a conflict subject, reports `candidates` only on positive yield, scopes
 `stable` to the evidence-bounded value_dim order, and discloses pending
 conflicts and sizing debt beside its state.
 
@@ -281,8 +317,11 @@ Acceptance criteria:
 
 - The elicit band is drawn from the set `next` ranks (actionable, not
   promoted), ordered by score.
-- No elicitation source offers a terminal item as a subject or a target.
-  Terminal evidence stays available for inference.
+- No elicitation source offers a terminal item as a comparison or sizing
+  subject, or as a target. Anchor-review and claim-reprobe questions skip
+  terminal subjects, except promoted items: a promoted item keeps its
+  conflict questions, because its evidence still bounds live items
+  (DEC-425). Terminal evidence stays available for inference.
 - The queue reports `candidates` only when a comparison or anchor-review
   entry has positive guaranteed yield. Otherwise it reports `stalled` or
   `stable` by pool determinacy.
@@ -300,3 +339,18 @@ Acceptance criteria:
   (REV-024).
 - RFC-020, REV-024, SL-217, SL-220, SL-222: historical; superseded on the
   points above, not edited.
+
+## Reconcile narrative
+
+Amended at SL-288 `/reconcile` from the RV-438 audit brief; the user
+re-approved the amended text on 2026-12-04 (reply "option 1 appproved").
+
+- [RV-438 F-1]: FR-005 said no elicitation source offers a terminal item.
+  Design sec-4 / C-16 and the landed code keep conflict questions for
+  promoted (terminal) items; the user ruled the code correct (DEC-425,
+  accepted). Statement and second criterion narrowed to promoted-only.
+- [RV-438 F-2]: SPEC-024 named `comparison::load_pipeline`, deleted in
+  SL-288 PHASE-06. Edit 2.1's After text corrected; Edit 2.3 added.
+- [RV-438 F-3]: ADR-015 §1's absent-value bullet described projection's
+  unanchored fallback as the default path; under the new ladder the gauge
+  ranks below priors. Edit 1.4 added.

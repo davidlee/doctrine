@@ -17,7 +17,7 @@ responsibilities = [
   "Project a `ConstraintSet` into a per-entity value scalar with disclosed `ValueProvenance` (Authored/Projected/Gauge) via reverse-topological greedy placement per weakly-connected component.",
   "Resolve anchor-form claims through the authority ladder (Migrated < Agent < Human < Pin): Pin/Human anchor the constraint graph, Agent/Migrated feed priors below it, same-tier conflicts always flagged, Pin/Human conflicts nominating a reprobe.",
   "Serve the read-only elicitation queue (`compare elicit`): determinacy predicate, hypothetical outcome/yield, and the bounded indeterminate-pair candidate pool.",
-  "Feed `priority::graph` through one seam: `effective_raw_value`'s ladder (anchored claim > projection > agent prior > migrated prior > legacy facet > default) and the estimate-domain cost feed, from a single `load_pipeline` call per graph build.",
+  "Feed `priority::graph` through one seam: `effective_raw_value`'s ladder (pin > human claim > comparison projection (`Authored`/`Projected`) > agent claim > migrated claim > gauge > default) and the estimate-domain cost feed, from one ledger read (`load_comparison_pipeline`) per graph build.",
   "Hold determinism end to end: BTree-keyed collections with uid/canonical-id tiebreaks, no raw f64 ordering, output independent of session-file read and merge order.",
   "Preserve behaviour with an empty ledger: zero comparison sessions on disk short-circuits to an empty pipeline and every pre-existing priority suite passes unchanged.",
 ]

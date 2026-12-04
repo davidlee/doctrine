@@ -5,16 +5,16 @@ id = 425
 slug = "elicit-conflict-questions-follow-evidence-not-status"
 title = "Elicit conflict questions follow evidence, not status"
 record_kind = "decision"
-status = "proposed"
+status = "accepted"
 created = "2026-12-04"
 updated = "2026-12-04"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
 context = "Promoted backlog items are resolved (terminal). REV-077 FR-005 says no elicitation source offers a terminal item as subject; SL-288 design sec-4 says promoted subjects keep their conflict entries. Terminal items' comparison rows stay active in the constraint layer (only superseded entities go InertLifecycle), so a quarantined conflict on a terminal item widens live neighbours' bounds."
-choice = "Anchor-review and claim-reprobe questions about a terminal (incl. promoted) item stay offered while its evidence bounds live items; terminal items are never comparison or sizing subjects or targets. Code as landed in SL-288 4fddad663 (ElicitInputs.terminal = terminal minus promoted)."
+choice = "Anchor-review and claim-reprobe questions about a promoted item stay offered while its evidence bounds live items; other terminal items are never question subjects; no terminal item is ever a comparison or sizing subject or target. Code as landed in SL-288 4fddad663 (ElicitInputs.terminal = terminal minus promoted)."
 alternatives = ["exclude every terminal subject from all elicitation sources (FR-005 as approved)"]
-rationale = "Settling a terminal item's conflicting value evidence still sharpens live items' projected values and next order; silencing it leaves the distortion permanent."
+rationale = "A promoted item's conflicting value evidence still bounds live items; settling it sharpens their projected values and next order, while silencing it leaves the distortion permanent."
 consequences = ["REV-077 FR-005 wording narrowed at SL-288 /reconcile", "design sec-4 promoted clause kept"]
 decided_by = "user (maintainer)"
 decided_on = "2026-12-04"

@@ -1,7 +1,7 @@
 id      = 77
 slug    = "gauge-below-value-prior-elicit-band-rules"
 title   = "Gauge below value prior; elicit band rules"
-status  = "proposed"   # work lifecycle: proposed | started | done | abandoned
+status = "done"
 approval = "approved"
 updated = "2026-12-04"
 tags    = []
@@ -50,4 +50,4 @@ action = "introduce"
 primary = false
 new_label = "FR-005"
 member_of = "SPEC-024"
-new_statement = "The elicit queue draws its band from the set next ranks, never offers a terminal item, reports candidates only on positive yield, scopes stable to the evidence-bounded value_dim order, and discloses pending conflicts and sizing debt beside its state."
+new_statement = "The elicit queue draws its band from the set next ranks, never offers a terminal item as a comparison or sizing subject or target, nor a non-promoted terminal item as a conflict subject, reports candidates only on positive yield, scopes stable to the evidence-bounded value_dim order, and discloses pending conflicts and sizing debt beside its state."

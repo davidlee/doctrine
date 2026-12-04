@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24022-a19d-7a11-a030-84a964cafc9d"
+recorded_at = "2026-12-04T08:19:01.149657593Z"
+kind = "friction"
+summary = "reconcile skill: no verb to amend an approved REV's change row (introduce new_statement)"
+detail = "/reconcile SL-288: the audit narrowed REV-077's FR-005 after approval. 'revision change' has only 'add'; the toml header forbids hand edits. Hand-edited new_statement in revision-077.toml; 'revision approve' on an already-approved REV printed approved → approved, so re-approval after an amendment leaves no trace beyond the narrative."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

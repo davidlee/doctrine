@@ -1,0 +1,18 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 486
+slug = "elicit-band-and-queue-state"
+title = "Elicit band and queue state"
+status = "active"
+kind = "functional"
+
+description = "The elicit queue draws its band from the set next ranks, never offers a terminal item as a comparison or sizing subject or target, nor a non-promoted terminal item as a conflict subject, reports candidates only on positive yield, scopes stable to the evidence-bounded value_dim order, and discloses pending conflicts and sizing debt beside its state."
+tags = []
+acceptance_criteria = [
+  "The elicit band is drawn from the set `next` ranks (actionable, not promoted), ordered by score.",
+  "No elicitation source offers a terminal item as a comparison or sizing subject, or as a target. Anchor-review and claim-reprobe questions skip terminal subjects, except promoted items: a promoted item keeps its conflict questions, because its evidence still bounds live items (DEC-425). Terminal evidence stays available for inference.",
+  "The queue reports `candidates` only when a comparison or anchor-review entry has positive guaranteed yield. Otherwise it reports `stalled` or `stable` by pool determinacy.",
+  "`stable` and yield refer to the evidence-bounded value_dim order: the value_dim order under current multipliers and costs, over the values the active comparison evidence admits. They do not refer to scored point values.",
+  "Pending human conflicts and sizing debt are disclosed beside the state.",
+]

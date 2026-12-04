@@ -73,3 +73,30 @@ errors) remain open backlog, out of scope here.
   (gauge below agent and migrated priors).
 - F-2/F-3 vehicle: extend REV-077 (re-approval) or one companion REV;
   `doctrine boot` after landing.
+
+## Reconciliation Outcome
+
+User chose option (a) — amend REV-077 — and option 1 (FR-005 matches the
+landed code: promoted-only exemption), approving the drafted text on
+2026-12-04 ("option 1 appproved").
+
+### Direct edits applied
+- SL-288 selectors: `slice selector add 288 --intent design-target`
+  src/priority/findings.rs, src/comparison/store.rs, src/comparison/wire.rs;
+  design.md sec-6 mirror rows added. Conformance: 0 undeclared code paths,
+  12 conformant (F-4).
+
+### REVs completed
+- REV-077: amended (FR-005 narrowed; Edit 2.1 After corrected; Edits 1.4
+  and 2.3 added; reconcile narrative), re-approved, applied, all five rows
+  hand-landed, status done. ADR-015 §1/§4/§5, SPEC-024 (responsibilities,
+  value-derivation section, three `load_pipeline` passages), REQ-344,
+  PRD-011 edited; SPEC-024 FR-005 introduced as REQ-486 (active). Covers
+  F-1, F-2, F-3.
+- DEC-425: choice text corrected from "terminal (incl. promoted)" to
+  promoted-only to match the code and the ruling; status accepted.
+- `doctrine boot` regenerated; `doctrine validate` clean.
+
+### Withdrawn / tolerated
+- F-5: tolerated — possibly dead anchor-review arm; QUE-230 owns it.
+- F-6: tolerated — no read/append interleaving test (as RV-437 F-5).

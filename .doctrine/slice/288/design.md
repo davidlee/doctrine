@@ -556,6 +556,9 @@ design stays as historical provenance and is not edited.
 | `src/priority/elicit.rs` | state rule; `pending_conflicts`; terminal exclusion in the anchor-review and claim-reprobe sources; `SizingInputs` tier map; `SizingTarget.tier`; `claim_tier_label` |
 | `src/commands/compare.rs` | elicit: `rankable` band filter, `terminal` set, terminal-free target pool and tier map, render of the conflict count, tier label and reworded `stable` footer, JSON `pending_conflicts`. Writes: `GaugeCheck` (one read before the append with retained scan diagnostics; after-pipeline built in memory from the read plus the write's own session), called from `run_capture` and `run_withdraw` |
 | `src/commands/facet.rs` | `run_value_set`, `run_value_pin`, `run_value_clear` open a `GaugeCheck` (reusing the sessions their validation loads on a supersede, retire or clear path, else reading advisorily), append, then call `GaugeCheck::disclose` |
+| `src/priority/findings.rs` | frontier filter calls `channels::rankable` (added at reconcile, RV-438 F-4) |
+| `src/comparison/store.rs` | `load_pipeline` deleted — no caller after `graph::pipeline_from_scan`; its tests call `load_sessions` + `pipeline_from_sessions` (added at reconcile, RV-438 F-4) |
+| `src/comparison/wire.rs` | `Clone` on `SessionHeader`, `Tombstone`, `ComparisonSession`, so `disclose` builds `sessions + own` in memory (added at reconcile, RV-438 F-4) |
 
 Not changed: `src/comparison/claims.rs`, `src/comparison/resolve.rs`, the
 projection's placement maths, `src/priority/render.rs` (the `ValueGauge` text

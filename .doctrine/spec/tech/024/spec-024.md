@@ -100,7 +100,8 @@ of typing a number.
 ### The evidence model: resolve → compile → project
 
 The pure pipeline (`src/comparison/{resolve,compile,project}.rs`, wired
-by `store::load_pipeline`) is three tiers:
+by `store::pipeline_from_sessions`, reached through
+`priority::graph::pipeline_from_scan`) is three tiers:
 
 1. **Resolve** (tier 1, row validity) tags every row with exactly one
    `ResolutionStatus` — `Active`, `Superseded { by }`, `Tombstoned`,
@@ -159,15 +160,20 @@ force).
 ### The value derivation and the seam into the priority graph
 
 `priority::graph::effective_raw_value` is the single definition of an
-entity's value for scoring: an anchored claim (Pin/Human tier) wins
-outright; else the comparison projection (Projected or its Gauge
-sub-tier); else an agent-tier prior, then a migrated-tier prior; else
-the legacy `[value]` facet (transitional, consulted only when zero
-unlensed claim rows exist); else `DEFAULT_VALUE` for a value-bearing
-kind. This is the RFC-020 T3 ladder realised in code — the flip that
-matters: agent-authored magnitudes sit as priors *below* the comparison
-projection rather than as anchors above it. `priority::graph::build_from`
-calls `comparison::load_pipeline` exactly once per build (one ledger
+entity's value for scoring. It reads the ladder
+pin > human claim > comparison projection (`Authored`/`Projected`) > agent
+claim > migrated claim > gauge > default:
+an anchored claim (Pin/Human tier) wins outright; else the comparison
+projection with `Authored` or `Projected` provenance; else an agent-tier
+prior, then a migrated-tier prior; else the gauge placement of an
+anchor-free component; else `DEFAULT_VALUE` for a value-bearing kind. One
+pure classifier (`value_rung`) chooses the rung for both scoring and the
+value reason. This is the RFC-020 T3 ladder realised in code, as amended by
+DEC-422: agent-authored magnitudes sit as priors *below* the anchored
+projection rather than as anchors above it, and the gauge, a placeholder
+rather than evidence, sits below the priors. `priority::graph::build_from`
+calls `load_comparison_pipeline` (`comparison::load_sessions` +
+`pipeline_from_scan`) exactly once per build (one ledger
 read feeds both the value projection and, via `comparison::cost_feed`,
 the estimate-domain cost feed `est_cost` consumes as its second-tier
 source) and threads the resulting `Pipeline` into `base_score`'s
@@ -195,7 +201,7 @@ Value-bearing kinds are `SL` plus the backlog kinds including `RSK`
   row-set permutation and merge-order symmetry.
 - **Behaviour preservation.** Every existing priority-engine suite
   passes unchanged with zero comparison sessions on disk
-  (`load_pipeline` short-circuits to an empty pipeline) — the gate
+  (`pipeline_from_sessions` short-circuits to an empty pipeline) — the gate
   RFC-019/RFC-020 both name.
 - **Provenance integrity.** No silent provenance conversion anywhere:
   capture refuses a defaulted rater, and the SL-220 migration census

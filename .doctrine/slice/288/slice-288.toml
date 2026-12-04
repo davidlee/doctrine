@@ -46,6 +46,21 @@ intent = "design-target"
 selector = "tests/e2e_value_claims.rs"
 intent = "design-target"
 
+[[selector]]
+selector = "src/priority/findings.rs"
+intent = "design-target"
+note = "added at reconcile (RV-438 F-4)"
+
+[[selector]]
+selector = "src/comparison/store.rs"
+intent = "design-target"
+note = "added at reconcile (RV-438 F-4)"
+
+[[selector]]
+selector = "src/comparison/wire.rs"
+intent = "design-target"
+note = "added at reconcile (RV-438 F-4)"
+
 [[relation]]
 label = "governed_by"
 target = "ADR-015"
