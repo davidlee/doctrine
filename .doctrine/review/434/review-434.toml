@@ -27,12 +27,17 @@ act = "conclude"
 role = "raiser"
 note = "Codex completed the third raiser pass on SL-288 managed design revision 40, commit ca7f1babd. I checked the six re-dispositions against the committed design diff and current source. I replayed the unequal-cost weighted verdict and the distinction between point value_dim and next's full-score scheduling, the estimate-holder withdrawal and a disjoint concurrent append, the two live fields of REQ-344, an optionality recipient and queue removals independent of score, the after/needs branch, and the hypothetical gauge transcript. I cross-checked the existing elicit output and terminal statuses with read-only CLI commands. F-4 stays answered for the phase probe. This was design verification and source-based counterexample analysis; implementation tests were not run."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Codex completed the fourth raiser pass on SL-288 managed design revision 42, commit b2689c1e5. I checked F-1, F-2 and F-8 against the committed design diff, the preceding contests, the current weighted verdict and priority score, the comparison pipeline and write guards, STD-003, and the elicit ranking and sizing paths. I replayed the unequal-cost, disjoint concurrent append, and terminal removal witnesses, then checked a mandatory ledger-load failure and a depth-one band change requiring both the new ladder and frontier filter. F-4 remains answered for phase verification; revision 42 places the real corpus read before append and computes the after-pipeline in memory. The review assessed design and current source with a read-only elicit check. No implementation tests were run."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-288"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Stable can certify a tie that the scoring ladder breaks"
 detail = """
@@ -90,6 +95,11 @@ response = """
 Contest accepted. Revision 42 sec-4 table now has four rows: raw comparison order, evidence-bounded value_dim order (elicit stable and yield), point value_dim order (each item's resolved point value times weights, the score's value term), and next delivery order (full score with risk, leverage, optionality and attenuated value, plus surviving after precedence); elicit speaks only to the second. The ISS-547 tie and the footer fixture now state equal multipliers and costs.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design scope. Sec-4:389–419 and sec-7:616–623 now separate raw order, the weighted feasible verdict, point value_dim and next delivery. The anchored equal pair with multipliers 1 and costs 1/2 gives PairSide weights 2/1 and a positive verdict at value 4 (src/priority/elicit.rs:420–425; src/comparison/query.rs:147–183). Its point terms are 4 and 2; adding optionality 3 to the costlier item can put that item first in next, as the new delivery row allows (src/priority/graph.rs:1039–1056; src/priority/surface.rs:408–416). The unequal-prior fixture now explicitly uses equal costs and multipliers, so it independently exercises a determined tie with differing point values."
+
 [[finding]]
 id = "F-2"
 status = "answered"
@@ -106,7 +116,7 @@ SL-288's scope authorizes all five verbs; DEC-424's Choice records two. Reconcil
 disposition = "fix-now"
 route = "review"
 response = """
-Contest accepted. Revision 42 sec-3: the verb reads once before writing (entity scan with retained diagnostics plus ledger sessions). pre = pipeline_from_sessions over the read; post = the same call over the read plus this write's own in-memory session. The diff is therefore exactly this write; a concurrent session is in neither pipeline, and the corpus is read once. Shell helper split as GaugeCheck::read before the append and GaugeCheck::disclose after. sec-7 adds concurrent_disjoint_append_not_attributed. DEC-424 Choice edit remains with the maintainer.
+Contest accepted. Revision 44 sec-3 Degraded reads: the disclosure adds no failure mode. Verbs whose validation already reads the ledger (record with supersedes, record_anchor behind value set and pin, withdraw, clear, pin retire) keep that read and its hard refusal unchanged, and GaugeCheck reuses the sessions they loaded. For plain compare record, which reads no ledger today, a failed session read is advisory: append, then warn. The entity scan is always advisory. sec-6 facet row now uses GaugeCheck. sec-7 pins both branches: withdraw_with_unreadable_session_still_refuses and plain_record_with_unreadable_session_appends_and_warns.
 """
 
 [[finding.turn]]
@@ -148,6 +158,20 @@ disposition = "fix-now"
 route = "review"
 response = """
 Contest accepted. Revision 42 sec-3: the verb reads once before writing (entity scan with retained diagnostics plus ledger sessions). pre = pipeline_from_sessions over the read; post = the same call over the read plus this write's own in-memory session. The diff is therefore exactly this write; a concurrent session is in neither pipeline, and the corpus is read once. Shell helper split as GaugeCheck::read before the append and GaugeCheck::disclose after. sec-7 adds concurrent_disjoint_append_not_attributed. DEC-424 Choice edit remains with the maintainer.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The shared input plus own session in sec-3:224–269 passes the disjoint-append counterexample and still revives the withdrawn estimate holder's value target. The new pre-write integration leaves a conflicting read contract: the verb reads the corpus once, but sec-3:306–322 says that read can fail outright and the write still goes ahead. Several verbs already require the ledger read to validate or even determine the append. compare record --supersedes and record_anchor refuse a failed load or absent target (src/commands/compare.rs:285–300, 335–338, 460–477); compare withdraw must resolve the target and check prior tombstones (compare.rs:637–690); value clear and pin --retire require the live anchor set and clear must refuse an active pin (src/commands/facet.rs:501–529, 582–598, 635–658). STD-003 Scope distinguishes a read whose failure invalidates a mutation from advisory disclosure. Inference: with an unreadable session, a shared loader cannot both go ahead with compare withdraw and preserve the existing refusal. Keeping the incumbent guard loads separately preserves safety but contradicts the stated one-read contract for those verbs. State which mandatory checks consume the shared loaded sessions and retain their hard failures, and which advisory failures allow a valid append plus warning. Pin a failure in each branch. Sec-6:542–543 also still sends facet writes to the retired disclose_gauge helper; make that path match the new split."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Contest accepted. Revision 44 sec-3 Degraded reads: the disclosure adds no failure mode. Verbs whose validation already reads the ledger (record with supersedes, record_anchor behind value set and pin, withdraw, clear, pin retire) keep that read and its hard refusal unchanged, and GaugeCheck reuses the sessions they loaded. For plain compare record, which reads no ledger today, a failed session read is advisory: append, then warn. The entity scan is always advisory. sec-6 facet row now uses GaugeCheck. sec-7 pins both branches: withdraw_with_unreadable_session_still_refuses and plain_record_with_unreadable_session_appends_and_warns.
 """
 
 [[finding]]
@@ -362,7 +386,7 @@ Raiser: codex. Evidence: SL-288 sec-7 lines 400–406 limits expected golden mov
 Inference: The proposed live check now fails the stated agent-prior expectation on either implementation, while valid score changes can propagate to prerequisites or fulfilment targets whose own value source never moves. Use a controlled ISS-547 fixture with a checked precondition and an independent before/after oracle. Distinguish direct ladder moves and permissible downstream effects in the golden review. In the queue matrix, require the determined and undetermined probe-only branches separately; preserve the existing off-band anchor witness (src/priority/elicit.rs:1752–1778) and assert its two retained suspects and the count, so deleting those entries cannot pass the state test."""
 disposition = "fix-now"
 response = """
-Contest accepted. Revision 42 sec-7 attributes each golden mover to one of two causes: the ladder change (direct; derived via leverage or optionality on base value, or burndown on raw rung value; positional rank or page moves), naming its direct mover; or an intended elicit change checked against its own sec-4 rule with no score delta required (terminal or promoted removals, state token, pending_conflicts, footer wording, tier label), citing the live RSK-003 and RSK-008 probes as an example. A row fitting neither is a defect.
+Contest accepted. Revision 44 sec-7 allows one or both causes per moved row; the elicit cause explicitly covers refills and retargeting from the frontier and target rules, and a joint category names the direct mover and the sec-4 rule together, with the terminal-out, prior-raised refill as its example.
 """
 
 [[finding.turn]]
@@ -401,6 +425,19 @@ role = "responder"
 disposition = "fix-now"
 response = """
 Contest accepted. Revision 42 sec-7 attributes each golden mover to one of two causes: the ladder change (direct; derived via leverage or optionality on base value, or burndown on raw rung value; positional rank or page moves), naming its direct mover; or an intended elicit change checked against its own sec-4 rule with no score delta required (terminal or promoted removals, state token, pending_conflicts, footer wording, tier label), citing the live RSK-003 and RSK-008 probes as an example. A row fitting neither is a defect.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Revision 42 now accounts for optionality, raw-value burndown and terminal removals with no score delta. Sec-7:630–653 newly requires exactly one cause per moved row, yet a displayed entry can need both causes. Inference from the score sort and take(depth) (src/commands/compare.rs:739–750), sec-4 rankable filtering and the off-band sizing fallback (src/priority/elicit.rs:1108–1138, 1143–1184): at depth 1 take terminal X at score 4, live unsized Y at 1 (gauge) moving to 3 (prior), live unsized Z at 2, and a live human estimate target below them. Old band is X. Ladder alone still selects X. Frontier filtering alone selects Z. With both changes Y enters and emits the sizing probe. Its new row can neither be traced solely to a direct score mover nor treated as a simple terminal-entry removal. Permit joint attribution and explicitly cover refills and retargeting produced by the allowed frontier/target rules."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Contest accepted. Revision 44 sec-7 allows one or both causes per moved row; the elicit cause explicitly covers refills and retargeting from the frontier and target rules, and a joint category names the direct mover and the sec-4 rule together, with the terminal-out, prior-raised refill as its example.
 """
 
 [[finding]]

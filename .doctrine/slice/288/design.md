@@ -317,8 +317,19 @@ vector it keeps and loads the sessions. `GaugeCheck::disclose(&self, own:
   `gauge check incomplete: N entities unreadable (<ids>)`. The answer that
   follows is not presented as clean, and an empty result says "none found
   among readable entities", never nothing.
-- If the read fails outright, the write still goes ahead, and the command
+- **The disclosure adds no new way for a write to fail.** Some verbs
+  already read the ledger to validate their write: `compare record
+  --supersedes`, `record_anchor` (behind `value set` and `value pin`),
+  `compare withdraw`, `value clear`, and `value pin --retire`. They keep
+  that read and its hard failure, unchanged, and `GaugeCheck` reuses the
+  sessions they loaded rather than reading again. If that read fails, the
+  verb refuses, as it does today.
+- For a verb that does not read the ledger today (plain `compare record`), a
+  failed session read is advisory. The write goes ahead, and the command
   prints a warning naming the failure in place of the note.
+- The entity scan is always advisory for the disclosure. A degraded scan
+  gives the "incomplete" note above. A failed scan gives a warning in place
+  of the note.
 - In both cases the write has already succeeded and the command exits 0.
 
 <!-- doctrine:section sec-4 -->
@@ -540,7 +551,7 @@ design stays as historical provenance and is not edited.
 | `src/comparison/project.rs` | add `component_entities` over the existing component helpers |
 | `src/priority/elicit.rs` | state rule; `pending_conflicts`; terminal exclusion in the anchor-review and claim-reprobe sources; `SizingInputs` tier map; `SizingTarget.tier`; `claim_tier_label` |
 | `src/commands/compare.rs` | elicit: `rankable` band filter, `terminal` set, terminal-free target pool and tier map, render of the conflict count, tier label and reworded `stable` footer, JSON `pending_conflicts`. Writes: `GaugeCheck` (one read before the append with retained scan diagnostics; after-pipeline built in memory from the read plus the write's own session), called from `run_capture` and `run_withdraw` |
-| `src/commands/facet.rs` | `run_value_set`, `run_value_pin`, `run_value_clear` call `disclose_gauge` |
+| `src/commands/facet.rs` | `run_value_set`, `run_value_pin`, `run_value_clear` open a `GaugeCheck` from the sessions their validation already loads, append, then call `GaugeCheck::disclose` |
 
 Not changed: `src/comparison/claims.rs`, `src/comparison/resolve.rs`, the
 projection's placement maths, `src/priority/render.rs` (the `ValueGauge` text
@@ -598,6 +609,10 @@ test.
   never printed as a clean empty one.
 - Shell: `value_clear_last_anchor_discloses_gauge_members`, and the hint line
   carries `--rater human`.
+- Failure branches: `withdraw_with_unreadable_session_still_refuses` (the
+  mandatory read keeps its refusal), and
+  `plain_record_with_unreadable_session_appends_and_warns` (the advisory read
+  warns, the write lands).
 
 **Elicit (sec-4)**
 - `terminal_item_never_enters_band`, and `promoted_item_never_enters_band`.
@@ -628,8 +643,8 @@ test.
   and `pending_conflicts` is present in JSON.
 
 **Goldens.** A golden that moves is reviewed diff by diff. Each moved row
-is attributed to exactly one of two causes. A row that fits neither is a
-defect.
+is attributed to one or both of two causes. A row that neither explains is
+a defect.
 
 1. *The ladder change (sec-2).* Classified further as:
    - *direct*: its own value source moved from gauge to prior.
@@ -649,8 +664,14 @@ defect.
    - a reworded `stable` footer
    - a filled tier label
 
-   For example, the live sizing probes on closed RSK-003 and RSK-008
-   disappear with no value-domain change.
+   This includes the refills and retargeting those rules cause: a live
+   item entering the band, or a sizing target changing, once a terminal
+   entry leaves. For example, the live sizing probes on closed RSK-003 and
+   RSK-008 disappear with no value-domain change.
+3. *Both, jointly.* Some rows need both causes. For example, a terminal
+   item leaves the band, and the refill is a live item whose score rose
+   from gauge to prior. The review names the direct mover and the sec-4
+   rule together.
 
 **Live corpus (VA, by agent).** `compare elicit` offers no terminal subject
 or target, and does not say `candidates` over a queue that holds only probes
