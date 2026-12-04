@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a23fb2-5f07-7af0-990b-a60aa0ef16b6"
+recorded_at = "2026-12-04T06:16:24.071518245Z"
+kind = "friction"
+summary = "codex:ask code-review (SL-288 RV-437): Codex run exited status 1 mid-investigation with zero findings raised"
+detail = "gpt-6.2-sol effort high --write; rawOutput ended at 'checking the refusal text at the CLI boundary'; reasoning listed several candidate findings never raised. Resumed the thread with an instruction to stop investigating and raise."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

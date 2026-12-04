@@ -1,0 +1,176 @@
+id    = 437
+slug  = "sl-288-phase-0507-gauge-disclosure-code-review"
+title = "SL-288 PHASE-05..07 gauge disclosure code review"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "codex"
+responder = "sub-orchestrator"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Reviewed 2f9a5dba2, 2cadd619c and 08d69abeb on edge against SL-288 design secs. 3, 6 and 7, PHASE-05 through PHASE-07 exit criteria, DEC-424, STD-003 and ADR-001. Traced successful and mandatory-refusal paths, single-snapshot assembly, cross-domain supersession, tombstone revival, cycle split, diagnostics and test oracles. Ran eight existing pure gauge and component tests, all passing. Verified the projection arithmetic independently. The append-panic and filesystem failure scenarios are source-backed inferences and were not exercised through a write. Findings are ready for responder disposition.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-288"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "Gauge projection can panic after a successful append"
+detail = """
+Expected: SL-288 design sec-3 and PHASE-06 EX-6 require the advisory disclosure to leave a successful write at exit 0.
+
+Evidence: src/commands/compare.rs:528-537 appends and prints success before calling print_disclosure. At :370-406, GaugeCheck builds both full pipelines and converts returned errors to warnings. src/priority/graph.rs:575-587 passes [priority.gauge] step into the value projection, and src/priority/config.rs:365-366,385-396 accepts zero. In src/comparison/project.rs:201-218,242-256, a single downstream edge sets both depth terms to one. At :402-411 zero step gives the unanchored successor the anchor's exact value, then :381-387 debug-asserts that the successor is strictly smaller. The arithmetic also reproduces with the default 0.25 step at a finite human anchor of 1e20, because subtracting the step budget rounds back to the anchor. src/value.rs:92-98 accepts both magnitudes.
+
+Inference, with the arithmetic checked independently: in a scratch corpus with two readable live slices, set [priority.gauge] step = 0.0, run doctrine value set SL-001 9 --rater human, then doctrine compare record SL-001 SL-002 --prefer a. The first write has no pairwise projection. The second durably appends before the post-pipeline panics in a debug-assertion build. The old capture returns after its success line (git show 2f9a5dba2~1:src/commands/compare.rs). Retrying on nonzero can append another session. This is an integration failure of the advisory path even though the projection assertion predates SL-288.
+"""
+disposition = "follow-up"
+response = "Verified: clamp_general (config.rs:384-396) accepts step 0; project.rs:381-387 P3 debug_assert. Pre-existing projection defect reachable by every pipeline reader; SL-288 adds a debug-build post-append exposure. Release builds compile the assert out, so the write path's exit code is unaffected there. project.rs placement maths is frozen for SL-288 (design sec-6). Tracked as ISS-550."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Verified: clamp_general (config.rs:384-396) accepts step 0; project.rs:381-387 P3 debug_assert. Pre-existing projection defect reachable by every pipeline reader; SL-288 adds a debug-build post-append exposure. Release builds compile the assert out, so the write path's exit code is unaffected there. project.rs placement maths is frozen for SL-288 (design sec-6). Tracked as ISS-550."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "Failed ledger enumeration can produce a definitive gauge answer"
+detail = """
+Expected: SL-288 design sec-3 requires an advisory write to append and then warn in place of the gauge note when its ledger read is incomplete. STD-003 requires disclosure for failure inside a corpus walk.
+
+Evidence: src/comparison/store.rs:41-66 propagates errors opening the directory and reading or parsing a selected file, but :52-55 discards Err entries from the ReadDir iterator. src/commands/compare.rs:349-353,377-392 treats the resulting Ok(Vec<_>) as a complete snapshot, with no ledger-diagnostic channel. The legacy loader's iterator gap was already identified in RV-434 F-4. This finding concerns the new GaugeCheck consumer and its complete-read claim.
+
+Inference: if enumeration fails before yielding the file with A's human anchor, a plain compare record A B --prefer a can append and report A/B on the gauge as a clean result. With the full ledger its projection is calibrated by A. Preserve a distinct partial-read signal for disclosure without broadening the existing refusal or failure behavior of comparison-row writers.
+"""
+disposition = "follow-up"
+response = "Verified: store.rs:52-55 filter_map(|e| e.ok()) drops ReadDir entry errors. Pre-existing in load_sessions (RV-434 F-4); fixing it either changes mandatory-path refusals (needs a decision) or needs a new partial-read channel — beyond this slice's frozen scope. Tracked as ISS-551, linked to the ISS-492 class."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Verified: store.rs:52-55 filter_map(|e| e.ok()) drops ReadDir entry errors. Pre-existing in load_sessions (RV-434 F-4); fixing it either changes mandatory-path refusals (needs a decision) or needs a new partial-read channel — beyond this slice's frozen scope. Tracked as ISS-551, linked to the ISS-492 class."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "A compare write with no touched value row hides a degraded scan"
+detail = """
+Expected: SL-288 design sec-3's degraded-read subsection and PHASE-06 EX-5 require an incomplete lead and the qualified empty result after a degraded entity scan. Sec-3 also skips member disclosure when no value rows were touched. STD-003 still requires disclosure of the degraded read that the command actually performed.
+
+Evidence: src/catalog/scan.rs:176-203 skips a malformed entity with a keyed error while returning the other entities. src/commands/compare.rs:387-392 returns empty before render can see those diagnostics. Its full-scan failure branch at :373-375 warns before the same touched-row gate. The current empty-result test at tests/e2e_value_claims.rs:556-577 uses a value-domain write and reaches render.
+
+Inference: put an unparseable SL-009 beside readable SL-001 and SL-002 and run doctrine compare record SL-001 SL-002 --frame more-work --prefer a, without --supersedes. It appends an estimate-domain comparison, touches zero value rows (src/priority/surface.rs:1002-1004) and emits no incomplete disclosure. This is the compare verb, within DEC-424's scope.
+"""
+disposition = "tolerated"
+response = "Verified the behaviour (compare.rs:387-392 returns empty before render when no value row is touched). It is the design's stated rule: sec-3 'Touched subjects ... If there are none, the disclosure is skipped and prints nothing', recorded as a PHASE-06 autonomy-log decision. The tension with C-25's 'only when the check read the whole corpus' and STD-003 is a design question, not a code defect; logged in SL-288 notes for /audit to settle (keep, or emit the incomplete lead on any degraded disclosing write)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Verified the behaviour (compare.rs:387-392 returns empty before render when no value row is touched). It is the design's stated rule: sec-3 'Touched subjects ... If there are none, the disclosure is skipped and prints nothing', recorded as a PHASE-06 autonomy-log decision. The tension with C-25's 'only when the check read the whole corpus' and STD-003 is a design question, not a code defect; logged in SL-288 notes for /audit to settle (keep, or emit the incomplete lead on any degraded disclosing write)."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "Mandatory refusals flatten the original CLI error chain"
+detail = """
+Expected: the sec-3 path table and PHASE-06 EX-6 / PHASE-07 EX-2 preserve the existing mandatory ledger-read refusals.
+
+Evidence: the baseline directly propagated load_sessions errors from compare validation and withdrawal, record_anchor, and active_value_anchors (git show 2f9a5dba2~1:src/commands/compare.rs at lines 290-291,465,637-640 and src/commands/facet.rs at 507-512). src/comparison/store.rs:43-63 attaches contexts to filesystem, read and parse errors. GaugeCheck::sessions at src/commands/compare.rs:360-364 formats the original error with alternate Display and wraps that string in a new source-less anyhow error. Main returns the dispatch Result at src/main.rs:273-279, so std's Result termination prints the error via Debug. The new test at src/commands/compare.rs:3954-3966 compares alternate Display on both errors and only checks a substring on the command error.
+
+Inference from the formatting path: an unreadable ledger directory now yields one flat 'Error: read comparisons dir …: Permission denied (os error 13)' instead of the original top line and separate 'Caused by:' block. The reason remains legible, but the chain and exact stderr are changed across the mandatory GaugeCheck paths. The alternate-Display assertion masks this difference.
+"""
+disposition = "fix-now"
+response = 'Verified: GaugeCheck::sessions wrapped anyhow!("{e:#}"), flattening the chain. Fixed: a pure rechain() rebuilds the chain (root + each context), so mandatory refusals keep the top message and Caused-by block. withdraw_with_unreadable_session_still_refuses now compares chain vectors (length 2) instead of alternate Display — red before, green after. Gate green.'
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Verified: GaugeCheck::sessions wrapped anyhow!("{e:#}"), flattening the chain. Fixed: a pure rechain() rebuilds the chain (root + each context), so mandatory refusals keep the top message and Caused-by block. withdraw_with_unreadable_session_still_refuses now compares chain vectors (length 2) instead of alternate Display — red before, green after. Gate green.'
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "The concurrency and warning tests bypass the writer's emitted disclosure"
+detail = """
+Expected: PHASE-06 EX-3/EX-4 and PHASE-07 EX-1/EX-3/EX-8 require the real writer to use its pre-append snapshot and emit the right lines. The test oracle must fail when the write path violates those requirements.
+
+Evidence: concurrent_disjoint_append_not_attributed (src/commands/compare.rs:3896-3929) makes its own check, inserts the supposed concurrent row, and only then calls run_capture. The command takes its real snapshot at :450-454, after that row already exists. The test discards the command's stderr and asserts check.disclose on its separate snapshot. The compare withdrawal and advisory-ledger tests at :3872-3889,3974-3996 and the value pin-retire and failed-scan tests at src/commands/facet.rs:1767-1787,1841-1869 likewise assert a separately recomputed disclosure. The e2e tests at tests/e2e_value_claims.rs:465-482,598-616 capture separate streams and can establish routing but cannot establish the claimed ordering.
+
+Inference / negative controls: remove the real disclosure call in run_withdraw or the value pin-retire branch, and the cited tests' assertions are unaffected. Give run_capture a post-append second ledger read and the concurrency test still sees the same test-owned snapshot. Exercise a hook between the actual writer's read and append, and assert the emitted stderr with an independently expected positive/control result.
+"""
+disposition = "tolerated"
+response = "Partly valid. PHASE-07 EX-3 deliberately proves emission 'through the real command for value clear; by reading each print site for the rest', and PHASE-06/07 VA-3 recorded that read (notes.md); the e2e tests for compare record and value clear do observe the writer's real stderr. The concurrency test does not interpose between the writer's own read and its append — the read-before-append order is a code-reading claim (GaugeCheck::read precedes the append in run_capture), not a test-proven one. Test-strength gap logged for /audit; no behaviour defect shown."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Partly valid. PHASE-07 EX-3 deliberately proves emission 'through the real command for value clear; by reading each print site for the rest', and PHASE-06/07 VA-3 recorded that read (notes.md); the e2e tests for compare record and value clear do observe the writer's real stderr. The concurrency test does not interpose between the writer's own read and its append — the read-before-append order is a code-reading claim (GaugeCheck::read precedes the append in run_capture), not a test-proven one. Test-strength gap logged for /audit; no behaviour defect shown."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "Risk-facet errors are reported as unreadable entities"
+detail = """
+Expected: the incomplete count represents entities unreadable by the gauge check, and STD-003 requires naming the skipped data and why.
+
+Evidence: src/catalog/scan.rs:179-203 diagnoses and omits an entity when lifecycle metadata or relations fail, but :205-221 retains an entity when only its optional facet fails. src/catalog/scan.rs:357-390 marks malformed risk facet payloads with the same Error severity, with field and reason present. GaugeCheck at src/commands/compare.rs:410-435 uses severity alone to count unreadable entities and drops field and reason. src/priority/graph.rs:625-649 uses status and outbound edges, not the risk facet, for the comparison pipeline.
+
+Inference: a readable SL-003 with valid lifecycle and relations but a scalar top-level facet can appear in the gauge members and also in 'entities unreadable'. The caller gets an inaccurate coverage warning without the field error needed to repair it. Distinguish entities skipped during lifecycle reads from field-level diagnostics.
+"""
+disposition = "fix-now"
+response = 'Verified: scan.rs retains an entity whose only error is a facet field, yet unreadable() counted it. Fixed: unreadable() counts only Error-diagnostic keys absent from the scan output (entities actually skipped). New test facet_error_entity_is_not_counted_unreadable (SL-003 with [facet] likelihood = "bogus": retained, diagnosed, named as a member, no incomplete lead) — red before, green after. Gate green.'
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Verified: scan.rs retains an entity whose only error is a facet field, yet unreadable() counted it. Fixed: unreadable() counts only Error-diagnostic keys absent from the scan output (entities actually skipped). New test facet_error_entity_is_not_counted_unreadable (SL-003 with [facet] likelihood = "bogus": retained, diagnosed, named as a member, no incomplete lead) — red before, green after. Gate green.'
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -355,12 +355,11 @@ impl GaugeCheck {
     }
 
     /// The loaded ledger sessions — the mandatory-path accessor. A read
-    /// failure surfaces with its original text, so a validating write refuses
-    /// as before.
+    /// failure surfaces with its original error CHAIN, so a validating write
+    /// refuses as before and the CLI still prints the top message plus its
+    /// `Caused by:` block.
     pub(crate) fn sessions(&self) -> anyhow::Result<&[ComparisonSession]> {
-        self.sessions
-            .as_deref()
-            .map_err(|e| anyhow::anyhow!("{e:#}"))
+        self.sessions.as_deref().map_err(rechain)
     }
 
     /// The disclosure lines (stderr, after the write's stdout line) for the
@@ -407,13 +406,21 @@ impl GaugeCheck {
         Ok((pre, post))
     }
 
-    /// The canonical ids of the entities this read could not parse, sorted and
-    /// deduplicated (C-31).
+    /// The canonical ids of the entities the scan SKIPPED (failed to read
+    /// lifecycle or relations), sorted and deduplicated (C-31). An entity whose
+    /// only error is a facet FIELD was still retained by the scan — its
+    /// lifecycle facts reached the pipeline — so it is readable, not skipped.
     fn unreadable(&self) -> Vec<String> {
+        let Ok(scan) = &self.scan else {
+            return Vec::new();
+        };
+        let scanned: std::collections::BTreeSet<String> =
+            scan.iter().map(|e| e.key.canonical()).collect();
         self.diagnostics
             .iter()
             .filter(|d| d.severity == crate::catalog::diagnostic::Severity::Error)
             .filter_map(|d| d.entity_key.as_ref().map(CatalogKey::canonical))
+            .filter(|key| !scanned.contains(key))
             .collect::<std::collections::BTreeSet<_>>()
             .into_iter()
             .collect()
@@ -443,6 +450,25 @@ impl GaugeCheck {
         }
         lines
     }
+}
+
+/// Rebuild `e`'s chain as a fresh [`anyhow::Error`]: the innermost message as
+/// root, then each outer context re-attached in order, so
+/// `rechain(e).chain().map(ToString::to_string)` equals the original's. Formatting
+/// `e` with `{e:#}` instead would flatten the whole chain into ONE message and
+/// lose the CLI's `Caused by:` block. Pure — no I/O.
+fn rechain(e: &anyhow::Error) -> anyhow::Error {
+    let mut messages: Vec<String> = e.chain().map(ToString::to_string).collect();
+    messages.reverse(); // innermost first
+    let mut iter = messages.into_iter();
+    let mut rebuilt = match iter.next() {
+        Some(root) => anyhow::anyhow!(root),
+        None => anyhow::anyhow!("{e:#}"),
+    };
+    for msg in iter {
+        rebuilt = rebuilt.context(msg);
+    }
+    rebuilt
 }
 
 /// The capture flow: resolve → admissibility → build → validate → mint (impure
@@ -3866,6 +3892,65 @@ mod tests {
         );
     }
 
+    /// F-6: a facet-level parse error never makes an entity unreadable. The scan
+    /// RETAINS an entity whose only error is a facet field, so its lifecycle
+    /// facts reached the pipeline — the disclosure must not claim the check was
+    /// incomplete, and the entity still counts as a gauge member.
+    #[test]
+    fn facet_error_entity_is_not_counted_unreadable() {
+        let (_tmp, root) = mk_project_root();
+        let kref = crate::kinds::kind_by_prefix("SL").unwrap();
+        for id in 1..=3 {
+            seed_entity(&root, "SL", id, "accepted");
+            std::fs::write(
+                crate::entity::id_path(&root, kref.kind, id, crate::entity::Ext::Md),
+                "b\n",
+            )
+            .unwrap();
+        }
+        // SL-003 carries a `[facet]` table whose axis value is outside the closed
+        // set. The slice readers ignore the unknown table, so the entity is NOT
+        // skipped — only `parse_facet` errors (a facet FIELD diagnostic).
+        let path = crate::entity::id_path(&root, kref.kind, 3, crate::entity::Ext::Toml);
+        let mut text = std::fs::read_to_string(&path).unwrap();
+        text.push_str("[facet]\nlikelihood = \"bogus\"\n");
+        std::fs::write(&path, text).unwrap();
+
+        // Fixture precondition: SL-003 is scanned AND diagnosed.
+        let mut diagnostics = Vec::new();
+        let scan = crate::catalog::scan::scan_entities(
+            &root,
+            &mut diagnostics,
+            crate::catalog::scan::ScanMode::default(),
+        )
+        .unwrap();
+        assert!(
+            scan.iter().any(|e| e.key.canonical() == "SL-003"),
+            "the malformed-facet entity is retained by the scan: {diagnostics:?}"
+        );
+        assert!(
+            diagnostics.iter().any(
+                |d| d.severity == crate::catalog::diagnostic::Severity::Error
+                    && d.field.as_deref() == Some("facet")
+                    && d.entity_key.as_ref().map(CatalogKey::canonical).as_deref()
+                        == Some("SL-003")
+            ),
+            "the malformed facet is a field-level Error on SL-003: {diagnostics:?}"
+        );
+
+        write_judgements(
+            &root,
+            "earlier",
+            vec![mk_judgement("e1", 0, "SL-002", "SL-003")],
+        );
+
+        let check = GaugeCheck::read(&root);
+        run_capture(&capture_equal(&root, "SL-001", "SL-002")).unwrap();
+        let own = appended_since(&root, &check).remove(0);
+
+        assert_eq!(check.disclose(&own), gauge_note("SL-001, SL-002, SL-003"));
+    }
+
     /// Tombstoning a superseding row revives the row it had retired, so a
     /// withdrawal discloses the revived members (design: "a write affects").
     #[test]
@@ -3951,12 +4036,15 @@ mod tests {
         plant_corrupt_session(&root);
         let before = session_files(&root);
 
-        // The mandatory-path accessor carries the ledger error verbatim.
+        // The mandatory-path accessor carries the ledger error's whole chain —
+        // same messages in the same order, not one flattened line.
         let via_check = GaugeCheck::read(&root).sessions().map(<[_]>::len);
-        assert_eq!(
-            format!("{:#}", via_check.unwrap_err()),
-            format!("{:#}", load_sessions(&root).unwrap_err()),
-        );
+        let via_check = via_check.unwrap_err();
+        let original = load_sessions(&root).unwrap_err();
+        let chain: Vec<String> = via_check.chain().map(ToString::to_string).collect();
+        let want: Vec<String> = original.chain().map(ToString::to_string).collect();
+        assert_eq!(chain, want);
+        assert_eq!(chain.len(), 2, "the ledger error has a context chain");
 
         let err = run_withdraw(&withdraw_args(&root, "r1", None)).unwrap_err();
 
