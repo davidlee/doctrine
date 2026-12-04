@@ -12,12 +12,12 @@ tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
 context = "Under DEC-422 an item in an anchor-free component keeps its agent prior; only items with no prior fall to the gauge. ISS-547 was silent at record time."
-choice = "After compare record or value set, name each member of the touched component(s) whose resolved value source is Gauge, with the hint to set a value on any member. Silent when no member resolves to Gauge."
+choice = "After any comparison write (compare record or withdraw; value set, pin or clear), name each member of the affected value components whose resolved value source is Gauge, with a hint to set a human value on any member. Affected = endpoints of value-domain rows whose resolution status this write changes (appended, superseded, withdrawn, tombstoned or revived), scoped to their components before and after the write. Silent when no such member resolves to Gauge. Amended 2026-12-04 by the maintainer after RV-434 F-2 (SL-288 design sec-3)."
 alternatives = ["Warn for every anchor-free component — rejected: noisy once agent priors survive"]
 rationale    = ""
 consequences = []
 decided_by = "user (maintainer)"
-decided_on = "2026-12-03"
+decided_on = "2026-12-04"
 
 [evidence]                      # free-text citations (supports / contradicts / notes)
 supports    = []
