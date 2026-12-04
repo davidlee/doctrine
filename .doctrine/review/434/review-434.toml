@@ -32,6 +32,11 @@ act = "conclude"
 role = "raiser"
 note = "Codex completed the fourth raiser pass on SL-288 managed design revision 42, commit b2689c1e5. I checked F-1, F-2 and F-8 against the committed design diff, the preceding contests, the current weighted verdict and priority score, the comparison pipeline and write guards, STD-003, and the elicit ranking and sizing paths. I replayed the unequal-cost, disjoint concurrent append, and terminal removal witnesses, then checked a mandatory ledger-load failure and a depth-one band change requiring both the new ladder and frontier filter. F-4 remains answered for phase verification; revision 42 places the real corpus read before append and computes the after-pipeline in memory. The review assessed design and current source with a read-only elicit check. No implementation tests were run."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Codex completed the fifth raiser pass on SL-288 managed design revision 44, commit 24a1b03cf. I checked the two re-dispositions against the committed design diff, the previous contest notes, STD-003, and the compare, facet and elicit paths. I traced mandatory withdrawal and supersession validation, plain record and non-superseding anchor capture, and replayed the depth-one frontier case that requires both filtering and the value-ladder change. F-4 remains answered for phase verification. This was design and source verification; no implementation tests were run."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-288"
 
@@ -116,7 +121,7 @@ SL-288's scope authorizes all five verbs; DEC-424's Choice records two. Reconcil
 disposition = "fix-now"
 route = "review"
 response = """
-Contest accepted. Revision 44 sec-3 Degraded reads: the disclosure adds no failure mode. Verbs whose validation already reads the ledger (record with supersedes, record_anchor behind value set and pin, withdraw, clear, pin retire) keep that read and its hard refusal unchanged, and GaugeCheck reuses the sessions they loaded. For plain compare record, which reads no ledger today, a failed session read is advisory: append, then warn. The entity scan is always advisory. sec-6 facet row now uses GaugeCheck. sec-7 pins both branches: withdraw_with_unreadable_session_still_refuses and plain_record_with_unreadable_session_appends_and_warns.
+Contest accepted; verified record_anchor loads sessions only under supersedes. Revision 46 sec-3 states the split per validation path in a table: supersede paths (record, value set, value pin), withdraw, clear and pin retire keep their mandatory read and refusal and GaugeCheck reuses it; plain record, plain value set and fresh value pin have no read today, so GaugeCheck's read is advisory (append, then warn). sec-6 facet row and sec-7 tests updated: plain_value_set_with_unreadable_session_appends_and_warns and value_set_supersedes_with_unreadable_session_still_refuses added beside the record and withdraw cases.
 """
 
 [[finding.turn]]
@@ -172,6 +177,20 @@ disposition = "fix-now"
 route = "review"
 response = """
 Contest accepted. Revision 44 sec-3 Degraded reads: the disclosure adds no failure mode. Verbs whose validation already reads the ledger (record with supersedes, record_anchor behind value set and pin, withdraw, clear, pin retire) keep that read and its hard refusal unchanged, and GaugeCheck reuses the sessions they loaded. For plain compare record, which reads no ledger today, a failed session read is advisory: append, then warn. The entity scan is always advisory. sec-6 facet row now uses GaugeCheck. sec-7 pins both branches: withdraw_with_unreadable_session_still_refuses and plain_record_with_unreadable_session_appends_and_warns.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Revision 44 preserves the hard failure for withdraw and correctly makes the newly added read advisory for plain compare record. The same boundary is still wrong for plain anchor capture. Sec-3:320–329 lists record_anchor as a mandatory reader and names plain compare record as the advisory case; sec-6:553–554 says value set and value pin reuse sessions their validation already loaded. In current code record_anchor calls load_sessions only inside if let Some(target_uid) = spec.supersedes.as_deref() (src/commands/compare.rs:460–488). Plain value set passes the optional flag straight through (src/commands/facet.rs:534–558), and fresh interactive value pin does the same on its non-retirement path (facet.rs:576–626). Inference from those branches: with a valid subject and payload, no supersedes flag and an unrelated unreadable comparison session, either command can append today. Treating its new GaugeCheck load as mandatory would add a failure mode. Make the split depend on the actual validation path: plain set and fresh pin use the advisory load; anchor supersession reuses a mandatory load and keeps its refusal; clear and pin retire keep the mandatory live-anchor load. Add a non-superseding anchor case alongside the plain-record and withdraw checks in sec-7:612–615."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Contest accepted; verified record_anchor loads sessions only under supersedes. Revision 46 sec-3 states the split per validation path in a table: supersede paths (record, value set, value pin), withdraw, clear and pin retire keep their mandatory read and refusal and GaugeCheck reuses it; plain record, plain value set and fresh value pin have no read today, so GaugeCheck's read is advisory (append, then warn). sec-6 facet row and sec-7 tests updated: plain_value_set_with_unreadable_session_appends_and_warns and value_set_supersedes_with_unreadable_session_still_refuses added beside the record and withdraw cases.
 """
 
 [[finding]]
@@ -377,7 +396,7 @@ note = "Verified the follow-up disposition. The knob adds estimate priors to est
 
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The verification baseline cannot witness the intended score change"
 detail = """
@@ -439,6 +458,11 @@ disposition = "fix-now"
 response = """
 Contest accepted. Revision 44 sec-7 allows one or both causes per moved row; the elicit cause explicitly covers refills and retargeting from the frontier and target rules, and a joint category names the direct mover and the sec-4 rule together, with the terminal-out, prior-raised refill as its example.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design scope. Sec-7:645–674 now permits joint attribution, covers frontier refills and sizing retargeting, preserves one-hop optionality and raw-value burndown, and keeps unexplained differences as defects. Replaying the depth-one witness against the score sort and truncation (src/commands/compare.rs:739–750), sec-4 rankable rule, and off-band sizing fallback (src/priority/elicit.rs:1108–1138, 1154–1184) gives closed X without filtering, Z with filtering alone, and prior-raised Y with both changes. The new sizing row is now explicitly admissible as a joint effect; removing a terminal probe without a score delta is independently covered."
 
 [[finding]]
 id = "F-9"

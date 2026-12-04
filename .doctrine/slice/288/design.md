@@ -317,16 +317,20 @@ vector it keeps and loads the sessions. `GaugeCheck::disclose(&self, own:
   `gauge check incomplete: N entities unreadable (<ids>)`. The answer that
   follows is not presented as clean, and an empty result says "none found
   among readable entities", never nothing.
-- **The disclosure adds no new way for a write to fail.** Some verbs
-  already read the ledger to validate their write: `compare record
-  --supersedes`, `record_anchor` (behind `value set` and `value pin`),
-  `compare withdraw`, `value clear`, and `value pin --retire`. They keep
-  that read and its hard failure, unchanged, and `GaugeCheck` reuses the
-  sessions they loaded rather than reading again. If that read fails, the
-  verb refuses, as it does today.
-- For a verb that does not read the ledger today (plain `compare record`), a
-  failed session read is advisory. The write goes ahead, and the command
-  prints a warning naming the failure in place of the note.
+- **The disclosure adds no new way for a write to fail.** Whether the
+  ledger read is mandatory depends on the write's validation path today,
+  not on the verb:
+
+  | path | ledger read today | on read failure |
+  |---|---|---|
+  | `compare record --supersedes` | validates the target | refuse (unchanged); `GaugeCheck` reuses the sessions |
+  | `value set` / `value pin` with `--supersedes` (via `record_anchor`) | validates the target | refuse (unchanged); reuse |
+  | `compare withdraw` | resolves the target, checks tombstones | refuse (unchanged); reuse |
+  | `value clear`, `value pin --retire` | loads the live anchors | refuse (unchanged); reuse |
+  | plain `compare record`, plain `value set`, fresh `value pin` | none | advisory: append, then warn in place of the note |
+
+  On an advisory path, `GaugeCheck::read` is the only ledger read. Its
+  failure never blocks the append.
 - The entity scan is always advisory for the disclosure. A degraded scan
   gives the "incomplete" note above. A failed scan gives a warning in place
   of the note.
@@ -551,7 +555,7 @@ design stays as historical provenance and is not edited.
 | `src/comparison/project.rs` | add `component_entities` over the existing component helpers |
 | `src/priority/elicit.rs` | state rule; `pending_conflicts`; terminal exclusion in the anchor-review and claim-reprobe sources; `SizingInputs` tier map; `SizingTarget.tier`; `claim_tier_label` |
 | `src/commands/compare.rs` | elicit: `rankable` band filter, `terminal` set, terminal-free target pool and tier map, render of the conflict count, tier label and reworded `stable` footer, JSON `pending_conflicts`. Writes: `GaugeCheck` (one read before the append with retained scan diagnostics; after-pipeline built in memory from the read plus the write's own session), called from `run_capture` and `run_withdraw` |
-| `src/commands/facet.rs` | `run_value_set`, `run_value_pin`, `run_value_clear` open a `GaugeCheck` from the sessions their validation already loads, append, then call `GaugeCheck::disclose` |
+| `src/commands/facet.rs` | `run_value_set`, `run_value_pin`, `run_value_clear` open a `GaugeCheck` (reusing the sessions their validation loads on a supersede, retire or clear path, else reading advisorily), append, then call `GaugeCheck::disclose` |
 
 Not changed: `src/comparison/claims.rs`, `src/comparison/resolve.rs`, the
 projection's placement maths, `src/priority/render.rs` (the `ValueGauge` text
@@ -611,8 +615,10 @@ test.
   carries `--rater human`.
 - Failure branches: `withdraw_with_unreadable_session_still_refuses` (the
   mandatory read keeps its refusal), and
-  `plain_record_with_unreadable_session_appends_and_warns` (the advisory read
-  warns, the write lands).
+  `plain_record_with_unreadable_session_appends_and_warns` and
+  `plain_value_set_with_unreadable_session_appends_and_warns` (advisory: the
+  write lands, a warning replaces the note), and
+  `value_set_supersedes_with_unreadable_session_still_refuses`.
 
 **Elicit (sec-4)**
 - `terminal_item_never_enters_band`, and `promoted_item_never_enters_band`.
