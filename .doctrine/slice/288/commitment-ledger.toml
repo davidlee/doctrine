@@ -1,0 +1,579 @@
+schema = "commitment-ledger/1"
+
+# Commitment ledger for SL-288 — see lib:reference/commitment-ledger.md.
+# Quotes are verbatim from design.md (run dr-01a23bb8, locked at c674be9d8) or
+# from the routed RV-434 finding's response. Never edit a quote; append a
+# [[variance]].
+
+[[extracted]]
+section = "sec-1"
+fingerprint = "aab8b958db6f"
+
+[[extracted]]
+section = "sec-2"
+fingerprint = "b47ef169d707"
+
+[[extracted]]
+section = "sec-3"
+fingerprint = "191464c2fd0c"
+
+[[extracted]]
+section = "sec-4"
+fingerprint = "defb229c37f6"
+
+[[extracted]]
+section = "sec-5"
+fingerprint = "ca8978d15bf4"
+
+[[extracted]]
+section = "sec-6"
+fingerprint = "684a14cd933b"
+
+[[extracted]]
+section = "sec-7"
+fingerprint = "46ea3feb679b"
+
+[[extracted]]
+section = "sec-8"
+fingerprint = "f18c0b4d82f4"
+
+# ── sec-5 Governance ────────────────────────────────────────────────────────
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-5", heading = "Governance" }
+quote = '''
+One revision (DEC-423) carries every change below. It is authored and
+approved before the code that depends on it lands.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-5"]
+how = "PHASE-01 authors the one REV and records its approval; every code phase that changes governed behaviour is gated on that approval"
+gated_by = ["PHASE-02/EN-1", "PHASE-03/EN-1"]
+verdict = "proportionate"
+note = "Application of the approved REV (hand-edits to the targets) is /reconcile's job (reconcile skill § Approve & apply), so canon text lands with the code at close."
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-5", heading = "Governance" }
+quote = '''
+> pin > human claim > comparison projection (`Authored`/`Projected`) > agent
+> claim > migrated claim > gauge > default'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "the REV's after-excerpt for every value-order target carries this order verbatim, with the legacy [value] rung dropped and REV-024's anti-laundering text kept"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-5", heading = "Value-order targets" }
+quote = '''
+Every active statement of the order is in scope:'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "one modify change row per sec-5 table target: ADR-015 (§1, §4, §5), SPEC-024 (Responsibilities, value derivation), REQ-344 (description + criterion), PRD-011"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-5", heading = "Value-order targets" }
+quote = '''
+Those are historical records. They are not edited, and the new REV
+supersedes them on this point.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "the REV rationale names RFC-020, REV-024, SL-220 and SL-222 as superseded on the order and adds no change row for them"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-5", heading = "Elicit requirement (new, SPEC-024)" }
+quote = '''
+- The elicit band is drawn from the set `next` ranks (actionable, not
+  promoted), ordered by score.
+- No elicitation source offers a terminal item as a subject or a target.
+  Terminal evidence stays available for inference.
+- The queue reports `candidates` only when a comparison or anchor-review
+  entry has positive guaranteed yield. Otherwise it reports `stalled` or
+  `stable` by pool determinacy.
+- `stable` and yield refer to the evidence-bounded value_dim order: the
+  value_dim order under current multipliers and costs, over the values the
+  active comparison evidence admits. They do not refer to scored point
+  values.
+- Pending human conflicts and sizing debt are disclosed beside the state.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "the REV carries a create row for one new SPEC-024 requirement whose text states all five clauses"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-5", heading = "What it supersedes" }
+quote = '''
+Its precedence rule ("any entries ⇒
+`candidates`") is superseded by the yield rule above.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "the REV rationale records SL-217 D15's precedence rule as superseded and its stability scope as kept and narrowed; SL-217 is not edited"
+verdict = "proportionate"
+
+# ── sec-2 Value ladder ──────────────────────────────────────────────────────
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-2", heading = "Invariants" }
+quote = '''
+- An item in an anchor-free component resolves to its prior if it has one,
+  otherwise to the gauge. **This is the only change in behaviour.**'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "rung order Anchored > Projected(Authored|Projected) > Prior > Gauge, witnessed by the ISS-547 fixture failing on the old ladder"
+needs = ["C-01"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-2", heading = "Invariants" }
+quote = '''
+- An item with a human or pin claim resolves to the claim. Unchanged.
+- An item in an anchored component resolves to its projection. Unchanged.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "projected_member_outranks_prior plus the existing anchored/claim tests stay green unchanged"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-2", heading = "Target behaviour (DEC-422)" }
+quote = '''
+Agent magnitudes still never enter the `AnchorMap` or the projection.
+REV-024's anti-laundering rule holds. Only the read order changes.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "the phase touches only the read order; claims.rs, resolve.rs and the projection's placement maths are unchanged (C-30 tripwire)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-2", heading = "One ladder, two readers" }
+quote = '''
+The order is changed in two places today, and nothing enforces that they
+agree. This slice replaces both walks with one pure classifier in
+`src/priority/graph.rs`:'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "ValueRung + value_rung in graph.rs; effective_raw_value and resolve_value_reason both read it and keep no ladder walk of their own"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-2", heading = "Caller contract" }
+quote = '''
+The classifier only chooses the rung. Each reader keeps its own gates, as
+today:'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "one test per sec-2 caller-contract table row, each with independently stated expected values"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-2", heading = "Invariants" }
+quote = '''
+- Where a reader produces both a score and a reason, both come from the same
+  rung (sec-7 tests it against independently stated expectations).'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-4"]
+how = "structural (one classifier) plus caller-contract tests with stated expectations, not score-vs-reason self-comparison"
+verdict = "proportionate"
+
+# ── sec-4 Elicit queue ──────────────────────────────────────────────────────
+
+[[commitment]]
+id = "C-13"
+kind = "explicit"
+source = { section = "sec-4", heading = "Frontier (inq-4, inq-10)" }
+quote = '''
+It becomes one named function,
+`channels::rankable(g, k)`, and all four sites call it.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "channels::rankable defined once; every live (non-test) copy of the actionable && !promoted predicate calls it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-14"
+kind = "explicit"
+source = { section = "sec-4", heading = "Frontier (inq-4, inq-10)" }
+quote = '''
+Elicit keeps its
+current order, which is score descending with id as the tiebreak, and takes
+the first `depth`.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "band = rankable set, score desc / id tiebreak, first depth; band_is_score_ordered_not_sequence_ordered"
+needs = ["C-13"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-4", heading = "Frontier (inq-4, inq-10)" }
+quote = '''
+They are never put to
+a person as the subject or the target of a question. The shell passes
+`ElicitInputs.terminal: BTreeSet<String>`.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "all five sec-4 source-table rows: band (comparison, sizing subject) via rankable; anchor-review and claim-reprobe skip terminal; sizing target pool excludes terminal in band and corpus-median fallback"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-4", heading = "Frontier (inq-4, inq-10)" }
+quote = '''
+Blocked and promoted subjects keep their conflict entries, because a
+conflict on a blocked item still needs resolving before it unblocks.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "terminal exclusion keys on the terminal set only; a live suspect's review lists all rows of its quarantined conflict; blocked/promoted subjects keep conflict entries"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-4", heading = "State (inq-5, inq-8)" }
+quote = '''
+Sizing probes and claim reprobes always have zero yield, so they never set
+`Candidates`. They stay listed.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "state = Candidates iff a Comparison or AnchorReview entry has guaranteed_yield > 0, else Stalled/Stable by pool determinacy; probe-only queues tested in both pool states"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-4", heading = "State (inq-5, inq-8)" }
+quote = '''
+The human render appends `· N conflicts pending` to the `state:` line when
+N > 0. JSON gains `"pending_conflicts": N`, always present.'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "ElicitQueue.pending_conflicts counts anchor-review + claim-reprobe entries; human render suffix when N > 0; JSON field always present"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-4", heading = "State (inq-5, inq-8)" }
+quote = '''
+The `stable` footer keeps "value_dim order" and narrows it:
+"the value_dim order the comparison evidence admits (current weights) among
+the current top-K members is determined; scored values may differ where
+agent priors stand in for unanchored values".'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "footer text replaced with the quoted wording; stable_footer_scopes_to_admitted_values over the ISS-547 shape"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-4", heading = "Sizing-target tier (inq-9)" }
+quote = '''
+- `SizingTarget.tier_label: String` becomes `tier: ClaimTier`. The local
+  `tier_fn` closure is deleted.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "estimate_anchored_targets becomes BTreeMap<String, ClaimTier> from estimate_claims.anchored minus terminal; one claim_tier_label used by probe reason and size: line"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-4", heading = "Sizing-target tier (inq-9)" }
+quote = '''
+**The demotion setting is unchanged.**'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "sizing_target_pool_unchanged_under_demote_knob through build_elicit_inputs with the setting on and off; ISS-549 divergence left alone"
+verdict = "proportionate"
+
+# ── sec-3 Gauge disclosure at write time ────────────────────────────────────
+
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-3", heading = "Shape" }
+quote = '''
+It reads components through one new accessor in `src/comparison/project.rs`.
+The accessor reuses the private `adjacency` and `components` helpers, which
+the gauge spread (P8) already uses:'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "component_entities over the existing adjacency/components helpers, no second component walk"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a write affects" }
+quote = '''
+- **Affected rows:** every row whose resolution status differs between the
+  before and after pipelines, plus this write's own rows.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "touched_subjects(pre, post): endpoints of value-domain rows whose resolution differs or that post alone holds; priority-domain rows never count"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-3", heading = "Why both before and after, and from one read" }
+quote = '''
+So the scope is the union of each
+touched subject's component **before** the write and **after** it.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "gauge_members unions pre and post components of every touched subject and keeps members whose post resolve_value_reason is ValueGauge; cycle_split test"
+needs = ["C-07", "C-22", "C-23"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-3", heading = "Target behaviour (DEC-424)" }
+quote = '''
+After a write that changes value evidence, the command names every member of
+the affected value components whose value now resolves to the gauge. It
+prints the names on stderr, after the write's normal stdout line. It prints
+nothing when no such member exists, and only when the check read the whole
+corpus.'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "GaugeCheck::disclose prints the note on stderr after the stdout line; silence only on a clean full read with no gauge member"
+needs = ["C-24"]
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-3", heading = "Target behaviour (DEC-424)" }
+quote = '''
+Only a human or pin value calibrates a component. An agent value never
+anchors projection (REV-024), so the hint names `--rater human`.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "hint line `calibrate with: doctrine value set <id> <magnitude> --rater human`, asserted in a shell test"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-3", heading = "What a write affects" }
+quote = '''
+Every verb that writes comparison rows (`compare record`, `compare withdraw`,
+`value set`, `value pin` with or without `--retire`, `value clear`) runs this
+one rule. No verb has its own domain logic.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "all five verbs (six paths with pin --retire) call GaugeCheck::read before and disclose after the append; no verb inspects domain"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-3", heading = "Why both before and after, and from one read" }
+quote = '''
+The verb reads the corpus once, before it writes: the entity scan (for
+lifecycle statuses) and the ledger sessions.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "GaugeCheck::read is the one scan + session load; post pipeline built in memory from those sessions plus the write's own; concurrent_disjoint_append_not_attributed"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-29"
+kind = "implicit"
+source = { section = "sec-3", heading = "Degraded reads (STD-003)" }
+quote = '''
+Today's root loader, `load_comparison_pipeline_for_root`
+(`src/priority/graph.rs`), throws away the entity scan's diagnostics. The
+disclosure path does not use it.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "GaugeCheck scans with a retained diagnostics vector; it never calls load_comparison_pipeline_for_root"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-3", heading = "Degraded reads (STD-003)" }
+quote = '''
+- If the scan reports unreadable entities, the note leads with
+  `gauge check incomplete: N entities unreadable (<ids>)`. The answer that
+  follows is not presented as clean, and an empty result says "none found
+  among readable entities", never nothing.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "degraded scan leads the note with the incomplete line; empty result says 'none found among readable entities'"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-32"
+kind = "explicit"
+source = { section = "sec-3", heading = "Degraded reads (STD-003)" }
+quote = '''
+- **The disclosure adds no new way for a write to fail.** Whether the
+  ledger read is mandatory depends on the write's validation path today,
+  not on the verb:'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "per sec-3 path table: mandatory paths keep their refusal and reuse the sessions; advisory paths append then warn in place of the note; exit 0 after a successful write"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { review = "RV-434", finding = "F-4" }
+quote = '''
+Verified: load_comparison_pipeline_for_root passes a throwaway diagnostics vector to scan_entities. Design sec-3 now forbids that wrapper on the disclosure path: both loads keep scan diagnostics; any unreadable entity leads the note with an incomplete-coverage line naming it, and an empty result is never printed as clean. Probe: must hold against a present-but-unparseable entity whose missing lifecycle fact (a supersedes edge on a member) changes the answer; need not hold against a corrupt ledger file the pipeline load itself rejects (that is the load-failure warning). The criterion must assert a valid record succeeds, stderr names the unreadable entity and says incomplete, and no clean result is printed. Host-phase constraint: the first phase that wires a durable write to the real post-write corpus reload. The pre-existing wrapper debt is recorded in sec-8 as follow-up.
+Follow-up tracked: the loader site is added to ISS-492 (scan callers drop diagnostics), which owns that class.'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "criterion cites RV-434 F-4 inline, on PHASE-06 — the first (and only) phase that wires a durable write to the post-write disclosure"
+needs = ["C-31"]
+verdict = "proportionate"
+
+# ── sec-6 / sec-7 cross-cutting ─────────────────────────────────────────────
+
+[[commitment]]
+id = "C-30"
+kind = "implicit"
+source = { section = "sec-6", heading = "Code impact" }
+quote = '''
+Not changed: `src/comparison/claims.rs`, `src/comparison/resolve.rs`, the
+projection's placement maths, `src/priority/render.rs` (the `ValueGauge` text
+already names the gauge), `load_comparison_pipeline_for_root` (its discarded
+diagnostics are pre-existing debt, recorded in sec-8; the new path does not
+use it), and priority weights.'''
+satisfied_by = ["PHASE-06/EX-8"]
+how = "commit-scoped git log over the slice's commits shows no change to claims.rs, resolve.rs, render.rs or the loader/weights"
+verdict = "proportionate"
+note = "render.rs: compare.rs owns the elicit render (tier label, footer), so sec-4's render work does not touch render.rs."
+
+[[commitment]]
+id = "C-34"
+kind = "explicit"
+source = { section = "sec-7", heading = "Verification" }
+quote = '''
+Each test states its expected
+output independently. None passes by comparing two outputs of the code under
+test.'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-05/EX-3"]
+how = "bound on the two phases where self-comparison is the live temptation (score vs reason; pre vs post pipelines)"
+verdict = "weak"
+note = "Applies to every phase's tests; checked at each phase's review, not by a gate."
+
+[[commitment]]
+id = "C-35"
+kind = "explicit"
+source = { section = "sec-7", heading = "Verification" }
+quote = '''
+A golden that moves is reviewed diff by diff. Each moved row
+is attributed to one or both of two causes. A row that neither explains is
+a defect.'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-03/EX-5", "PHASE-04/EX-6"]
+how = "each phase that can move a golden records the per-row attribution (cause, direct mover, sec-4 rule) in notes.md"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-36"
+kind = "explicit"
+source = { section = "sec-7", heading = "Verification" }
+quote = '''
+**Live corpus (VA, by agent).** `compare elicit` offers no terminal subject
+or target, and does not say `candidates` over a queue that holds only probes
+or conflicts.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "agent runs compare elicit (human + JSON) on the live corpus after PHASE-04 and records the output in notes.md"
+verdict = "proportionate"
+
+# ── proofs ──────────────────────────────────────────────────────────────────
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VH-1"
+proves = ["PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-3", "PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-2"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-3", "PHASE-03/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-1"]
+
+[[proof]]
+criterion = "PHASE-03/VA-2"
+proves = ["PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-3", "PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-2", "PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VA-2"
+proves = ["PHASE-04/EX-7"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-2", "PHASE-05/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-3", "PHASE-06/EX-4", "PHASE-06/EX-6"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-2", "PHASE-06/EX-3", "PHASE-06/EX-6"]
+
+[[proof]]
+criterion = "PHASE-06/VT-3"
+proves = ["PHASE-06/EX-5", "PHASE-06/EX-7"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-8"]
+
+[[proof]]
+criterion = "PHASE-06/VA-2"
+proves = ["PHASE-06/EX-9"]
+
+# ── variances ───────────────────────────────────────────────────────────────
+
+[[variance]]
+commitment = "C-13"
+class = "realisation"
+change = "sec-4 counts four sites; the tree has a fifth live copy of actionable && !promoted in src/priority/findings.rs (frontier_order_of). rankable replaces it too. Intent (one predicate, no live copies) holds."
+basis = "plan-time re-grep, 2026-12-04"
+phase = "plan"

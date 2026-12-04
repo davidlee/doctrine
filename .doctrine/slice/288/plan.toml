@@ -1,0 +1,191 @@
+# Implementation plan for SL-288 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+#
+# Design commitments and their satisfaction sites: commitment-ledger.toml.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-288"
+
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+[[phase]]
+id        = "PHASE-01"
+name      = "Governance REV"
+objective = """
+Author the one REV that DEC-423 requires (design sec-5) and record the user's
+approval, so every later code phase lands against approved governance. No code.
+Application of the approved REV is left to /reconcile.
+"""
+entrance_criteria = [
+  { id = "EN-1", text = "SL-288 design locked (run dr-01a23bb8); DEC-422, DEC-423, DEC-424 accepted." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "One REV exists, linked to SL-288, carrying every governance change in design sec-5 and nothing else (DEC-423)." },
+  { id = "EX-2", text = "The REV has a modify row per sec-5 value-order target — ADR-015 §1, §4, §5; SPEC-024 Responsibilities and the value-derivation section; REQ-344 description and ladder criterion; PRD-011 — and each after-excerpt carries the order verbatim: pin > human claim > comparison projection (Authored/Projected) > agent claim > migrated claim > gauge > default. The legacy [value] rung is dropped; REV-024's anti-laundering text is kept word for word; ADR-015 §5 names the gauge source, its judgement count and the calibration hint." },
+  { id = "EX-3", text = "The REV rationale names RFC-020, REV-024, SL-220 and SL-222 as historical statements of the old order that it supersedes, and has no change row against them." },
+  { id = "EX-4", text = "The REV has a create row for one new SPEC-024 requirement stating all five sec-5 elicit clauses (band = next's rankable set ordered by score; no terminal subject or target; candidates only on positive comparison/anchor-review yield; stable and yield refer to the evidence-bounded value_dim order, not scored point values; pending conflicts and sizing debt disclosed beside the state), and its rationale records SL-217 D15's precedence rule as superseded and its stability scope as kept and narrowed." },
+  { id = "EX-5", text = "The user has approved the REV in this session; `doctrine revision approve` is recorded citing their reply. The REV is not applied." },
+]
+verification = [
+  { id = "VA-1", text = "Agent reads `doctrine revision show` and checks each sec-5 table row and elicit clause has a matching change row and excerpt (EX-1..EX-4)." },
+  { id = "VH-1", text = "User reviews the REV and replies with approval (EX-5)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-02"
+name      = "One value ladder"
+objective = """
+Replace the two value-ladder walks with one pure classifier, `value_rung`, whose
+order puts the gauge below the agent prior (DEC-422, design sec-2). Scoring,
+burndown, rows/explain and show read it and keep their own gates.
+"""
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01/EX-5 holds: the REV is approved (DEC-423 — governed order changes only against approved governance)." },
+  { id = "EN-2", text = "`doctrine check gate` is green on the starting tree." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`ValueRung` and `value_rung` exist in src/priority/graph.rs with rung order Anchored > Projected (Authored|Projected) > Prior > Gauge. In an anchor-free component an item with a prior resolves to it; one without resolves to the gauge. The ISS-547 fixture asserts its no-anchor precondition, then values 2.0/3.0 with 'agent claim' reasons — and fails on the old ladder." },
+  { id = "EX-2", text = "Unchanged behaviour stays unchanged: an item with a pin or human claim resolves to the claim; an item in an anchored component resolves to its projection; agent magnitudes never enter the AnchorMap or projection. Existing claim/projection suites pass unedited except tests that pin the old gauge-over-prior order, each of which is updated and noted." },
+  { id = "EX-3", text = "`effective_raw_value` and `resolve_value_reason` both obtain the rung from `value_rung` and contain no ladder walk of their own." },
+  { id = "EX-4", text = "Each row of the sec-2 caller-contract table has a test with an independently stated expected value: value-bearing item with no evidence scores DEFAULT_VALUE with no reason line; inert kind with a projection scores from it with no score-facing reason; show displays an inert claim (annotated scoring-inert) that scoring ignores; show omits the value line when no rung exists." },
+  { id = "EX-5", text = "Every moved golden row is attributed in notes.md to the ladder change as direct, derived or positional, naming its direct mover (sec-7 Goldens); an unattributed row is a defect fixed before exit." },
+  { id = "EX-6", text = "`doctrine check gate` is green." },
+]
+verification = [
+  { id = "VT-1", expects = "ladder classifier and its behaviour tests: ISS-547 fixture, gauge-only member, anchored projection over prior, burndown uses prior over gauge", test_file = "src/priority/graph.rs", keywords = ["enum ValueRung", "fn value_rung", "iss547_equal_pair_with_priors_resolves_to_priors", "gauge_member_without_prior_resolves_to_gauge", "projected_member_outranks_prior", "burndown_delivered_value_uses_prior_over_gauge"], waived = false },
+  { id = "VT-2", expects = "resolve_value_reason reads value_rung; one caller-contract test per sec-2 table row", test_file = "src/priority/surface.rs", keywords = ["value_rung(", "default_scores_without_reason", "inert_projection_scores_without_reason", "show_annotates_inert_claim", "show_omits_value_line_without_evidence"], waived = false },
+  { id = "VA-1", text = "Agent reviews every moved golden diff and records the per-row attribution in notes.md (EX-5)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-03"
+name      = "Rankable frontier, no terminal subjects"
+objective = """
+Name the set `next` ranks once (`channels::rankable`) and draw the elicit band
+from it; exclude terminal items from every elicitation source as subject or
+target (design sec-4 Frontier, ISS-546).
+"""
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01/EX-5 holds: the REV carrying the new elicit requirement is approved." },
+  { id = "EN-2", text = "PHASE-02 completed (its golden attribution is the baseline this phase's elicit diffs are read against)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`channels::rankable(g, k)` = actionable && !promoted is defined once in src/priority/channels.rs, and every live (non-test) copy of that predicate calls it: next's rows, frontier_projections and explain's on_frontier in surface.rs, findings.rs frontier_order_of (plan variance on C-13), and the elicit band." },
+  { id = "EX-2", text = "`build_elicit_inputs` keeps only rankable items, ordered score descending with id tiebreak, and takes the first depth. A sequenced pair keeps score order, and a blocked top-scorer stays out of the band." },
+  { id = "EX-3", text = "No elicitation source offers a terminal item as subject or target: band (comparison pairs, sizing subjects) via rankable; anchor review skips a terminal suspect; claim reprobe skips a terminal item; the sizing target pool excludes terminal items in-band and in the corpus-median fallback. The shell passes `ElicitInputs.terminal: BTreeSet<String>`." },
+  { id = "EX-4", text = "A live suspect's anchor review still lists every row of its quarantined conflict, terminal endpoints included; blocked and promoted subjects keep their conflict entries." },
+  { id = "EX-5", text = "Every moved golden row is attributed in notes.md to an intended sec-4 elicit rule (or jointly with a PHASE-02 direct mover); an unattributed row is a defect fixed before exit." },
+  { id = "EX-6", text = "`doctrine check gate` is green." },
+]
+verification = [
+  { id = "VT-1", expects = "rankable band filter: terminal and promoted items never enter the band; band is score-ordered, not sequence-ordered", test_file = "src/commands/compare.rs", keywords = ["channels::rankable", "terminal_item_never_enters_band", "promoted_item_never_enters_band", "band_is_score_ordered_not_sequence_ordered"], waived = false },
+  { id = "VT-2", expects = "terminal exclusion in anchor-review, reprobe and sizing-target sources; live suspect keeps its full conflict", test_file = "src/priority/elicit.rs", keywords = ["terminal: BTreeSet<String>", "terminal_subject_raises_no_anchor_review_or_reprobe", "terminal_target_never_offered"], waived = false },
+  { id = "VA-1", text = "Agent greps src/ for `actionable(` paired with `promoted(` outside channels.rs and #[cfg(test)] code, with channels::rankable's own body as the positive control; no live copy remains (EX-1)." },
+  { id = "VA-2", text = "Agent reviews every moved golden diff and records the attribution in notes.md (EX-5)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-04"
+name      = "Elicit state, conflicts and sizing tier"
+objective = """
+Make the queue state follow yield only, count pending human conflicts beside
+it, scope the `stable` footer to the evidence-bounded order, and take the
+sizing target's tier from the estimate claims (design sec-4 State and
+Sizing-target tier, ISS-546).
+"""
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03 completed (state and render are judged over the terminal-free band)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "State = candidates iff some Comparison or AnchorReview entry has guaranteed_yield > 0; otherwise stalled when the pool has an indeterminate pair, else stable. Sizing probes and claim reprobes stay listed and never set candidates." },
+  { id = "EX-2", text = "`ElicitQueue.pending_conflicts` counts anchor-review + claim-reprobe entries regardless of yield; the human render appends `· N conflicts pending` to the state line when N > 0; JSON always carries `pending_conflicts`. The off-band anchor-review witness asserts its retained suspects, stable, and pending_conflicts == 2." },
+  { id = "EX-3", text = "The stable footer reads: \"the value_dim order the comparison evidence admits (current weights) among the current top-K members is determined; scored values may differ where agent priors stand in for unanchored values\". stable_is_weighted_not_raw and the ISS-547-shape footer test hold." },
+  { id = "EX-4", text = "`SizingInputs.estimate_anchored_targets` is `BTreeMap<String, ClaimTier>` filled from estimate_claims.anchored minus terminal items; `SizingTarget.tier: ClaimTier` replaces tier_label and the tier_fn closure is gone; one `claim_tier_label` feeds both the probe reason and the size: line. No human render fixture contains `, )` or `( backing)`." },
+  { id = "EX-5", text = "The sizing target pool is identical with demote_agent_evidence on and off (priors never become targets); the ISS-549 divergence is left alone." },
+  { id = "EX-6", text = "Every moved golden row is attributed in notes.md to a sec-4 rule (state token, conflict count, footer, tier label) or jointly with a PHASE-02 mover." },
+  { id = "EX-7", text = "Live corpus: `compare elicit` (human and --json) offers no terminal subject or target and does not report candidates over a queue holding only probes or conflicts; the output is recorded in notes.md." },
+  { id = "EX-8", text = "`doctrine check gate` is green." },
+]
+verification = [
+  { id = "VT-1", expects = "state yield rule in both pool states, pending_conflicts on the off-band witness, weighted-not-raw stability, tier from estimate claims", test_file = "src/priority/elicit.rs", keywords = ["pending_conflicts", "probe_only_queue_indeterminate_reports_stalled", "probe_only_queue_determined_reports_stable", "stable_is_weighted_not_raw", "anchor_review_not_k_gated", "sizing_target_tier_comes_from_estimate_claims", "fn claim_tier_label"], waived = false },
+  { id = "VT-2", expects = "footer wording over the ISS-547 shape; target pool unchanged under the demote knob through build_elicit_inputs", test_file = "src/commands/compare.rs", keywords = ["stable_footer_scopes_to_admitted_values", "sizing_target_pool_unchanged_under_demote_knob", "conflicts pending", "scored values may differ"], waived = false },
+  { id = "VT-3", expects = "e2e: JSON carries pending_conflicts; human render has no empty fields", test_file = "tests/e2e_compare_elicit.rs", keywords = ["pending_conflicts", "( backing)", ", )"], waived = false },
+  { id = "VA-1", text = "Agent reviews every moved golden diff and records the attribution in notes.md (EX-6)." },
+  { id = "VA-2", text = "Agent runs `compare elicit` and `compare elicit --json` on the live corpus and records the outcome in notes.md (EX-7)." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-05"
+name      = "Gauge disclosure core"
+objective = """
+Build the pure core of write-time gauge disclosure (DEC-424, design sec-3):
+the component accessor, the before/after row-status diff, and the gauge
+member set read through the shared value ladder.
+"""
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02 completed: `resolve_value_reason` returns ValueGauge only under the new ladder, which gauge_members reads (C-24 needs C-07)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`component_entities(cs, entity)` in src/comparison/project.rs returns the entity's value-constraint component (retained strict edges + class membership, entity included) using the existing adjacency/components helpers; a quarantined edge links nothing, an incomparable pair stays two singletons, no row evidence gives empty." },
+  { id = "EX-2", text = "`touched_subjects(pre, post)` returns the endpoints of value-domain rows whose resolution differs between pre and post or that post alone holds; priority-domain rows never count. An estimate row superseding a value anchor touches the retired row's subjects; withdrawing a superseder touches the revived row's subjects." },
+  { id = "EX-3", text = "`gauge_members(pre, post, touched)` returns, sorted and deduplicated, the members of the union of each touched subject's pre and post components whose post value reason is ValueGauge. Cycle split (human A, A > B > C, record C > A) names B and C; prior-bearing members and anchored components are never named. Tests state expected sets directly, never by comparing two outputs of the code under test." },
+  { id = "EX-4", text = "`doctrine check gate` is green." },
+]
+verification = [
+  { id = "VT-1", expects = "component accessor with quarantine and incomparable negative controls", test_file = "src/comparison/project.rs", keywords = ["fn component_entities", "component_entities_spans_classes_and_edges"], waived = false },
+  { id = "VT-2", expects = "pure diff and gauge-member tests from design sec-7", test_file = "src/priority/surface.rs", keywords = ["fn touched_subjects", "fn gauge_members", "cycle_split_names_unreachable_member", "estimate_row_superseding_value_anchor_discloses", "withdrawing_superseder_revives_value_row_and_discloses", "priority_domain_write_is_silent", "estimate_write_without_value_supersession_is_silent", "gauge_members_skips_prior_bearing_members", "gauge_members_silent_for_anchored_component"], waived = false },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-06"
+name      = "Gauge disclosure on every value write"
+objective = """
+Wire the disclosure into every comparison-writing verb through one shell
+helper, `GaugeCheck`, that reads the corpus once before the append with
+retained scan diagnostics and discloses after it (DEC-424, design sec-3), with
+degraded reads named per STD-003.
+"""
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-05 completed: component_entities, touched_subjects and gauge_members exist and are tested." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "After a write that changes value evidence, the verb prints on stderr, after its stdout line, `note: valued by the gauge (no human value in their comparison component): <ids>`; it prints nothing only when the check read the whole corpus and found no such member." },
+  { id = "EX-2", text = "The note's hint line is `calibrate with: doctrine value set <id> <magnitude> --rater human`." },
+  { id = "EX-3", text = "`compare record`, `compare withdraw`, `value set`, `value pin` (with and without --retire) and `value clear` each call GaugeCheck::read before and GaugeCheck::disclose after the append; no verb carries domain logic of its own." },
+  { id = "EX-4", text = "GaugeCheck::read is the only corpus read: one entity scan with a retained diagnostics vector plus the ledger sessions; the post pipeline is built in memory from those sessions plus the write's own session; load_comparison_pipeline_for_root is not called. A session appended by another writer between read and append is not attributed to this write." },
+  { id = "EX-5", text = "When the scan reports unreadable entities, the note leads with `gauge check incomplete: N entities unreadable (<ids>)`, and an empty result reads 'none found among readable entities', never silence." },
+  { id = "EX-6", text = "The disclosure adds no failure mode, per the sec-3 path table: `compare record --supersedes`, `value set`/`value pin` with --supersedes, `compare withdraw`, `value clear` and `value pin --retire` keep their existing refusal on ledger-read failure and reuse the sessions; plain `compare record`, plain `value set` and fresh `value pin` append, then warn in place of the note. A failed entity scan warns in place of the note. A successful write exits 0." },
+  { id = "EX-7", text = "RV-434 F-4 probe: in a corpus holding a present-but-unparseable entity that supersedes a member (so its missing lifecycle fact changes the answer), a valid `compare record` succeeds, stderr names the unreadable entity and says 'incomplete', and no clean result (definitive list or silence) is printed. Does not cover a corrupt ledger file the pipeline load rejects (that is the EX-6 warning)." },
+  { id = "EX-8", text = "Commit-scoped git log over SL-288's commits shows no change to src/comparison/claims.rs, src/comparison/resolve.rs, src/priority/render.rs, load_comparison_pipeline_for_root, the projection's placement maths, or priority weights (design sec-6 Not changed)." },
+  { id = "EX-9", text = "Live corpus: `doctrine explain IMP-431` shows no undisclosed 1.0 value (slice scope Verification)." },
+  { id = "EX-10", text = "`doctrine check gate` is green." },
+]
+verification = [
+  { id = "VT-1", expects = "GaugeCheck over compare record/withdraw: concurrent append not attributed, mandatory-read refusal kept, advisory append-and-warn", test_file = "src/commands/compare.rs", keywords = ["struct GaugeCheck", "fn disclose", "concurrent_disjoint_append_not_attributed", "withdraw_with_unreadable_session_still_refuses", "plain_record_with_unreadable_session_appends_and_warns"], waived = false },
+  { id = "VT-2", expects = "value verbs disclose; hint carries --rater human; advisory vs mandatory read paths", test_file = "src/commands/facet.rs", keywords = ["GaugeCheck", "value_clear_last_anchor_discloses_gauge_members", "plain_value_set_with_unreadable_session_appends_and_warns", "value_set_supersedes_with_unreadable_session_still_refuses"], waived = false },
+  { id = "VT-3", expects = "command-level F-4 probe: unparseable superseder entity → record succeeds, stderr names it and says incomplete, no clean result", test_file = "tests/e2e_value_claims.rs", keywords = ["gauge check incomplete", "record_with_unparseable_superseder_reports_incomplete"], waived = false },
+  { id = "VA-1", text = "Agent runs a commit-scoped `git log --format=%H --grep SL-288` and `git show --stat` over those commits against the sec-6 not-changed paths and symbols; a positive control confirms the log finds the slice's own commits (EX-8)." },
+  { id = "VA-2", text = "Agent runs `doctrine explain IMP-431` on the live corpus and records the value line in notes.md (EX-9)." },
+]
+specs        = []
+requirements = []
