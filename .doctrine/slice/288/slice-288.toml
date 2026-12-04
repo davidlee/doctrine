@@ -12,23 +12,31 @@ after = []                      # slice→work soft sequence: { to, rank }
 
 [[selector]]
 selector = "src/priority/elicit.rs"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/commands/compare.rs"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/comparison/project.rs"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/priority/surface.rs"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/priority/graph.rs"
-intent = "scope-relevant"
+intent = "design-target"
+
+[[selector]]
+selector = "src/priority/channels.rs"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/facet.rs"
+intent = "design-target"
 
 [[relation]]
 label = "governed_by"
