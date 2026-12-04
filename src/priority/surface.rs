@@ -409,7 +409,7 @@ pub(crate) fn next(root: &Path) -> anyhow::Result<NextView> {
         .attrs
         .keys()
         .copied()
-        .filter(|&k| channels::actionable(&g, k) && !channels::promoted(&g, k))
+        .filter(|&k| channels::rankable(&g, k))
         .collect();
     let actionable: Vec<EntityKey> = actionable_set.iter().copied().collect();
     let preds = surviving_seq_predecessors(&g, &actionable_set);
@@ -572,7 +572,7 @@ pub(crate) fn explain(root: &Path, id: &str) -> anyhow::Result<Explanation> {
     // exists to tell). `on_frontier` gates the "not on the current frontier"
     // disclosure for non-actionable ids.
     let id_ref = key.canonical();
-    let on_frontier = channels::actionable(&g, key) && !channels::promoted(&g, key);
+    let on_frontier = channels::rankable(&g, key);
     let tensions: Vec<ReasonKind> = graded_tensions(&g, &pipeline, &cfg, usize::MAX)
         .iter()
         .filter(|t| t.preferred == key || t.surfaced == key)
@@ -636,7 +636,7 @@ fn frontier_projections(g: &PriorityGraph, cfg: &PriorityConfig) -> FrontierProj
         .attrs
         .keys()
         .copied()
-        .filter(|&k| channels::actionable(g, k) && !channels::promoted(g, k))
+        .filter(|&k| channels::rankable(g, k))
         .collect();
     let actionable: Vec<EntityKey> = actionable_set.iter().copied().collect();
     let seq_preds = surviving_seq_predecessors(g, &actionable_set);
@@ -2011,7 +2011,7 @@ mod tests {
                 &g.attrs
                     .keys()
                     .copied()
-                    .filter(|&k| channels::actionable(&g, k) && !channels::promoted(&g, k))
+                    .filter(|&k| channels::rankable(&g, k))
                     .collect(),
             );
             preds

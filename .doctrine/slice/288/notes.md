@@ -79,6 +79,22 @@ Charters: A (PHASE-02), B (03–04), C (05–06), D (07 + Codex code review over
   PHASE-02 tree (pre-commit, 2026-12-04): clippy clean, all test targets
   green, bun bridge 22 pass. EX-6.
 
+- **PHASE-03 gate:** `./target/debug/doctrine check gate` exit 0 on the
+  PHASE-03 tree (pre-commit, 2026-12-04): clippy clean, all test targets
+  green, bun bridge 22 pass. EX-6.
+- **PHASE-03 VA-1:** `grep -rn "actionable(" src | grep "promoted("` prints
+  only `src/priority/channels.rs:90` — `rankable`'s own body (positive
+  control). `rankable(` callers: surface.rs 412/575/639 (+ test 2014),
+  findings.rs 488, compare.rs 745 (elicit band). EX-1.
+- **PHASE-03 VA-3:** the eight new tests state literal ids, sets and counts;
+  `terminal_evidence_still_determines_live_pair` was checked against a wrong
+  implementation (terminal rows dropped from `active`) and fails there. EX-8.
+- PHASE-03 passes: pi `implement` T1 rankable refactor (16 req, ~$0.01; it
+  spun up and removed a scratch `git worktree` under /tmp to isolate clippy —
+  unasked, harmless). Sonnet capsule-worker T2 seven red tests (all red on
+  assertions; fixtures validated by a temporary hack, restored). pi
+  `implement` T3 green (22 req, ~$0.02), clean first pass.
+
 ## Golden attribution — PHASE-02
 
 No golden row moved. `tests/e2e_priority_golden.rs`, every other `e2e_*golden`
@@ -89,6 +105,13 @@ member — the fixtures' "agent" rows are order rows, not value claims — so
 the one behaviour change (C-07: prior over gauge in an anchor-free component)
 has no direct mover in them, hence no derived or positional rows. EX-5 holds
 with zero rows to attribute.
+
+## Golden attribution — PHASE-03
+
+No golden row moved: every `e2e_*golden` target, `tests/e2e_compare_elicit.rs`
+and the in-file goldens pass unedited; no test-data file changed (evidence). Inference: no golden
+fixture holds a terminal, promoted or blocked item inside the elicit band or
+target pool, so no sec-4 rule had a row to move. EX-5 holds with zero rows.
 
 ## Autonomy log
 
@@ -114,3 +137,15 @@ with zero rows to attribute.
 - PHASE-02 · `ValueRung` derives `PartialEq` so the unread `Projected.provenance`
   field (design sketch keeps it) does not trip denied `dead_code` · lint
   accommodation · decided.
+- PHASE-03 · Sonnet wrote all seven PHASE-03 tests (VT-1 five, VT-2 two), not
+  only the two the sketch names · one contract-test author separate from the
+  code author; fixtures needed close reading · decided.
+- PHASE-03 · `ElicitInputs.terminal` = terminal class minus promoted; the
+  shell's sizing-target pool filter excludes all terminal (promoted
+  included). A real promoted backlog item has status `resolved` (terminal
+  class), so EX-3 "no terminal subject" and C-16 "promoted subjects keep
+  their conflict entries" collide on it; the narrower C-16 wins for conflict
+  entries · design clarification, flag for audit · decided.
+- PHASE-03 · `terminal_evidence_still_determines_live_pair` control uses rows
+  A>T, B>T (pair open, offered) instead of "no T rows": an unconstrained pair
+  goes to median-probe, never a comparison · test fixture · decided.

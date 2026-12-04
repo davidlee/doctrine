@@ -118,6 +118,11 @@ pub(crate) struct ElicitInputs<'a> {
     /// purposes exactly like a prior — knob-off retired, knob-on
     /// probe-eligible.
     pub facet_valued: BTreeSet<String>,
+    /// SL-288 sec-4: terminal items — never a subject or target of a question;
+    /// their rows stay in `active` as evidence. SL-288 C-16: a PROMOTED item
+    /// is terminal yet keeps its conflict entries, so the shell passes
+    /// terminal-MINUS-promoted here.
+    pub terminal: BTreeSet<String>,
 }
 
 /// The est-domain inputs the sizing-probe source (SL-219 §4) rides — derived by
@@ -956,6 +961,9 @@ fn anchor_review_candidates(
     // stays full-system, SL-218 D1); only the yield evaluation — a
     // determinacy diff — moves to the verdict system.
     for suspect in suspect_anchors(cs, &inputs.anchors) {
+        if inputs.terminal.contains(&suspect) {
+            continue; // SL-288 sec-4: a terminal suspect is never put to a person
+        }
         let rows = rows_citing(cs, &suspect);
         let removed = hypothetical_outcome(
             verdict.reach,
@@ -1271,6 +1279,9 @@ fn claim_reprobe_candidates(inputs: &ElicitInputs<'_>, out: &mut Vec<Candidate>)
             rows,
             ..
         } = finding;
+        if inputs.terminal.contains(item) {
+            continue; // SL-288 sec-4: a terminal item is never put to a person
+        }
         let contested = match tier {
             ClaimTier::Pin => "contested pin",
             _ => "contested human claims",
@@ -1399,6 +1410,7 @@ mod tests {
             sizing: SizingInputs::default(),
             claims: ClaimResolution::default(),
             facet_valued: BTreeSet::new(),
+            terminal: BTreeSet::new(),
         }
     }
 
@@ -2751,5 +2763,97 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    // ---- SL-288 PHASE-03: terminal items are never subjects (C-15 / C-16) -------
+
+    /// Anchor-review subjects on the queue, sorted.
+    fn anchor_review_subjects(q: &ElicitQueue) -> Vec<String> {
+        let mut ids: Vec<String> = q
+            .entries
+            .iter()
+            .filter_map(|e| match &e.payload {
+                EntryPayload::AnchorReview { subject, .. } => Some(subject.id.clone()),
+                _ => None,
+            })
+            .collect();
+        ids.sort();
+        ids
+    }
+
+    fn reprobe_subjects(q: &ElicitQueue) -> Vec<String> {
+        q.entries
+            .iter()
+            .filter_map(|e| match &e.payload {
+                EntryPayload::ClaimReprobe { subject, .. } => Some(subject.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// The stale-anchor fixture: A(1) > B > C(3) quarantines both rows; the
+    /// suspects are A and C (rows j0, j1).
+    fn stale_anchor_inputs<'a>(rows: &'a [Judgement]) -> ElicitInputs<'a> {
+        mk(
+            rows.iter().collect(),
+            &[("A", 1.0), ("C", 3.0)],
+            &["A", "B", "C"],
+            &[("A", 1.0, 1.0), ("B", 1.0, 1.0), ("C", 1.0, 1.0)],
+            &[],
+        )
+    }
+
+    #[test]
+    fn terminal_subject_raises_no_anchor_review_or_reprobe() {
+        let rows = vec![win("j0", "A", "B"), win("j1", "B", "C")];
+        let claim_rows = [
+            anchor_claim("h1", "U", 4.0, RaterKind::Human),
+            anchor_claim("h2", "U", 6.0, RaterKind::Human),
+        ];
+        let mut inputs = stale_anchor_inputs(&rows);
+        inputs.claims = claims_from(&claim_rows);
+
+        // Positive control: nothing terminal ⇒ suspects A and C, reprobe U.
+        let live = assemble(&inputs, seq(3));
+        assert_eq!(anchor_review_subjects(&live), vec!["A", "C"]);
+        assert_eq!(reprobe_subjects(&live), vec!["U"]);
+
+        // A and C terminal ⇒ no anchor review; U terminal ⇒ no reprobe.
+        inputs.terminal = ["A", "C", "U"].iter().map(|s| s.to_string()).collect();
+        let q = assemble(&inputs, seq(3));
+        assert_eq!(
+            anchor_review_subjects(&q),
+            Vec::<String>::new(),
+            "terminal suspects raise no anchor review"
+        );
+        assert_eq!(
+            reprobe_subjects(&q),
+            Vec::<String>::new(),
+            "a terminal item raises no claim reprobe"
+        );
+    }
+
+    #[test]
+    fn live_suspect_keeps_terminal_conflict_rows() {
+        // C is terminal; A (live suspect) still lists BOTH quarantined rows,
+        // including j1 whose endpoint C is terminal. C raises no entry.
+        let rows = vec![win("j0", "A", "B"), win("j1", "B", "C")];
+        let mut inputs = stale_anchor_inputs(&rows);
+        inputs.terminal = ["C"].iter().map(|s| s.to_string()).collect();
+        let q = assemble(&inputs, seq(3));
+        assert_eq!(anchor_review_subjects(&q), vec!["A"], "C terminal, A live");
+        let entry = q
+            .entries
+            .iter()
+            .find(|e| matches!(&e.payload, EntryPayload::AnchorReview { subject, .. } if subject.id == "A"))
+            .expect("A keeps its anchor review");
+        let EntryPayload::AnchorReview { subject, .. } = &entry.payload else {
+            panic!("anchor-review payload");
+        };
+        assert_eq!(
+            subject.quarantined_rows.iter().cloned().collect::<Vec<_>>(),
+            vec!["j0".to_string(), "j1".to_string()],
+            "every row of the conflict, terminal endpoints included"
+        );
     }
 }

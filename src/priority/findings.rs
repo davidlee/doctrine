@@ -485,7 +485,7 @@ fn frontier_order_of(g: &PriorityGraph) -> Vec<EntityKey> {
         .attrs
         .keys()
         .copied()
-        .filter(|&k| channels::actionable(g, k) && !channels::promoted(g, k))
+        .filter(|&k| channels::rankable(g, k))
         .collect();
     let actionable: Vec<EntityKey> = actionable_set.iter().copied().collect();
     let preds = order::surviving_seq_predecessors(g, &actionable_set);

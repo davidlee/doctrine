@@ -83,6 +83,19 @@ pub(crate) fn actionable(g: &PriorityGraph, node: EntityKey) -> bool {
     eligible(g, node) && !blocked(g, node)
 }
 
+/// Whether a node is **rankable** — the set `next` ranks: actionable and not
+/// promoted (SL-288 design sec-4). The one definition; every live frontier
+/// membership check calls it.
+pub(crate) fn rankable(g: &PriorityGraph, node: EntityKey) -> bool {
+    actionable(g, node) && !promoted(g, node)
+}
+
+/// Whether a node is **terminal** — its status class is [`StatusClass::Terminal`]
+/// (SL-288 sec-4: never a subject or a target of an elicitation question).
+pub(crate) fn terminal(g: &PriorityGraph, node: EntityKey) -> bool {
+    class_of(g, node) == StatusClass::Terminal
+}
+
 /// The nodes this node is **blocking** — its `dep`-overlay successors (the items that
 /// `need` it, B→A flip means this node is the predecessor). Sorted, deduped.
 pub(crate) fn blocking(g: &PriorityGraph, node: EntityKey) -> Vec<EntityKey> {
@@ -460,6 +473,23 @@ mod tests {
         assert!(
             !promoted(&g, key("ISS", 2)),
             "plain open issue not promoted"
+        );
+    }
+
+    #[test]
+    fn rankable_excludes_promoted_and_matches_actionable_otherwise() {
+        let dir = tmp();
+        let root = dir.path();
+        seed_issue(root, 1, "resolved", "promoted", &[]);
+        seed_issue(root, 2, "open", "", &[]);
+        let g = build(root).unwrap();
+        assert!(
+            !rankable(&g, key("ISS", 1)),
+            "promoted node is not rankable"
+        );
+        assert!(
+            rankable(&g, key("ISS", 2)),
+            "plain workable node is rankable"
         );
     }
 

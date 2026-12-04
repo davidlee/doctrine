@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a23f69-083d-75e1-9205-0142f1cf56f4"
+recorded_at = "2026-12-04T04:56:17.725046525Z"
+kind = "friction"
+summary = "sub-orchestrator (pi-orchestrate) SL-288 PHASE-03: test-fixture levers undocumented"
+detail = "Sonnet test-writer spent many iterations discovering that slice default cost tracks the corpus max (slices never outrank claim-costed items), that rels_block cannot author 'after' relations, and that score is only movable via estimate-anchor rows. A shared priority/elicit fixture builder (or memory) would cut this."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

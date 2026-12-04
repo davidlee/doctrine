@@ -736,11 +736,13 @@ fn build_elicit_inputs<'a>(
     cfg: &PriorityConfig,
     depth: usize,
 ) -> ElicitInputs<'a> {
-    // Frontier: final score DESC, canonical-id ASC — the deterministic top-K band.
+    // Frontier: the rankable set (channels::rankable — the set `next` ranks),
+    // final score DESC, canonical-id ASC, first depth.
     let mut ranked: Vec<(&_, f64)> = graph.score.iter().map(|(k, &s)| (k, s)).collect();
     ranked.sort_by(|(ka, sa), (kb, sb)| sb.total_cmp(sa).then_with(|| ka.cmp(kb)));
     let frontier: Vec<FrontierItem> = ranked
         .iter()
+        .filter(|(key, _)| crate::priority::channels::rankable(graph, **key))
         .take(depth)
         .filter_map(|(key, _)| {
             graph.attrs.get(key).map(|attr| FrontierItem {
@@ -794,6 +796,9 @@ fn build_elicit_inputs<'a>(
             estimated_costs.insert(item.clone(), claim.operative);
         }
     }
+    // The cost/target maps are harvested as today, then the SL-288 sec-4 pool
+    // filter below drops every terminal item once (the ONE place this rule
+    // lives — RV-436 F-5; the core never re-derives it).
     // Phase-06: priors (Agent/Migrated) only enter as probe-eligible
     // when knob is SET; when UNSET they retire from probes (the shell's
     // `demote_agent_evidence` knob gates this downstream).
@@ -814,6 +819,36 @@ fn build_elicit_inputs<'a>(
             }
         }
     }
+
+    // SL-288 sec-4: the sizing TARGET pool excludes terminal items (a closed or
+    // human-estimated terminal item is never offered as a target), in-band and
+    // in the corpus-median fallback alike. Promoted items are terminal too — see
+    // C-16 below on why they stay subject-eligible.
+    let terminal_pool: std::collections::BTreeSet<String> = graph
+        .attrs
+        .keys()
+        .filter(|key| crate::priority::channels::terminal(graph, **key))
+        .map(|key| key.canonical())
+        .collect();
+    // C-16: a promoted item is terminal AND keeps its conflict entries — it is
+    // never a target, but it stays eligible as a question SUBJECT.
+    let terminal_subjects: std::collections::BTreeSet<String> = graph
+        .attrs
+        .keys()
+        .filter(|key| {
+            crate::priority::channels::terminal(graph, **key)
+                && !crate::priority::channels::promoted(graph, **key)
+        })
+        .map(|key| key.canonical())
+        .collect();
+    estimated_costs.retain(|item, _| !terminal_pool.contains(item));
+    let estimate_anchored_targets: std::collections::BTreeSet<String> = pipeline
+        .estimate_claims
+        .anchored
+        .keys()
+        .filter(|item| !terminal_pool.contains(item.as_str()))
+        .cloned()
+        .collect();
 
     // Est-evidenced set (SL-219 §4 pool predicate): items touched by ANY
     // resolved-active est-domain row, any compilation status. An `incomparable`
@@ -853,13 +888,19 @@ fn build_elicit_inputs<'a>(
             // SL-222 E10: only anchored-tier estimate claims are valid
             // probe targets. The filtered `estimated_costs` (with no
             // facet-only costs) feeds the median, and this set gates which
-            // items are eligible.
-            estimate_anchored_targets: pipeline.estimate_claims.anchored.keys().cloned().collect(),
+            // items are eligible. SL-288 sec-4: terminal items are dropped
+            // from both (the `terminal_pool` filter above).
+            estimate_anchored_targets,
         },
         // SL-220 §3/D14: the claim facts — probe retirement + the
         // knob-independent claim-reprobe source.
         claims: pipeline.value_claims.clone(),
         facet_valued,
+        // SL-288 sec-4/C-16: terminal items are never the SUBJECT of a question
+        // — but a promoted item keeps its conflict entries (a promoted subject's
+        // live disagreements still need resolving), so the skip set is terminal
+        // MINUS promoted. (`terminal_pool` above excludes both as targets.)
+        terminal: terminal_subjects,
     }
 }
 
@@ -3072,5 +3113,329 @@ mod tests {
             !l.contains("anchored") && !l.contains("prior") && !l.contains("conflicted"),
             "pairwise row has no anchor claim token: {l}"
         );
+    }
+
+    // ── SL-288 PHASE-03: rankable frontier, terminal items never subjects ────
+
+    /// Seed a backlog issue with an explicit status, resolution and raw extra
+    /// TOML (relations; see [`needs_toml`] / [`after_toml`]). Cost, hence
+    /// score, is set by [`set_costs`].
+    fn seed_issue_full(
+        root: &Path,
+        id: u32,
+        status: &str,
+        resolution: &str,
+        extra: &str,
+    ) -> String {
+        let p = format!("{id:03}");
+        let dir = root.join(".doctrine/backlog/issue").join(&p);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join(format!("backlog-{p}.toml")),
+            format!(
+                "id = {id}\nslug = \"i{p}\"\ntitle = \"I\"\nkind = \"issue\"\nstatus = \"{status}\"\n\
+                 resolution = \"{resolution}\"\ncreated = \"2026-01-01\"\nupdated = \"2026-01-01\"\n\
+                 {extra}"
+            ),
+        )
+        .unwrap();
+        std::fs::write(dir.join(format!("backlog-{p}.md")), "b\n").unwrap();
+        crate::listing::canonical_id("ISS", id)
+    }
+
+    /// The hard-block relation: the item `needs` `target`.
+    fn needs_toml(target: &str) -> String {
+        crate::relation::rels_block(&crate::backlog::ISSUE_KIND, &[("needs", &[target])])
+    }
+
+    /// The soft-sequence relation: the item comes `after` `target` (so `target`
+    /// is its predecessor).
+    fn after_toml(target: &str) -> String {
+        format!("[relationships]\nafter = [{{ to = \"{target}\", rank = 0 }}]\n")
+    }
+
+    /// A live (open, unresolved) issue.
+    fn seed_live_issue(root: &Path, id: u32) -> String {
+        seed_issue_full(root, id, "open", "", "")
+    }
+
+    /// A terminal (resolved/fixed) issue.
+    fn seed_terminal_issue(root: &Path, id: u32) -> String {
+        seed_issue_full(root, id, "resolved", "fixed", "")
+    }
+
+    /// Give each `(item, magnitude)` a human estimate claim. All else equal the
+    /// score is inversely proportional to the claimed cost, so this sets the
+    /// score order (and makes the item a sizing-probe target candidate).
+    fn set_costs(root: &Path, costs: &[(&str, f64)]) {
+        let rows = costs
+            .iter()
+            .enumerate()
+            .map(|(i, &(item, magnitude))| {
+                let uid = format!("cost-{item}");
+                let mut row = human_estimate_claim(&uid, item, magnitude);
+                row.seq = u32::try_from(i).unwrap();
+                row
+            })
+            .collect();
+        write_judgements(root, "costs", rows);
+    }
+
+    /// Write one comparison session file holding `judgements`.
+    fn write_judgements(root: &Path, uid: &str, judgements: Vec<Judgement>) {
+        let text = comparison::to_toml(&mk_session("2026-07-17", uid, judgements)).unwrap();
+        let dir = root.join(".doctrine/comparisons");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(format!("2026-07-17-{uid}.toml")), text).unwrap();
+    }
+
+    /// A human value-domain order row: `winner` preferred over `loser`.
+    fn human_value_win(uid: &str, seq: u32, winner: &str, loser: &str) -> Judgement {
+        let mut j = mk_judgement(uid, seq, winner, loser);
+        j.rater = RaterKind::Human;
+        j
+    }
+
+    /// A human estimate claim (anchor row) of about `magnitude` on `item`.
+    fn human_estimate_claim(uid: &str, item: &str, magnitude: f64) -> Judgement {
+        est_anchor(
+            uid,
+            0,
+            item,
+            RaterKind::Human,
+            magnitude,
+            "2026-07-17",
+            None,
+        )
+    }
+
+    /// The canonical frontier ids of `inputs`, in band order.
+    fn frontier_ids(inputs: &ElicitInputs<'_>) -> Vec<String> {
+        inputs.frontier.iter().map(|f| f.id.clone()).collect()
+    }
+
+    /// Build the elicit inputs over `root` at `depth` and hand them to `check`
+    /// (the inputs borrow the pipeline, so they cannot be returned).
+    fn with_elicit_inputs(root: &Path, depth: usize, check: impl FnOnce(&ElicitInputs<'_>)) {
+        let cfg = crate::priority::config::load(root);
+        let graph = graph::build(root).unwrap();
+        let pipeline = graph::load_comparison_pipeline_for_root(root).unwrap();
+        check(&build_elicit_inputs(&graph, &pipeline, &cfg, depth));
+    }
+
+    /// Every sizing-probe `(subject, target)` pair on the queue.
+    fn sizing_probes(queue: &ElicitQueue) -> Vec<(String, String)> {
+        queue
+            .entries
+            .iter()
+            .filter_map(|e| match &e.payload {
+                EntryPayload::SizingProbe { subject, target } => {
+                    Some((subject.id.clone(), target.id.clone()))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Every comparison `(a, b)` pair on the queue.
+    fn comparison_pairs(queue: &ElicitQueue) -> Vec<(String, String)> {
+        queue
+            .entries
+            .iter()
+            .filter_map(|e| match &e.payload {
+                EntryPayload::Comparison { a, b, .. } => Some((a.id.clone(), b.id.clone())),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// C-15 / ISS-546: a terminal item that scores never enters the band.
+    #[test]
+    fn terminal_item_never_enters_band() {
+        let (_tmp, root) = mk_project_root();
+        seed_live_issue(&root, 1);
+        seed_live_issue(&root, 2);
+        seed_terminal_issue(&root, 3);
+        // ISS-003 is the cheapest, so it would score highest.
+        set_costs(
+            &root,
+            &[("ISS-001", 4.0), ("ISS-002", 8.0), ("ISS-003", 1.0)],
+        );
+        with_elicit_inputs(&root, 8, |inputs| {
+            assert_eq!(frontier_ids(inputs), vec!["ISS-001", "ISS-002"]);
+        });
+    }
+
+    /// A promoted backlog item is excluded from the band. The status stays
+    /// `open` so this isolates the promoted rule from the terminal rule (the
+    /// graph reads the raw authored resolution).
+    #[test]
+    fn promoted_item_never_enters_band() {
+        let (_tmp, root) = mk_project_root();
+        seed_live_issue(&root, 1);
+        seed_live_issue(&root, 2);
+        seed_issue_full(&root, 3, "open", "promoted", "");
+        set_costs(
+            &root,
+            &[("ISS-001", 4.0), ("ISS-002", 8.0), ("ISS-003", 1.0)],
+        );
+        with_elicit_inputs(&root, 8, |inputs| {
+            assert_eq!(frontier_ids(inputs), vec!["ISS-001", "ISS-002"]);
+        });
+    }
+
+    /// C-14: the band keeps score order — a surviving `after` edge does not
+    /// reorder it — and a blocked item is absent however high it scores.
+    #[test]
+    fn band_is_score_ordered_not_sequence_ordered() {
+        let (_tmp, root) = mk_project_root();
+        // ISS-001 is ISS-002's predecessor but scores lower; sequence order would
+        // put it first.
+        seed_live_issue(&root, 1);
+        seed_issue_full(&root, 2, "open", "", &after_toml("ISS-001"));
+        // ISS-003: the highest score but needs live ISS-004 => blocked.
+        seed_issue_full(&root, 3, "open", "", &needs_toml("ISS-004"));
+        seed_live_issue(&root, 4);
+        set_costs(
+            &root,
+            &[
+                ("ISS-001", 1.3),
+                ("ISS-002", 1.1),
+                ("ISS-003", 1.0),
+                ("ISS-004", 100.0),
+            ],
+        );
+        with_elicit_inputs(&root, 8, |inputs| {
+            assert_eq!(
+                frontier_ids(inputs),
+                vec!["ISS-002", "ISS-001", "ISS-004"],
+                "score descending, after-edge ignored, blocked ISS-003 absent"
+            );
+        });
+    }
+
+    /// C-43: no sizing probe targets a terminal item; a live target outside
+    /// the band is chosen instead when one exists.
+    #[test]
+    fn terminal_target_never_offered() {
+        let (_tmp, root) = mk_project_root();
+        let subject = seed_live_issue(&root, 9); // un-sized: the sole band item
+        let terminal = seed_terminal_issue(&root, 7);
+        let queue_of =
+            |inputs: &ElicitInputs<'_>| assemble(inputs, DecisionContext::Sequencing { depth: 1 });
+
+        // (a) the only human-estimated item is terminal => no probe at all.
+        set_costs(&root, &[("ISS-007", 4.0)]);
+        with_elicit_inputs(&root, 1, |inputs| {
+            assert_eq!(frontier_ids(inputs), vec![subject.clone()]);
+            assert!(!inputs.sizing.estimated_costs.contains_key(&terminal));
+            assert!(!inputs.sizing.estimate_anchored_targets.contains(&terminal));
+            assert_eq!(sizing_probes(&queue_of(inputs)), Vec::new());
+        });
+
+        // (b) a live human-estimated item outside the band becomes the target.
+        // ISS-008 needs the live ISS-009, so it is blocked and off the band.
+        seed_issue_full(&root, 8, "open", "", &needs_toml("ISS-009"));
+        set_costs(&root, &[("ISS-007", 4.0), ("ISS-008", 6.0)]);
+        with_elicit_inputs(&root, 1, |inputs| {
+            assert_eq!(
+                frontier_ids(inputs),
+                vec![subject.clone()],
+                "ISS-008 off band"
+            );
+            assert!(!inputs.sizing.estimated_costs.contains_key(&terminal));
+            assert!(!inputs.sizing.estimate_anchored_targets.contains(&terminal));
+            assert_eq!(
+                sizing_probes(&queue_of(inputs)),
+                vec![("ISS-009".to_string(), "ISS-008".to_string())]
+            );
+        });
+    }
+
+    /// C-38 / EX-7: terminal rows stay evidence. A > T and T > B determine
+    /// (A, B) through terminal T, so the live pair is never asked. Filtering
+    /// terminal rows out of `active` breaks the control (no row constrains A
+    /// and B, so the pair is never offered) and the `active` check.
+    #[test]
+    fn terminal_evidence_still_determines_live_pair() {
+        let seed = |root: &Path, rows: Vec<Judgement>| {
+            seed_live_issue(root, 1);
+            seed_live_issue(root, 2);
+            seed_terminal_issue(root, 3);
+            set_costs(
+                root,
+                &[("ISS-001", 4.0), ("ISS-002", 4.0), ("ISS-003", 4.0)],
+            );
+            write_judgements(root, "ev", rows);
+        };
+        let offered = |inputs: &ElicitInputs<'_>| {
+            comparison_pairs(&assemble(inputs, DecisionContext::Sequencing { depth: 8 }))
+        };
+
+        // Control: A > T and B > T constrain both live items through T but
+        // leave (A, B) open, so it IS offered — the fixture is sensitive.
+        let (_tmp0, open) = mk_project_root();
+        seed(
+            &open,
+            vec![
+                human_value_win("c1", 0, "ISS-001", "ISS-003"),
+                human_value_win("c2", 1, "ISS-002", "ISS-003"),
+            ],
+        );
+        with_elicit_inputs(&open, 8, |inputs| {
+            assert_eq!(frontier_ids(inputs), vec!["ISS-001", "ISS-002"]);
+            assert_eq!(
+                offered(inputs),
+                vec![("ISS-001".to_string(), "ISS-002".to_string())]
+            );
+        });
+
+        // A > T and T > B: (A, B) is determined only through the terminal T.
+        let (_tmp, root) = mk_project_root();
+        seed(
+            &root,
+            vec![
+                human_value_win("r1", 0, "ISS-001", "ISS-003"),
+                human_value_win("r2", 1, "ISS-003", "ISS-002"),
+            ],
+        );
+        with_elicit_inputs(&root, 8, |inputs| {
+            let uids: Vec<&str> = inputs.active.iter().map(|j| j.uid.as_str()).collect();
+            assert_eq!(uids, vec!["r1", "r2"], "terminal rows stay in active");
+            assert_eq!(
+                frontier_ids(inputs),
+                vec!["ISS-001", "ISS-002"],
+                "T not in band"
+            );
+            assert_eq!(
+                offered(inputs),
+                Vec::new(),
+                "(A, B) is determined through T"
+            );
+        });
+    }
+
+    /// C-16: a promoted item is terminal (off the band, never a target) but
+    /// keeps its conflict entries — it is NOT in the never-a-subject set that
+    /// the core uses to skip anchor review and claim reprobe.
+    #[test]
+    fn promoted_subject_keeps_conflict_eligibility() {
+        let (_tmp, root) = mk_project_root();
+        let plain_terminal = seed_issue_full(&root, 1, "resolved", "fixed", "");
+        let promoted = seed_issue_full(&root, 2, "resolved", "promoted", "");
+        seed_issue_full(&root, 3, "open", "", "");
+        set_costs(
+            &root,
+            &[("ISS-001", 1.0), ("ISS-002", 2.0), ("ISS-003", 4.0)],
+        );
+        with_elicit_inputs(&root, 8, |inputs| {
+            let want: std::collections::BTreeSet<String> =
+                [plain_terminal.clone()].into_iter().collect();
+            assert_eq!(inputs.terminal, want, "only the plain terminal item skips");
+            assert!(
+                !frontier_ids(inputs).contains(&promoted),
+                "promoted off band"
+            );
+        });
     }
 }
