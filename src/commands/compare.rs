@@ -365,7 +365,9 @@ impl GaugeCheck {
     /// The disclosure lines (stderr, after the write's stdout line) for the
     /// write that appended `own`. Compares `pipeline(sessions)` with
     /// `pipeline(sessions + own)` over the SAME read; prints nothing itself.
-    /// Empty when the write touched no value row.
+    /// Empty when the write touched no value row AND the read was clean — a
+    /// degraded read still discloses (C-31), so a no-touch write never hides
+    /// the incomplete lead.
     pub(crate) fn disclose(&self, own: &ComparisonSession) -> Vec<String> {
         use gauge_text as t;
         let skipped = |cause: String| vec![format!("{}{cause}", t::SKIPPED_PREFIX)];
@@ -383,11 +385,15 @@ impl GaugeCheck {
             Err(e) => return skipped(format!("{e:#}")),
         };
 
+        // No touched value row means no member — but `render` must still see
+        // the diagnostics: `render(&[])` is silent on a clean read and carries
+        // the incomplete lead on a degraded one (C-31).
         let touched = crate::priority::surface::touched_subjects(&pre, &post);
-        if touched.is_empty() {
-            return Vec::new();
-        }
-        let members = crate::priority::surface::gauge_members(&pre, &post, &touched);
+        let members = if touched.is_empty() {
+            Vec::new()
+        } else {
+            crate::priority::surface::gauge_members(&pre, &post, &touched)
+        };
         self.render(&members)
     }
 

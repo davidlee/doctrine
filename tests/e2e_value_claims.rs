@@ -577,6 +577,71 @@ fn degraded_scan_with_no_gauge_member_says_none_found() {
     );
 }
 
+/// RV-437 F-3: an estimate-frame write touches no VALUE row, so the gauge has no
+/// member — but the read is degraded (SL-009 unreadable), so C-31's empty form
+/// still speaks: the incomplete lead plus `none found among readable entities`.
+#[test]
+fn estimate_write_with_degraded_scan_reports_incomplete() {
+    let dir = project();
+    let root = dir.path();
+    seed_live_slice(root, 1, "");
+    seed_live_slice(root, 2, "");
+    seed_unparseable_slice(root, 9);
+
+    let out = run(
+        root,
+        &[
+            "compare",
+            "record",
+            "SL-001",
+            "SL-002",
+            "--frame",
+            "more-work",
+            "--prefer",
+            "a",
+        ],
+    );
+
+    ok(&out);
+    assert_eq!(
+        stderr(&out),
+        "gauge check incomplete: 1 entities unreadable (SL-009)\n\
+         note: valued by the gauge: none found among readable entities\n",
+        "a no-touch write beside a degraded scan still discloses"
+    );
+}
+
+/// The control for that probe: the SAME no-touch write over a clean read stays
+/// silent — zero touched subjects and nothing unreadable prints nothing.
+#[test]
+fn estimate_write_with_clean_scan_is_silent() {
+    let dir = project();
+    let root = dir.path();
+    seed_live_slice(root, 1, "");
+    seed_live_slice(root, 2, "");
+
+    let out = run(
+        root,
+        &[
+            "compare",
+            "record",
+            "SL-001",
+            "SL-002",
+            "--frame",
+            "more-work",
+            "--prefer",
+            "a",
+        ],
+    );
+
+    ok(&out);
+    assert_eq!(
+        stderr(&out),
+        "",
+        "a clean read with no touched value row is silent"
+    );
+}
+
 /// SL-001 holds the component's only human value; SL-001 > SL-002 > SL-003 are
 /// recorded as value-domain order rows (the `compare record` default frame).
 fn seed_calibrated_component(root: &Path) {
