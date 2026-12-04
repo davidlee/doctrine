@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a23f4d-1d59-7320-a0c8-ca1cf606718f"
+recorded_at = "2026-12-04T04:25:48.121998123Z"
+kind = "friction"
+summary = "sub-orchestrator (pi-orchestrate/execute): verify-vt UNATTRIBUTABLE after a single-commit main-worktree phase until record-delta"
+detail = "SL-288 PHASE-02: committed addb4a2c8 on edge; slice verify-vt 288 still reported VT-1/VT-2 UNATTRIBUTABLE ('not modified by this slice') until 'doctrine slice record-delta 288 PHASE-02 --commit addb4a2c8'. The sub-orchestrator charter says record-delta is for multi-commit phases only; main-worktree single-commit phases need it too."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
