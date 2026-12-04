@@ -1,7 +1,7 @@
 id = 288
 slug = "elicit-frontier-and-gauge-fallback"
 title = "Elicit frontier and gauge fallback"
-status = "plan"
+status = "ready"
 created = "2026-12-03"
 updated = "2026-12-04"
 tags = []
@@ -36,6 +36,14 @@ intent = "design-target"
 
 [[selector]]
 selector = "src/commands/facet.rs"
+intent = "design-target"
+
+[[selector]]
+selector = "tests/e2e_compare_elicit.rs"
+intent = "design-target"
+
+[[selector]]
+selector = "tests/e2e_value_claims.rs"
 intent = "design-target"
 
 [[relation]]

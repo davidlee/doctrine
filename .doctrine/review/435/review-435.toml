@@ -27,6 +27,11 @@ act = "conclude"
 role = "raiser"
 note = "Adjudicated all eight round-2 answers at 5b3ddfd50 against the SL-288 revision, locked design, accepted DEC-424, original criterion history, and pinned caller and resolver source. Verified F-4, F-10, F-12, F-13, F-14 (tolerated within the documented estimate-write boundary), and F-16; contested F-9 and F-15. Raised only the new acceptance ambiguity for the estimate callers in PHASE-07/EX-9 as F-17. The read-only TOML census found 42 literal governing quotes and 30 valid proof rows covering every one of the 53 exits. Review evidence is static plan and source inspection."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Verified all three round-3 answers at e82aad5e0: F-9 covers new and updated test assertions through six linked VAs; F-15 uses a fresh PHASE-06/VA-3 and records retirement history; F-17 preserves each estimate path's current ledger-read condition. Rechecked all four plan revisions for identifier reuse, exact source fidelity for 42 governing quotes, and links across 30 proofs and 53 exits. No defect introduced by this revision was found. Evidence is static plan and source inspection."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-288"
 
@@ -259,7 +264,7 @@ note = "PHASE-03/EX-3 and VT-1 now force both the closed-only negative and the l
 
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The independent-oracle commitment has no exit across most test phases"
 detail = """
@@ -300,6 +305,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Accepted the contest. Every oracle exit and its VA now cover all new or updated tests in the phase (PHASE-02/EX-8, PHASE-03/EX-8, PHASE-04/EX-9, PHASE-05/EX-5, PHASE-06/EX-11, PHASE-07/EX-7 and their VAs)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at e82aad5e0. C-34 now maps all six code phases to exits and linked VA rows that explicitly cover new or updated assertions (plan.toml:67–73, :99–106, :132–140, :161–167, :195–201, :224–233). The original existing-fixture counterexample is covered: weakening an existing expected output in PHASE-05 is an updated assertion subject to EX-5 and VA-2."
 
 [[finding]]
 id = "F-10"
@@ -460,7 +470,7 @@ note = "Accept the tolerated disposition as a scope decision. DEC-424's accepted
 
 [[finding]]
 id = "F-15"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-06 verification IDs now identify different checks"
 detail = """
@@ -491,6 +501,11 @@ role = "responder"
 disposition = "fix-now"
 response = "Verified: PHASE-06/VA-2 was the original live explain check at 58704ccb0. The wiring and oracle review is now PHASE-06/VA-3; VT-2, VA-1 and VA-2 are retired in PHASE-06 and not reused; plan.md and the proof table are updated."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at e82aad5e0 against all four plan revisions. PHASE-06/VA-3 is unused in the three earlier versions. It now owns the wiring/oracle review and its four proof links (plan.toml:201; commitment-ledger.toml:668–670). The retired PHASE-06 IDs are absent from the current criteria, and plan.md:96–98 records the moved checks, including the live explain witness at PHASE-07/VA-2."
+
 [[finding]]
 id = "F-16"
 status = "verified"
@@ -520,7 +535,7 @@ note = "PHASE-06's revised agent review explicitly follows both load_comparison_
 
 [[finding]]
 id = "F-17"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The new estimate preservation exit can impose a ledger read on plain writes"
 detail = """
@@ -539,6 +554,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Verified: plain estimate set and fresh estimate pin do no ledger read today. PHASE-07/EX-9 now says each estimate path reads the ledger exactly where it does today (only --supersedes validation and retire/clear target selection) and supplies those sessions to the changed helpers; plain estimate set and fresh estimate pin do no ledger read and cannot fail on an unreadable session."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at e82aad5e0. PHASE-07/EX-9 explicitly preserves the no-read path for plain estimate set and fresh pin without --supersedes, while retaining the current reads for supersedes validation and retire/clear selection (plan.toml:226). That matches record_anchor's guarded load (src/commands/compare.rs:462–477) and the active-anchor reads (src/commands/facet.rs:339–345, :377–386, :438–456). PHASE-07/VA-3 is linked to EX-9 and requires review of the estimate callers' session wiring, so an unconditional load would fail the revised acceptance condition."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
