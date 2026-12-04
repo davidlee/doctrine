@@ -19,6 +19,13 @@ note = """
 Reviewed 2f9a5dba2, 2cadd619c and 08d69abeb on edge against SL-288 design secs. 3, 6 and 7, PHASE-05 through PHASE-07 exit criteria, DEC-424, STD-003 and ADR-001. Traced successful and mandatory-refusal paths, single-snapshot assembly, cross-domain supersession, tombstone revival, cycle split, diagnostics and test oracles. Ran eight existing pure gauge and component tests, all passing. Verified the projection arithmetic independently. The append-panic and filesystem failure scenarios are source-backed inferences and were not exercised through a write. Findings are ready for responder disposition.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Completed the SL-288 PHASE-05 through PHASE-07 review against DEC-424, STD-003, the locked design and phase exit criteria. Verified the F-3 repair at 521146c7f and the earlier F-4 and F-6 repairs at 6312e4757. F-1 and F-2 have verified follow-ups ISS-550 and ISS-551. F-5 remains a verified tolerated test-coverage gap.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-288"
 
@@ -88,7 +95,7 @@ Verified the follow-up disposition. ISS-551 records the lost ReadDir iterator er
 
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "A compare write with no touched value row hides a degraded scan"
 detail = """
@@ -123,6 +130,13 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Contest accepted on evidence: design.md 316-319 says a degraded scan is never answered with nothing, and the outright-scan-failure branch already warns regardless of touched rows. Fixed: disclose renders with no members when nothing is touched, so a clean read stays silent and a degraded read prints the incomplete lead + 'none found among readable entities'. New e2e estimate_write_with_degraded_scan_reports_incomplete (red before, green after) and control estimate_write_with_clean_scan_is_silent. Gate green."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified against 521146c7f. src/commands/compare.rs:391-397 now sends zero touched subjects to render with an empty member list. At :438-457, a keyed unreadable entity yields the incomplete lead and qualified empty result, while the clean control yields no lines. The existing outright scan and ledger failure branches still warn at :374-380. tests/e2e_value_claims.rs:584-642 exercises the original more-work counterexample and a clean control through the actual command with literal stderr expectations. Verification was by source and test inspection within the ledger-only write boundary.
+"""
 
 [[finding]]
 id = "F-4"
