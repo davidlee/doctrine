@@ -189,17 +189,20 @@ prints the names on stderr, after the write's normal stdout line. It prints
 nothing when no such member exists, and only when the check read the whole
 corpus.
 
+An example on a hypothetical corpus. P, Q and R have no human value and no
+agent prior, and an earlier row recorded Q > R:
+
 ```text
-$ doctrine compare record IMP-430 IMP-431 --equal --frame equal-effort
+$ doctrine compare record P Q --equal --frame equal-effort
 compare: captured .doctrine/comparisons/2026-12-04-….toml — session 01a2…
-note: valued by the gauge (no human value in their comparison component): IMP-429, IMP-430
+note: valued by the gauge (no human value in their comparison component): P, Q, R
   calibrate with: doctrine value set <id> <magnitude> --rater human
 ```
 
-In this example IMP-429 is named because an earlier row already linked it to
-IMP-430, so it shares their component. Only a human or pin value calibrates
-a component. An agent value never anchors projection (REV-024), so the hint
-names `--rater human`.
+R is named because the earlier row put it in the same component as Q. An
+item in that component with an agent prior would not be named (DEC-422).
+Only a human or pin value calibrates a component. An agent value never
+anchors projection (REV-024), so the hint names `--rater human`.
 
 "Resolves to the gauge" means `resolve_value_reason` returns `ValueGauge`.
 That is the ladder walk `explain` uses (sec-2). Under DEC-422 an item with
@@ -207,16 +210,22 @@ an agent prior is never named.
 
 ### What a write affects
 
-A write affects value evidence through the rows it adds and the rows it
-retires. Supersession takes effect before domain gating
-(`src/comparison/resolve.rs`). An estimate row can therefore supersede a
-value anchor, and an ordinary-looking row can retire value evidence.
+A write changes value evidence through the rows whose resolution it
+changes, and that is not always the row it names:
+- Supersession takes effect before domain gating
+  (`src/comparison/resolve.rs`), so an estimate row can retire a value
+  anchor.
+- Tombstoning a superseding row (`compare withdraw`) revives the row it had
+  superseded, so a withdrawal can bring a value comparison back.
 
-- **Affected rows:** the row the write appends, plus every row it
-  supersedes, withdraws or tombstones.
-- **Value rows:** affected rows with domain `value`. Priority-domain rows are
-  inert (`InertDomain`) and never count. Estimate rows count only through
-  the value rows they retire.
+No rule based on the verb can see all of these. The two loads (see below)
+can, so the rule compares their results:
+
+- **Affected rows:** every row whose resolution status differs between the
+  before and after pipelines, plus the appended rows. That covers new,
+  superseded, withdrawn, tombstoned and revived rows alike.
+- **Value rows:** affected rows with domain `value`. Priority-domain rows
+  resolve `InertDomain` and never count.
 - **Touched subjects:** the `a` and `b` of every value row. If there are
   none, the disclosure is skipped and prints nothing.
 
@@ -241,7 +250,7 @@ sequenceDiagram
   V->>P: pre = load (with diagnostics)
   V->>W: append rows
   V->>P: post = load (with diagnostics)
-  V->>G: touched subjects, pre, post
+  V->>G: pre, post (touched = rows whose status changed)
   G-->>V: post-gauge members of the pre and post components
   V->>V: print note, plus a coverage warning if either load was degraded
 ```
@@ -261,6 +270,13 @@ pub(crate) fn gauge_members(
     post: &comparison::Pipeline,
     touched: &BTreeSet<String>,
 ) -> Vec<String>;
+
+/// Endpoints of value-domain rows whose resolution differs between `pre`
+/// and `post`, or that `post` alone holds. Pure.
+pub(crate) fn touched_subjects(
+    pre: &comparison::Pipeline,
+    post: &comparison::Pipeline,
+) -> BTreeSet<String>;
 ```
 
 It reads components through one new accessor in `src/comparison/project.rs`.
@@ -280,7 +296,7 @@ pub(crate) fn component_entities(cs: &ConstraintSet, entity: &str) -> BTreeSet<S
 Today's root reload, `load_comparison_pipeline_for_root`
 (`src/priority/graph.rs`), throws away the entity scan's diagnostics. The
 disclosure path does not use it. The shell helper
-`disclose_gauge(root, pre, touched)` (in `src/commands/compare.rs`, which
+`disclose_gauge(root, pre)` (in `src/commands/compare.rs`, which
 `facet.rs` already calls into) scans with a diagnostics vector it keeps.
 
 - If either scan reports unreadable entities, the note leads with
@@ -308,8 +324,10 @@ That predicate is written out four times today: `next`'s rows,
 once this slice adds it. It becomes one named function,
 `channels::rankable(g, k)`, and all four sites call it.
 
-Membership is shared, order is not. `next` orders its set with sequence
-precedence (`after`/`needs`) and breaks ties by score. Elicit keeps its
+Membership is shared, order is not. `next` orders its set by surviving
+`after` (sequence) predecessors, breaking ties by score. (A `needs`
+predecessor that is not terminal blocks its dependent, so the dependent
+never enters the set.) Elicit keeps its
 current order, which is score descending with id as the tiebreak, and takes
 the first `depth`. So elicit's band is not a prefix of `next`'s page. A
 sequenced pair can appear in the opposite order, and that is intended: the
@@ -338,7 +356,7 @@ conflict on a blocked item still needs resolving before it unblocks.
 ### State (inq-5, inq-8)
 
 The state answers one question: does an entry exist that would settle part
-of the *comparison order*?
+of the *evidence-bounded value_dim order*? (Defined below.)
 
 ```rust
 let yielding = entries.iter().any(|e| {
@@ -354,14 +372,33 @@ let state = if yielding {
 };
 ```
 
-**Which order.** `stable` and guaranteed yield refer to the order that the
-active comparison evidence and its anchors determine: the verdict system's
-order. They do not refer to scored `value_dim`. Under DEC-422 the two can
+**Which order.** The verdict system (`query::determined`) compares two items
+by `w_A·v_A − w_B·v_B`, where `w = multiplier × the partner's cost`. The `v`
+values range over every value that the active comparison evidence and its
+anchors still admit. A pair is *determined* when that sign is fixed across
+the whole admitted region. So `stable` and guaranteed yield refer to the
+**evidence-bounded value_dim order**: the order under current multipliers
+and costs, over the values the evidence admits. Three orders need keeping
+apart:
+
+| order | what decides it | used by |
+|---|---|---|
+| raw comparison order | rows and anchors only | nothing on its own |
+| evidence-bounded value_dim order | admitted values × current weights | elicit `stable`, yield |
+| scored order | the resolved point value of each item (sec-2) × weights | `next` |
+
+Example: two items judged equal by a human, anchored at 4, with equal
+multipliers and costs 1 and 2. They tie on raw comparison order, but the
+cheaper one is strictly ahead on evidence-bounded order.
+
+Under DEC-422 the evidence-bounded order and the scored order can also
 differ. Two items judged equal in an anchor-free component keep different
-agent priors, so the scores differ while the comparison order is a
-determined tie. The `stable` footer changes from "value_dim order … is
-stable" to "the comparison order among the current top-K members is
-determined …". SPEC-024's new requirement uses the same wording (sec-5).
+agent priors, so their scores differ while the evidence-bounded order is a
+determined tie. The `stable` footer keeps "value_dim order" and narrows it:
+"the value_dim order the comparison evidence admits (current weights) among
+the current top-K members is determined; scored values may differ where
+agent priors stand in for unanchored values". SPEC-024's new requirement
+uses the same definition (sec-5).
 
 Sizing probes and claim reprobes always have zero yield, so they never set
 `Candidates`. They stay listed. Pending human conflicts are reported beside
@@ -441,7 +478,7 @@ Every active statement of the order is in scope:
 | ADR-015 | §5 explain contract | `explain` names the gauge source, its judgement count and the calibration hint; the gauge appears only when no prior exists |
 | SPEC-024 | Responsibilities (the `effective_raw_value` seam line) | new order |
 | SPEC-024 | "The value derivation and the seam into the priority graph" | new order; the gauge moves out of the projection sentence |
-| REQ-344 | acceptance criteria naming the ladder | new order |
+| REQ-344 | description (its pin … default list) and the acceptance criterion naming the ladder | new order in both; claim-tier order and the Pin/Human anchor gate are untouched |
 | PRD-011 | documentary pointer to the ladder | new order |
 
 The sweep that found these (a text search of `.doctrine`, `install`,
@@ -459,8 +496,10 @@ supersedes them on this point.
 - The queue reports `candidates` only when a comparison or anchor-review
   entry has positive guaranteed yield. Otherwise it reports `stalled` or
   `stable` by pool determinacy.
-- `stable` and yield refer to the order that the active comparison evidence
-  determines, not to scored values.
+- `stable` and yield refer to the evidence-bounded value_dim order: the
+  value_dim order under current multipliers and costs, over the values the
+  active comparison evidence admits. They do not refer to scored point
+  values.
 - Pending human conflicts and sizing debt are disclosed beside the state.
 
 ### What it supersedes
@@ -468,7 +507,7 @@ supersedes them on this point.
 SL-217 rule D15 had two parts. Its precedence rule ("any entries ⇒
 `candidates`") is superseded by the yield rule above. Its stability scope
 ("internal order among current top-K members, not membership") is kept and
-narrowed from `value_dim` order to comparison order. SL-217 is closed. Its
+narrowed to the evidence-bounded value_dim order, with scored values named as a separate order. SL-217 is closed. Its
 design stays as historical provenance and is not edited.
 
 <!-- doctrine:section sec-6 -->
@@ -477,7 +516,7 @@ design stays as historical provenance and is not edited.
 | path | change |
 |---|---|
 | `src/priority/graph.rs` | add `ValueRung` + `value_rung`; `effective_raw_value` reads it (sec-2) |
-| `src/priority/surface.rs` | `resolve_value_reason` reads `value_rung`; add `gauge_members(pre, post, touched)`; `next` rows, `frontier_projections` and `explain`'s `on_frontier` call `channels::rankable` |
+| `src/priority/surface.rs` | `resolve_value_reason` reads `value_rung`; add `touched_subjects(pre, post)` and `gauge_members(pre, post, touched)`; `next` rows, `frontier_projections` and `explain`'s `on_frontier` call `channels::rankable` |
 | `src/priority/channels.rs` | add `rankable` = `actionable && !promoted` |
 | `src/comparison/project.rs` | add `component_entities` over the existing component helpers |
 | `src/priority/elicit.rs` | state rule; `pending_conflicts`; terminal exclusion in the anchor-review and claim-reprobe sources; `SizingInputs` tier map; `SizingTarget.tier`; `claim_tier_label` |
@@ -523,6 +562,9 @@ test.
   endpoint after the write.
 - `estimate_row_superseding_value_anchor_discloses`: the retired value row's
   subject counts as touched.
+- `withdrawing_superseder_revives_value_row_and_discloses`: with a human
+  value on A, A > B and B > C, and C > A held superseded by an estimate row,
+  withdrawing that estimate row revives C > A, and the note names B and C.
 - `priority_domain_write_is_silent`, and
   `estimate_write_without_value_supersession_is_silent`.
 - `gauge_members_skips_prior_bearing_members`, and
@@ -536,8 +578,9 @@ test.
 
 **Elicit (sec-4)**
 - `terminal_item_never_enters_band`, and `promoted_item_never_enters_band`.
-- `band_is_score_ordered_not_sequence_ordered`: a sequenced pair, plus a
-  blocked item with the highest score that stays out of the band.
+- `band_is_score_ordered_not_sequence_ordered`: a pair linked by a surviving
+  `after` edge, plus a blocked item with the highest score that stays out of
+  the band.
 - `terminal_subject_raises_no_anchor_review_or_reprobe`
 - `terminal_target_never_offered`: with only a closed, human-estimated item
   as a target, no probe is offered against it. A live target outside the band
@@ -548,8 +591,12 @@ test.
   (`anchor_review_not_k_gated_…`) keeps asserting its two retained suspects
   (R or S), and now asserts `stable` and `pending_conflicts == 2`. So
   deleting the entries cannot pass the state test.
-- `stable_footer_names_comparison_order`: the ISS-547 shape gives `stable`,
-  and the footer does not claim `value_dim` order.
+- `stable_is_weighted_not_raw`: a human-equal class anchored at 4, with
+  equal multipliers and costs 1 and 2. The pair is determined, with the
+  cheaper item strictly ahead, so it is not a raw-order tie.
+- `stable_footer_scopes_to_admitted_values`: the ISS-547 shape (an equal pair
+  with unequal priors) gives `stable`, and the footer names the
+  evidence-bounded order and the scored-value caveat.
 - `sizing_target_tier_comes_from_estimate_claims`: a target with a human
   estimate claim and no value claim renders `human claim`.
 - `sizing_target_pool_unchanged_under_demote_knob`: through
@@ -558,12 +605,16 @@ test.
   and `pending_conflicts` is present in JSON.
 
 **Goldens.** A golden that moves is reviewed diff by diff, and each moved
-item is classified:
+row is classified:
 - *direct*: its own value source moved from gauge to prior.
-- *downstream*: its leverage or burndown moved because a dependent's or
-  target's value moved.
+- *derived*: its score moved through a term that reads another item's base
+  value, where that item is a direct mover. Such terms include leverage,
+  burndown, and one-hop optionality from referencers.
+- *positional*: only its rank, its page membership or its elicit band
+  membership moved, because a direct or derived mover's score moved.
 
-A moved item that is neither is a defect.
+A moved row that is none of these is a defect. The review names, for each
+row, the direct mover it traces to.
 
 **Live corpus (VA, by agent).** `compare elicit` offers no terminal subject
 or target, and does not say `candidates` over a queue that holds only probes
