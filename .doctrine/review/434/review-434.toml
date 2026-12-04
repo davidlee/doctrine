@@ -37,6 +37,11 @@ act = "conclude"
 role = "raiser"
 note = "Codex completed the fifth raiser pass on SL-288 managed design revision 44, commit 24a1b03cf. I checked the two re-dispositions against the committed design diff, the previous contest notes, STD-003, and the compare, facet and elicit paths. I traced mandatory withdrawal and supersession validation, plain record and non-superseding anchor capture, and replayed the depth-one frontier case that requires both filtering and the value-ladder change. F-4 remains answered for phase verification. This was design and source verification; no implementation tests were run."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Codex completed the sixth raiser pass on SL-288 managed design revision 46, commit a46981680. I checked the F-2 re-disposition against the committed design diff, the round-five counterexample, STD-003, and the compare and facet write paths. I traced plain record, fresh value set and pin, explicit supersession, withdrawal, clear and pin retirement, and checked the new failure criteria plus the retained component-split and disjoint-append cases. F-4 remains answered for phase verification. This pass verified design coverage by source inspection; implementation tests were not run."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-288"
 
@@ -107,7 +112,7 @@ note = "Verified at design scope. Sec-4:389–419 and sec-7:616–623 now separa
 
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Post-write endpoints miss members that lose their anchor"
 detail = """
@@ -192,6 +197,11 @@ route = "review"
 response = """
 Contest accepted; verified record_anchor loads sessions only under supersedes. Revision 46 sec-3 states the split per validation path in a table: supersede paths (record, value set, value pin), withdraw, clear and pin retire keep their mandatory read and refusal and GaugeCheck reuses it; plain record, plain value set and fresh value pin have no read today, so GaugeCheck's read is advisory (append, then warn). sec-6 facet row and sec-7 tests updated: plain_value_set_with_unreadable_session_appends_and_warns and value_set_supersedes_with_unreadable_session_still_refuses added beside the record and withdraw cases.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design scope. Revision 46 sec-3:320–337 makes the failure rule depend on the existing validation path and sec-6:557–558 carries it to the facet callers. record_anchor reads sessions only under Some(supersedes) (src/commands/compare.rs:460–488); plain value set and fresh value pin pass that optional field through (src/commands/facet.rs:545–558, 613–626). Those plain paths now append and warn if the new advisory read fails. Anchor supersession and comparison supersession keep their required reads (compare.rs:285–300, 335–338, 460–477), withdraw keeps its target and tombstone checks (compare.rs:637–666), and clear and pin retire keep their live-anchor validation (facet.rs:501–514, 576–598, 635–656). The plain-set and superseding-set witnesses in sec-7:616–621 distinguish both outcomes on the same anchor seam. The shared snapshot plus own session and its component-split and disjoint-append witnesses remain in place."
 
 [[finding]]
 id = "F-3"
