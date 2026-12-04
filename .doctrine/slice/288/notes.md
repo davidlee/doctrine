@@ -42,6 +42,13 @@ fresh-as-of: 2026-12-04 · plan locked → ready · e82aad5e0
   entity; disclosure split into PHASE-06/07; graph.rs pipeline_from_scan seam;
   disclose returns lines; terminal evidence kept; estimate verbs pinned
   unchanged; phase-wide test-oracle exits.
+- PHASE-02 passes: Sonnet capsule-worker wrote 13 red-first tests (T1;
+  ISS-547 and burndown-prior red on the old ladder with `left: Some(1.0),
+  right: Some(3.0)` and `got 0.666…`, the rest green). pi `implement`
+  (deepseek-flash, 32 requests, ~$0.04) wrote `ValueRung`/`value_rung` and
+  rewired both readers in one pass; misses: a double projection lookup in
+  `value_rung` and a speculative doc paragraph justifying the `PartialEq`
+  derive — both tidied by the sub-orchestrator.
 
 ## Implementation run
 
@@ -68,6 +75,21 @@ Charters: A (PHASE-02), B (03–04), C (05–06), D (07 + Codex code review over
 - **Focused tests:** `cargo test --bin doctrine <filter>`; e2e
   `cargo test --test <file>`.
 
+- **PHASE-02 gate:** `./target/debug/doctrine check gate` exit 0 on the
+  PHASE-02 tree (pre-commit, 2026-12-04): clippy clean, all test targets
+  green, bun bridge 22 pass. EX-6.
+
+## Golden attribution — PHASE-02
+
+No golden row moved. `tests/e2e_priority_golden.rs`, every other `e2e_*golden`
+target and the in-file goldens (incl. `gauge_fed_burndown_golden`) pass
+unedited; `git status` shows no test-data change. Reason: no golden fixture
+puts a value prior (agent or migrated value claim) on a gauge-projected
+member — the fixtures' "agent" rows are order rows, not value claims — so
+the one behaviour change (C-07: prior over gauge in an anchor-free component)
+has no direct mover in them, hence no derived or positional rows. EX-5 holds
+with zero rows to attribute.
+
 ## Autonomy log
 
 - PHASE-01 · REV row for the new SPEC-024 requirement is `introduce FR-005`,
@@ -77,3 +99,18 @@ Charters: A (PHASE-02), B (03–04), C (05–06), D (07 + Codex code review over
   first … unanchored fallback reproduces this same default") is slightly stale
   under the new order; outside sec-5, so not in REV-077. User approved REV-077
   as-is · for `/reconcile` · deferred.
+- PHASE-02 · `effective_raw_value_provenance_chain_authored_over_projected_over_gauge_over_default`
+  left unedited: it holds no prior, so it never pinned gauge-over-prior and
+  passes under the new order; no other test pinned the old order (EX-2) ·
+  sketch expected an update · decided.
+- PHASE-02 · the ISS-547 "agent claim" reason check lives in a sibling test
+  `surface::iss547_equal_pair_reasons_are_agent_claims` (red-first too), not
+  inside the graph.rs test: graph tests reaching up into `surface` would
+  invert ADR-001 layering · test placement · decided.
+- PHASE-02 · ISS-547 / anchored-chain fixtures duplicated in graph.rs and
+  surface.rs test modules (graph's `mod tests` is private); a shared
+  `#[cfg(test)]` priority fixture module would dedupe ~5 row builders · out of
+  phase file set · deferred (candidate backlog chore).
+- PHASE-02 · `ValueRung` derives `PartialEq` so the unread `Projected.provenance`
+  field (design sketch keeps it) does not trip denied `dead_code` · lint
+  accommodation · decided.

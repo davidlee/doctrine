@@ -148,32 +148,101 @@ pub(crate) fn authored_est_cost(bounds: (f64, f64), ec: &config::EstimateCost) -
 /// an authored value (incl. < 1.0 and 0.0) is returned untouched.
 pub(crate) const DEFAULT_VALUE: f64 = 1.0;
 
-/// Single definition of an entity's value for priority purposes — the SL-220
-/// evidence ladder (design §3, RFC-020 T3; first hit wins):
+/// One rung of the value ladder — the classification [`value_rung`] returns.
+///
+/// The two claim rungs carry the resolved claim (read `.operative` for the
+/// scalar); the two projection rungs carry the scalar alone, with provenance
+/// already folded in (`Projected` = `Authored`/`Projected` provenance,
+/// `Gauge` = the gauge's own rung). `provenance` has no live reader yet; the
+/// `PartialEq` derive keeps it from tripping the crate's denied `dead_code`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum ValueRung<'a> {
+    Anchored(&'a comparison::ResolvedClaim),
+    Projected {
+        value: f64,
+        provenance: comparison::ValueProvenance,
+    },
+    Prior(&'a comparison::ResolvedClaim),
+    Gauge {
+        value: f64,
+    },
+}
+
+/// The value ladder (ADR-015 §1 as amended by SL-288's REV-077 / DEC-422):
+/// first hit wins.
+///
+/// 1. anchored claim (Pin/Human) — row-less included (scope R1);
+/// 2. projection with `Authored` or `Projected` provenance;
+/// 3. agent, then migrated prior (the tier contest is already resolved by the
+///    claims pass);
+/// 4. projection with `Gauge` provenance — a placement convention, not
+///    evidence, so it sits BELOW the priors (SL-288's one behaviour change);
+/// 5. no rung (`None`).
+///
+/// Pure: no IO, no config. `claims` is `None` for a kind whose claims are
+/// scoring-inert (the D7 consumption gate): such a kind reads only the
+/// projection rungs. The transitional unmigrated `[value]` facet rung was
+/// deleted at PHASE-09. Both readers ([`effective_raw_value`] and
+/// `surface::resolve_value_reason`) map the rung this returns; neither walks
+/// the ladder itself.
+pub(crate) fn value_rung<'a>(
+    canonical: &str,
+    projection: &comparison::Projection,
+    claims: Option<&'a comparison::ClaimResolution>,
+) -> Option<ValueRung<'a>> {
+    use comparison::ValueProvenance as P;
+    // Rung 1: an anchored claim (Pin/Human) — row-less included (scope R1).
+    if let Some(claim) = claims.and_then(|c| c.anchored.get(canonical)) {
+        return Some(ValueRung::Anchored(claim));
+    }
+    let projected = projection.get(canonical).copied();
+    // Rung 2: the projection, evidence provenances only (gauge excluded).
+    if let Some((value, provenance @ (P::Authored | P::Projected))) = projected {
+        return Some(ValueRung::Projected { value, provenance });
+    }
+    // Rung 3: the below-projection priors (agent, then migrated).
+    if let Some(claim) = claims.and_then(|c| c.priors.get(canonical)) {
+        return Some(ValueRung::Prior(claim));
+    }
+    // Rung 4: the gauge (SL-288: moved below the priors).
+    match projected {
+        Some((value, P::Gauge)) => Some(ValueRung::Gauge { value }),
+        Some((_, P::Authored | P::Projected)) | None => None,
+    }
+}
+
+/// Single definition of an entity's value for priority purposes — the value
+/// ladder (design §3, RFC-020 T3; ADR-015 §1 as amended by SL-288's REV-077,
+/// DEC-422; first hit wins):
 ///
 /// 1. **Anchored claim** — [`ClaimResolution`]`.anchored` (Pin or Human tier,
 ///    conflict means included). Wins outright; the same tiers shape projection
 ///    via `anchor_map()` — the two seams the authored facet used to occupy,
 ///    now with provenance. Read DIRECTLY (scope R1): a row-less human claim
 ///    still wins here even though compile's row-gating drops its anchor.
-/// 2. **Comparison projection** — unchanged machinery (`Projected` OR its
-///    `Gauge` sub-tier, SL-213 D11: value multiplies, never divides); anchors
-///    are claim-derived only since the flip.
-/// 3. **Agent-tier prior**, then 4. **Migrated-tier prior** — one `priors`
-///    lookup (the D4 split routes both around the constraint layer; the
-///    within-map tier contest is already resolved by the claims pass,
-///    agent > migrated).
-/// 5. **Unmigrated `[value]` facet** (transitional, D6) — consulted only when
-///    ZERO unlensed claim rows exist for the item (structural here: `anchored`
-///    and `priors` both missed; lensed partitions are inert, D5). The
-///    `UnmigratedFacet` finding fires on facet PRESENCE, not this rung's
-///    consumption (RV-278 F-4 — a facet shadowed by projection is still debt).
-/// 6. **`DEFAULT_VALUE`** for a value-bearing kind; any other valueless kind
+/// 2. **Comparison projection**, `Authored` or `Projected` provenance only —
+///    unchanged machinery (SL-213 D11: value multiplies, never divides);
+///    anchors are claim-derived only since the flip.
+/// 3. **Agent-tier prior**, then **Migrated-tier prior** — one `priors` lookup
+///    (the D4 split routes both around the constraint layer; the within-map
+///    tier contest is already resolved by the claims pass, agent > migrated).
+/// 4. **Gauge projection** — SL-288 moved the gauge OUT of rung 2 and BELOW
+///    the priors (DEC-422): it is a placement convention, not evidence, so an
+///    authored agent/migrated magnitude outranks it. Only a member carrying no
+///    prior reads it.
+/// 5. **`DEFAULT_VALUE`** for a value-bearing kind; any other valueless kind
 ///    (records, governance, REV) is None.
+///
+/// The rung itself is chosen by [`value_rung`] — the ONE ladder walk, shared
+/// with `surface::resolve_value_reason` (SL-288); this function only maps a
+/// rung to its scalar. The transitional unmigrated `[value]` facet rung was
+/// deleted at PHASE-09 (the `UnmigratedFacet` finding fires on facet PRESENCE,
+/// not on consumption — RV-278 F-4).
 ///
 /// Consumption gate (D7): the claim rungs read only for value-bearing kinds —
 /// a scoring-inert subject's claims resolve normally but nothing consumes
-/// them. The facet/projection rungs keep their pre-flip kind behaviour
+/// them (`claims` is `None` here, so such a kind reads the projection rungs
+/// alone). The projection rungs keep their pre-flip kind behaviour
 /// bit-for-bit (the caller contract). Empty `claims` + empty `projected` ⇒
 /// bitwise-identical to the pre-SL-213 two-tier resolution (the
 /// behaviour-preservation gate). Consumed by `base_score`'s `value_dim` AND
@@ -187,17 +256,12 @@ fn effective_raw_value(
 ) -> Option<f64> {
     let value_bearing = crate::kinds::is_value_bearing(kind.prefix);
     let canonical = key.canonical();
-    // Rungs 1 / 3–4 (D7 consumption gate: claims feed scored kinds only).
-    let claim_rung = |map: &BTreeMap<String, comparison::ResolvedClaim>| -> Option<f64> {
-        if !value_bearing {
-            return None;
-        }
-        map.get(&canonical).map(|c| c.operative)
-    };
-    claim_rung(&claims.anchored)
-        .or_else(|| projected.get(&canonical).map(|&(v, _)| v))
-        .or_else(|| claim_rung(&claims.priors))
-        .or_else(|| value_bearing.then_some(DEFAULT_VALUE))
+    // The ladder is walked once, in `value_rung`; this maps its rung.
+    match value_rung(&canonical, projected, value_bearing.then_some(claims)) {
+        Some(ValueRung::Anchored(claim) | ValueRung::Prior(claim)) => Some(claim.operative),
+        Some(ValueRung::Projected { value, .. } | ValueRung::Gauge { value }) => Some(value),
+        None => value_bearing.then_some(DEFAULT_VALUE),
+    }
 }
 
 /// The per-entity tag multiplier term: `(1.0 + Σ(tag_coeff − 1.0)).max(0.0)` —
@@ -4304,5 +4368,339 @@ mod tests {
         };
         let text = comparison::to_toml(&session).unwrap();
         write(root, ".doctrine/comparisons/2026-07-16-v1.toml", &text);
+    }
+
+    // ── SL-288 PHASE-02: the value ladder — gauge below the agent prior ──
+    //
+    // Every expected value below is stated independently (a literal or a
+    // hand-derived expression), never as a comparison of two code outputs.
+
+    /// The registered kind descriptor for `prefix`.
+    fn kind_of(prefix: &str) -> &'static entity::Kind {
+        crate::kinds::KINDS
+            .iter()
+            .find(|k| k.kind.prefix == prefix)
+            .map(|k| k.kind)
+            .unwrap_or_else(|| panic!("{prefix} in KINDS"))
+    }
+
+    /// The value-domain pipeline over the corpus at `root` (scan → resolve →
+    /// compile → project), exactly as `build` loads it.
+    fn pipeline_of(root: &Path) -> comparison::Pipeline {
+        let scanned =
+            relation_graph::scan_entities(root, &mut vec![], ScanMode::default()).unwrap();
+        load_comparison_pipeline(root, &scanned, &config::load(root)).unwrap()
+    }
+
+    /// `effective_raw_value` for `prefix`-`id` over a loaded pipeline's own
+    /// projection and claims.
+    fn raw_value_in(pipeline: &comparison::Pipeline, prefix: &'static str, id: u32) -> Option<f64> {
+        effective_raw_value(
+            kind_of(prefix),
+            &no_est_facets(),
+            key(prefix, id),
+            &pipeline.value.projection,
+            &pipeline.value_claims,
+        )
+    }
+
+    /// One value-domain order row in the equal-effort frame (`a` vs `b`).
+    fn value_order_row(
+        uid: &str,
+        a: &str,
+        b: &str,
+        response: comparison::Response,
+        rater: comparison::RaterKind,
+    ) -> comparison::Judgement {
+        comparison::Judgement {
+            uid: uid.to_string(),
+            seq: 0,
+            a: a.to_string(),
+            b: Some(b.to_string()),
+            response: Some(response),
+            domain: comparison::DOMAIN_VALUE.to_string(),
+            frame: comparison::FRAME_EQUAL_EFFORT.to_string(),
+            form: comparison::RowForm::Order,
+            magnitude: None,
+            supersedes: None,
+            lens: None,
+            rater,
+            by: None,
+            note: None,
+            date: Some("2026-07-16".to_string()),
+            observed_at: None,
+            basis: None,
+            est_lower: None,
+            est_upper: None,
+            admission: None,
+        }
+    }
+
+    /// ISS-547 fixture: ISS-001 and ISS-002 judged EQUAL by a human, each
+    /// carrying an AGENT value claim (3.0 and 2.0) — no human or pin value
+    /// anywhere, so the pair is an anchor-free component on the gauge.
+    fn seed_equal_pair_with_priors(root: &Path) {
+        use comparison::{RaterKind, Response};
+        seed_issue(root, 1, "open", "", "");
+        seed_issue(root, 2, "open", "", "");
+        write_value_claim_session(
+            root,
+            vec![
+                value_order_row(
+                    "eq",
+                    "ISS-001",
+                    "ISS-002",
+                    Response::Equal,
+                    RaterKind::Human,
+                ),
+                claim_anchor("p1", "ISS-001", 3.0, RaterKind::Agent, false),
+                claim_anchor("p2", "ISS-002", 2.0, RaterKind::Agent, false),
+            ],
+        );
+    }
+
+    /// Anchored-component fixture: ISS-001 carries a human claim of 4.0 and
+    /// beats ISS-002 (human order row), which beats ISS-003 (agent order
+    /// row). The two unanchored members each also carry an agent prior
+    /// (9.0 and 8.0) that must lose to the projection.
+    ///
+    /// Projection by hand (`project.rs` P4/P6, `gauge_step` 0.25):
+    /// ISS-003 is the sink under ceiling 4.0, two steps up (down = up = 2):
+    /// synthetic floor 4.0 - 0.25 * (2 + 1) = 3.25, value
+    /// 3.25 + (4.0 - 3.25) / (2 + 1) = 3.5. ISS-002 then has floor 3.5 and
+    /// ceiling 4.0 one step up: 3.5 + (4.0 - 3.5) / (1 + 1) = 3.75.
+    fn seed_anchored_chain_with_priors(root: &Path) {
+        use comparison::{RaterKind, Response};
+        for id in 1..=3 {
+            seed_issue(root, id, "open", "", "");
+        }
+        write_value_claim_session(
+            root,
+            vec![
+                claim_anchor("h1", "ISS-001", 4.0, RaterKind::Human, false),
+                value_order_row(
+                    "o1",
+                    "ISS-001",
+                    "ISS-002",
+                    Response::PreferA,
+                    RaterKind::Human,
+                ),
+                value_order_row(
+                    "o2",
+                    "ISS-002",
+                    "ISS-003",
+                    Response::PreferA,
+                    RaterKind::Agent,
+                ),
+                claim_anchor("p2", "ISS-002", 9.0, RaterKind::Agent, false),
+                claim_anchor("p3", "ISS-003", 8.0, RaterKind::Agent, false),
+            ],
+        );
+    }
+
+    fn is_gauge(pipeline: &comparison::Pipeline, canonical: &str) -> bool {
+        matches!(
+            pipeline.value.projection.get(canonical),
+            Some((_, comparison::ValueProvenance::Gauge))
+        )
+    }
+
+    /// ISS-547: two items a human judged equal, each with an agent claim, sit
+    /// in an anchor-free component. The gauge is a placeholder, not evidence,
+    /// so each resolves to its own prior (3.0 and 2.0), not to the shared
+    /// gauge (1.0 for an equal-merged singleton class).
+    #[test]
+    fn iss547_equal_pair_with_priors_resolves_to_priors() {
+        let dir = tmp();
+        let root = dir.path();
+        seed_equal_pair_with_priors(root);
+        let pipeline = pipeline_of(root);
+
+        // Precondition: no human or pin value claim; both sit on the gauge.
+        for canonical in ["ISS-001", "ISS-002"] {
+            assert!(
+                !pipeline.value_claims.anchored.contains_key(canonical),
+                "{canonical}: no human or pin value claim in the component"
+            );
+            assert!(
+                is_gauge(&pipeline, canonical),
+                "{canonical} projects on the gauge"
+            );
+            assert!(
+                pipeline.value_claims.priors.contains_key(canonical),
+                "{canonical} carries an agent prior"
+            );
+        }
+
+        // The agent claims, not the gauge.
+        assert_eq!(raw_value_in(&pipeline, "ISS", 1), Some(3.0));
+        assert_eq!(raw_value_in(&pipeline, "ISS", 2), Some(2.0));
+
+        // Scoring agrees: value_dim = value / est_cost (bare anchor 1.0).
+        let pg = build(root).unwrap();
+        assert!((pg.attrs[&key("ISS", 1)].base_score.value_dim - 3.0).abs() < 1e-9);
+        assert!((pg.attrs[&key("ISS", 2)].base_score.value_dim - 2.0).abs() < 1e-9);
+    }
+
+    /// An anchor-free component member WITHOUT a prior resolves to the gauge:
+    /// the two-node chain spreads to 4/3 (winner) and 2/3 (loser) of
+    /// `DEFAULT_VALUE` (`s1_chain8_gauge`'s two-node case: 2 * 1.0 * (h+1)/(H+2)
+    /// with H = 1: winner h=1 -> 4/3, loser h=0 -> 2/3).
+    #[test]
+    fn gauge_member_without_prior_resolves_to_gauge() {
+        let dir = tmp();
+        let root = dir.path();
+        seed_issue(root, 1, "open", "", "");
+        seed_issue(root, 2, "open", "", "");
+        write_comparison_session(root, "ISS-001", "ISS-002");
+        let pipeline = pipeline_of(root);
+        assert!(pipeline.value_claims.anchored.is_empty());
+        assert!(pipeline.value_claims.priors.is_empty());
+        assert!(is_gauge(&pipeline, "ISS-001") && is_gauge(&pipeline, "ISS-002"));
+
+        let winner = raw_value_in(&pipeline, "ISS", 1).unwrap();
+        let loser = raw_value_in(&pipeline, "ISS", 2).unwrap();
+        assert!(
+            (winner - 4.0 / 3.0).abs() < 1e-9,
+            "winner gauge 4/3, got {winner}"
+        );
+        assert!(
+            (loser - 2.0 / 3.0).abs() < 1e-9,
+            "loser gauge 2/3, got {loser}"
+        );
+    }
+
+    /// In an ANCHORED component the projection outranks an agent prior
+    /// (unchanged by SL-288): ISS-002 resolves to its projection 3.75 and
+    /// ISS-003 to 3.5 (derivations on [`seed_anchored_chain_with_priors`]),
+    /// not to their priors 9.0 and 8.0; the human claim wins at its own rung.
+    #[test]
+    fn projected_member_outranks_prior() {
+        let dir = tmp();
+        let root = dir.path();
+        seed_anchored_chain_with_priors(root);
+        let pipeline = pipeline_of(root);
+        assert!(pipeline.value_claims.anchored.contains_key("ISS-001"));
+        assert!(pipeline.value_claims.priors.contains_key("ISS-002"));
+        assert!(
+            !is_gauge(&pipeline, "ISS-002"),
+            "anchored component: not the gauge"
+        );
+
+        assert_eq!(raw_value_in(&pipeline, "ISS", 1), Some(4.0));
+        let second = raw_value_in(&pipeline, "ISS", 2).unwrap();
+        let third = raw_value_in(&pipeline, "ISS", 3).unwrap();
+        assert!(
+            (second - 3.75).abs() < 1e-9,
+            "ISS-002 projects to 3.75, got {second}"
+        );
+        assert!(
+            (third - 3.5).abs() < 1e-9,
+            "ISS-003 projects to 3.5, got {third}"
+        );
+    }
+
+    /// Burndown reads the same ladder: ISS-001 sits on the gauge (4/3) but
+    /// carries an agent prior of 3.0, so its raw value is 3.0. A done slice
+    /// with value 2/3 fulfils it: delivered = 2/3, r = (2/3) / 3 = 2/9,
+    /// score = value_dim * (1 - r) = 3.0 * 7/9 = 7/3. (On the old ladder the
+    /// gauge gave r = 1/2 and a score of 2/3.)
+    #[test]
+    fn burndown_delivered_value_uses_prior_over_gauge() {
+        let dir = tmp();
+        let root = dir.path();
+        seed_issue(root, 1, "open", "", "");
+        seed_issue(root, 2, "open", "", "");
+        write_comparison_session(root, "ISS-001", "ISS-002");
+        write_value_claim_session(
+            root,
+            vec![claim_anchor(
+                "p1",
+                "ISS-001",
+                3.0,
+                comparison::RaterKind::Agent,
+                false,
+            )],
+        );
+        write(
+            root,
+            ".doctrine/slice/001/slice-001.toml",
+            "id = 1\nslug = \"s\"\ntitle = \"S\"\nstatus = \"done\"\n\
+             created = \"2026-01-01\"\nupdated = \"2026-01-01\"\n\
+             [[relation]]\nlabel = \"fulfils\"\ntarget = \"ISS-001\"\n",
+        );
+        write(root, ".doctrine/slice/001/slice-001.md", "scope\n");
+        write_value_anchor(root, "fv-sl1", "SL-001", 2.0 / 3.0);
+
+        let pg = build(root).unwrap();
+        let score = pg.score[&key("ISS", 1)];
+        assert!(
+            (score - 7.0 / 3.0).abs() < 1e-9,
+            "prior-fed burndown: 3.0 * (1 - 2/9) = 7/3, got {score}"
+        );
+        // The un-fulfilled loser is untouched: gauge 2/3.
+        assert!((pg.score[&key("ISS", 2)] - 2.0 / 3.0).abs() < 1e-9);
+    }
+
+    /// Caller contract, scoring row 1: a value-bearing item with no evidence
+    /// scores at `DEFAULT_VALUE` (literal 1.0).
+    #[test]
+    fn default_scores_without_evidence() {
+        let dir = tmp();
+        let root = dir.path();
+        seed_issue(root, 1, "open", "", "");
+        let pipeline = pipeline_of(root);
+        assert!(pipeline.value.projection.is_empty() && pipeline.value_claims.priors.is_empty());
+        assert_eq!(raw_value_in(&pipeline, "ISS", 1), Some(1.0));
+        let pg = build(root).unwrap();
+        assert!((pg.attrs[&key("ISS", 1)].base_score.value_dim - 1.0).abs() < 1e-9);
+    }
+
+    /// Caller contract, scoring row 2: a scoring-inert kind (REV: work-like,
+    /// not value-bearing) with a projection entry scores from it (2.5); an
+    /// inert kind with only a claim yields None — the claim exists (verbs
+    /// refuse inert kinds at capture, so it is built directly) but scoring
+    /// ignores it, and the projection still wins when both exist.
+    #[test]
+    fn inert_projection_scores() {
+        let rev = kind_of("REV");
+        let rev1 = key("REV", 1);
+        assert!(!crate::kinds::is_value_bearing("REV"));
+        let none = comparison::ClaimResolution::default();
+        let mut projected = ValueProjection::new();
+        projected.insert(
+            rev1.canonical(),
+            (2.5, comparison::ValueProvenance::Projected),
+        );
+        assert_eq!(
+            effective_raw_value(rev, &no_est_facets(), rev1, &projected, &none),
+            Some(2.5),
+            "inert kind scores from its projection"
+        );
+
+        let inert_claim = claims_of(&[claim_anchor(
+            "c1",
+            "REV-001",
+            7.0,
+            comparison::RaterKind::Human,
+            false,
+        )]);
+        assert_eq!(inert_claim.anchored["REV-001"].operative, 7.0);
+        assert_eq!(
+            effective_raw_value(
+                rev,
+                &no_est_facets(),
+                rev1,
+                &ValueProjection::new(),
+                &inert_claim
+            ),
+            None,
+            "inert claim alone: scoring ignores it, no default for an inert kind"
+        );
+        assert_eq!(
+            effective_raw_value(rev, &no_est_facets(), rev1, &projected, &inert_claim),
+            Some(2.5),
+            "inert claim never outranks the projection"
+        );
     }
 }

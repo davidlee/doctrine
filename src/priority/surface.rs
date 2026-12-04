@@ -934,10 +934,12 @@ pub(crate) fn value_source_reason(
     resolve_value_reason(pipeline, &key.canonical())
 }
 
-/// The kind-AGNOSTIC value ladder resolver (SL-220 PHASE-06, design §3/§6) —
-/// resolves one canonical id's value-source `ReasonKind` from the comparison
-/// pipeline alone, with the entity's `[value]` facet magnitude as the rung-5
-/// fallback. The SINGLE ladder walk shared by the graph-gated
+/// The kind-AGNOSTIC value-source resolver (SL-220 PHASE-06, design §3/§6;
+/// reduced to a rung→`ReasonKind` map by SL-288) — resolves one canonical id's
+/// value-source `ReasonKind` from the comparison pipeline alone. The ladder's
+/// ORDER lives in [`graph::value_rung`] (ADR-015 §1 as amended by SL-288's
+/// REV-077, DEC-422); this function only maps the rung that classifier chose,
+/// so the two readers cannot drift. Shared by the graph-gated
 /// [`value_source_reason`] (rows/explain, value-bearing kinds only) and `show`'s
 /// pipeline-only resolver (design §6 — `ClaimResolution` captures claims for
 /// EVERY subject including non-scored kinds, D7, so a record's human claim
@@ -947,54 +949,52 @@ pub(crate) fn resolve_value_reason(
     pipeline: &comparison::Pipeline,
     canonical: &str,
 ) -> Option<ReasonKind> {
-    let claims = &pipeline.value_claims;
-    // Rung 1: an anchored claim (Pin/Human) — row-less included (scope R1).
-    if let Some(claim) = claims.anchored.get(canonical) {
-        let conflict = anchor_conflict_citation(&pipeline.value.constraint_set, canonical);
-        return Some(claim_reason(claim, conflict));
+    match graph::value_rung(
+        canonical,
+        &pipeline.value.projection,
+        Some(&pipeline.value_claims),
+    )? {
+        // An anchored claim (Pin/Human) — row-less included (scope R1).
+        graph::ValueRung::Anchored(claim) => {
+            let conflict = anchor_conflict_citation(&pipeline.value.constraint_set, canonical);
+            Some(claim_reason(claim, conflict))
+        }
+        // A below-projection prior (agent, then migrated — the within-map
+        // contest is already resolved by the claims pass). Priors never anchor
+        // compile (D4), so no anchor-conflict citation.
+        graph::ValueRung::Prior(claim) => Some(claim_reason(claim, Vec::new())),
+        // An authored/interpolated projection (anchors claim-derived post-flip).
+        graph::ValueRung::Projected { value, .. } => {
+            let (lower, upper) = class_bounds(&pipeline.value.constraint_set, canonical);
+            let counts = class_rater_counts(pipeline, canonical);
+            Some(ReasonKind::ValueProjected {
+                value,
+                lower,
+                upper,
+                human: counts.human,
+                agent: counts.agent,
+            })
+        }
+        // The gauge — SL-288 moved it below the priors.
+        graph::ValueRung::Gauge { value } => {
+            let counts = class_rater_counts(pipeline, canonical);
+            Some(ReasonKind::ValueGauge {
+                value,
+                judgements: counts.total(),
+            })
+        }
     }
-    // Rung 2: the comparison projection (anchors claim-derived post-flip).
-    if let Some(&(value, provenance)) = pipeline.value.projection.get(canonical) {
-        return Some(match provenance {
-            comparison::ValueProvenance::Authored | comparison::ValueProvenance::Projected => {
-                let (lower, upper) = class_bounds(&pipeline.value.constraint_set, canonical);
-                let counts = class_rater_counts(pipeline, canonical);
-                ReasonKind::ValueProjected {
-                    value,
-                    lower,
-                    upper,
-                    human: counts.human,
-                    agent: counts.agent,
-                }
-            }
-            comparison::ValueProvenance::Gauge => {
-                let counts = class_rater_counts(pipeline, canonical);
-                ReasonKind::ValueGauge {
-                    value,
-                    judgements: counts.total(),
-                }
-            }
-        });
-    }
-    // Rungs 3–4: the below-projection priors (agent, then migrated — the
-    // within-map contest is already resolved by the claims pass).
-    if let Some(claim) = claims.priors.get(canonical) {
-        // Priors never anchor compile (D4) — no anchor-conflict citation.
-        return Some(claim_reason(claim, Vec::new()));
-    }
-    // Rung 5 (authored `[value]` facet) deleted at PHASE-09.
-    None
 }
 
 /// The impure `show` value-line helper (SL-220 PHASE-06, design §6) — the ONE
 /// scan-threading seam every entity `show` shell calls, dissolving the former
 /// nine-fold `format_value_normal` duplication. Loads the comparison pipeline,
-/// walks the ladder for `canonical` (with the entity's own `[value]` facet as
-/// the rung-5 fallback), and renders the resolved provenance line. `kind` is the
-/// entity kind prefix — a non-value-bearing kind (record/governance/REV) still
-/// renders its captured claim, annotated `scoring-inert` (D7). `Ok(None)` ⇔ no
-/// evidence at any rung (the line is omitted — matching today's absent-facet
-/// behaviour, never the `1.0` default).
+/// resolves `canonical`'s value-source rung (via [`resolve_value_reason`], whose
+/// ladder lives in [`graph::value_rung`]), and renders the resolved provenance
+/// line. `kind` is the entity kind prefix — a non-value-bearing kind
+/// (record/governance/REV) still renders its captured claim, annotated
+/// `scoring-inert` (D7). `Ok(None)` ⇔ no evidence at any rung (the line is
+/// omitted — never the `1.0` default).
 pub(crate) fn show_value_line(
     root: &Path,
     canonical: &str,
@@ -2841,5 +2841,306 @@ mod tests {
             ),
             "line 2 discloses gauge separately — never implies it fed the divisor: {frag}"
         );
+    }
+
+    // ── SL-288 PHASE-02: value-ladder readers (reason + show) ─────────────
+    //
+    // Expected values are stated independently — literals or hand-derived —
+    // never by comparing two outputs of the code under test.
+
+    /// One value-domain row (2026-07-16): an equal-effort order row when `b`
+    /// is given (`response` is then required), else a value-anchor claim of
+    /// `magnitude`.
+    fn value_row(
+        uid: &str,
+        a: &str,
+        b: Option<(&str, crate::comparison::Response)>,
+        magnitude: Option<f64>,
+        rater: crate::comparison::RaterKind,
+    ) -> crate::comparison::Judgement {
+        use crate::comparison::{
+            DOMAIN_VALUE, FRAME_EQUAL_EFFORT, FRAME_VALUE_ANCHOR, Judgement, RowForm,
+        };
+        let (b, response) = match b {
+            Some((b, r)) => (Some(b.to_string()), Some(r)),
+            None => (None, None),
+        };
+        let is_order = b.is_some();
+        Judgement {
+            uid: uid.to_string(),
+            seq: 0,
+            a: a.to_string(),
+            b,
+            response,
+            domain: DOMAIN_VALUE.to_string(),
+            frame: if is_order {
+                FRAME_EQUAL_EFFORT
+            } else {
+                FRAME_VALUE_ANCHOR
+            }
+            .to_string(),
+            form: if is_order {
+                RowForm::Order
+            } else {
+                RowForm::Anchor
+            },
+            magnitude,
+            supersedes: None,
+            lens: None,
+            rater,
+            by: None,
+            note: None,
+            date: Some("2026-07-16".to_string()),
+            observed_at: None,
+            basis: None,
+            est_lower: None,
+            est_upper: None,
+            admission: None,
+        }
+    }
+
+    /// Write `rows` as one value-domain session.
+    fn write_value_rows(root: &Path, rows: Vec<crate::comparison::Judgement>) {
+        let session = crate::comparison::ComparisonSession {
+            schema: crate::comparison::COMPARISON_SCHEMA.to_string(),
+            version: crate::comparison::COMPARISON_VERSION,
+            session: crate::comparison::SessionHeader {
+                uid: "vr".to_string(),
+                date: "2026-07-16".to_string(),
+                audience: None,
+            },
+            judgements: rows,
+            tombstones: Vec::new(),
+        };
+        let text = crate::comparison::to_toml(&session).unwrap();
+        write(root, ".doctrine/comparisons/2026-07-16-vr.toml", &text);
+    }
+
+    fn pipeline_at(root: &Path) -> comparison::Pipeline {
+        let scanned =
+            relation_graph::scan_entities(root, &mut vec![], ScanMode::default()).unwrap();
+        graph::load_comparison_pipeline(root, &scanned, &crate::priority::config::load(root))
+            .unwrap()
+    }
+
+    /// The rows/explain value reason for `id` (value-bearing kinds only).
+    fn rows_value_reason(root: &Path, id: &str) -> Option<ReasonKind> {
+        let g = build(root).unwrap();
+        value_source_reason(&g, parse_key(id).unwrap(), &pipeline_at(root))
+    }
+
+    /// ISS-547: ISS-001 and ISS-002 judged EQUAL by a human, each with an
+    /// agent value claim (3.0, 2.0); no human or pin value anywhere.
+    fn seed_equal_pair_with_priors(root: &Path) {
+        use crate::comparison::{RaterKind, Response};
+        seed_issue(root, 1, "open", "", &[]);
+        seed_issue(root, 2, "open", "", &[]);
+        write_value_rows(
+            root,
+            vec![
+                value_row(
+                    "eq",
+                    "ISS-001",
+                    Some(("ISS-002", Response::Equal)),
+                    None,
+                    RaterKind::Human,
+                ),
+                value_row("p1", "ISS-001", None, Some(3.0), RaterKind::Agent),
+                value_row("p2", "ISS-002", None, Some(2.0), RaterKind::Agent),
+            ],
+        );
+    }
+
+    /// Caller contract, rows/explain row 3 and show row 3: a value-bearing
+    /// item with no evidence has no reason (it still scores at the default).
+    #[test]
+    fn default_has_no_reason_line() {
+        let dir = tmp();
+        let root = dir.path();
+        seed_issue(root, 1, "open", "", &[]);
+        assert!(rows_value_reason(root, "ISS-001").is_none(), "rows/explain");
+        assert!(
+            resolve_value_reason(&pipeline_at(root), "ISS-001").is_none(),
+            "show"
+        );
+    }
+
+    /// Caller contract, rows/explain row 2: an inert kind (REV) with a
+    /// readable projection gets no rows/explain reason. The projection exists
+    /// (gauge 4/3 for the winner of a two-node chain); only the gate hides it.
+    #[test]
+    fn inert_projection_has_no_reason() {
+        use crate::comparison::{RaterKind, Response};
+        let dir = tmp();
+        let root = dir.path();
+        write_value_rows(
+            root,
+            vec![value_row(
+                "o1",
+                "REV-001",
+                Some(("REV-002", Response::PreferA)),
+                None,
+                RaterKind::Agent,
+            )],
+        );
+        let pipeline = pipeline_at(root);
+        assert!(
+            pipeline.value.projection.contains_key("REV-001"),
+            "precondition"
+        );
+        let g = build(root).unwrap();
+        let key = EntityKey {
+            prefix: "REV",
+            id: 1,
+        };
+        assert!(value_source_reason(&g, key, &pipeline).is_none());
+    }
+
+    /// Caller contract, show row 2: `show` renders a captured claim on an
+    /// inert kind, annotated `scoring-inert`. Human claim of 7.0 on REV-001
+    /// (verbs refuse inert kinds, so the row is written directly), unit
+    /// "pts", dated 2026-07-16, no author.
+    #[test]
+    fn show_annotates_inert_claim() {
+        use crate::comparison::RaterKind;
+        let dir = tmp();
+        let root = dir.path();
+        write_value_rows(
+            root,
+            vec![value_row(
+                "c1",
+                "REV-001",
+                None,
+                Some(7.0),
+                RaterKind::Human,
+            )],
+        );
+        assert_eq!(
+            value_line_from_pipeline(&pipeline_at(root), "REV-001", "REV", "pts").as_deref(),
+            Some("value: 7.0 pts (human claim, 2026-07-16) — scoring-inert (REV kind)")
+        );
+    }
+
+    /// Caller contract, show row 3: no evidence, no line — never the default.
+    #[test]
+    fn show_omits_value_line_without_evidence() {
+        let dir = tmp();
+        let root = dir.path();
+        seed_issue(root, 1, "open", "", &[]);
+        assert_eq!(
+            value_line_from_pipeline(&pipeline_at(root), "ISS-001", "ISS", "pts"),
+            None
+        );
+    }
+
+    /// The reason payloads the ladder change must not disturb.
+    #[test]
+    fn reason_payloads_preserved() {
+        use crate::comparison::{RaterKind, Response};
+        // (a) Anchored component: ISS-001 human claim 4.0 > ISS-002 (human
+        // row) > ISS-003 (agent row). ISS-002 projects to 3.75 (derivation:
+        // graph tests, `seed_anchored_chain_with_priors`), bounded above by
+        // the anchor (open, 4.0) and below by nothing; its class is touched
+        // by one human and one agent row. The agent prior on it (9.0) loses.
+        let dir = tmp();
+        let root = dir.path();
+        for id in 1..=3 {
+            seed_issue(root, id, "open", "", &[]);
+        }
+        write_value_rows(
+            root,
+            vec![
+                value_row("h1", "ISS-001", None, Some(4.0), RaterKind::Human),
+                value_row(
+                    "o1",
+                    "ISS-001",
+                    Some(("ISS-002", Response::PreferA)),
+                    None,
+                    RaterKind::Human,
+                ),
+                value_row(
+                    "o2",
+                    "ISS-002",
+                    Some(("ISS-003", Response::PreferA)),
+                    None,
+                    RaterKind::Agent,
+                ),
+                value_row("p2", "ISS-002", None, Some(9.0), RaterKind::Agent),
+            ],
+        );
+        match rows_value_reason(root, "ISS-002") {
+            Some(ReasonKind::ValueProjected {
+                value,
+                lower,
+                upper,
+                human,
+                agent,
+            }) => {
+                assert!((value - 3.75).abs() < 1e-9, "value={value}");
+                assert_eq!(lower, None, "nothing bounds ISS-002 from below");
+                assert_eq!(upper, Some(4.0), "the human anchor bounds it from above");
+                assert_eq!((human, agent), (1, 1), "rater split");
+            }
+            other => panic!("expected ValueProjected, got {other:?}"),
+        }
+
+        // (b) Gauge-only anchor-free component, no priors: the winner of a
+        // one-judgement chain sits at gauge 4/3 and cites that judgement.
+        let dir = tmp();
+        let root = dir.path();
+        seed_issue(root, 1, "open", "", &[]);
+        seed_issue(root, 2, "open", "", &[]);
+        write_value_rows(
+            root,
+            vec![value_row(
+                "o1",
+                "ISS-001",
+                Some(("ISS-002", Response::PreferA)),
+                None,
+                RaterKind::Agent,
+            )],
+        );
+        match rows_value_reason(root, "ISS-001") {
+            Some(ReasonKind::ValueGauge { value, judgements }) => {
+                assert!((value - 4.0 / 3.0).abs() < 1e-9, "value={value}");
+                assert_eq!(judgements, 1);
+            }
+            other => panic!("expected ValueGauge, got {other:?}"),
+        }
+
+        // (c) ISS-547: the component's rater split still counts the human
+        // `--equal` (one human, no agent order rows), whatever the value
+        // resolves to.
+        let dir = tmp();
+        let root = dir.path();
+        seed_equal_pair_with_priors(root);
+        let pipeline = pipeline_at(root);
+        let class = &pipeline.value.constraint_set.classes["ISS-001"];
+        let counts = pipeline.constraining_by_class[class];
+        assert_eq!((counts.human, counts.agent), (1, 0));
+    }
+
+    /// ISS-547 reasons: an equal human pair carrying agent claims 3.0 and 2.0
+    /// is explained by those claims — rows/explain gets a `ValueClaim` of tier
+    /// Agent with the claim's value, and `show` names the source "agent claim".
+    #[test]
+    fn iss547_equal_pair_reasons_are_agent_claims() {
+        let dir = tmp();
+        let root = dir.path();
+        seed_equal_pair_with_priors(root);
+        for (id, expected) in [("ISS-001", 3.0), ("ISS-002", 2.0)] {
+            match rows_value_reason(root, id) {
+                Some(ReasonKind::ValueClaim { value, tier, .. }) => {
+                    assert_eq!(value, expected, "{id}");
+                    assert_eq!(tier, comparison::ClaimTier::Agent, "{id}");
+                }
+                other => panic!("{id}: expected an agent ValueClaim, got {other:?}"),
+            }
+            let line = value_line_from_pipeline(&pipeline_at(root), id, "ISS", "pts").unwrap();
+            assert!(
+                line.starts_with(&format!("value: {expected:.1} pts (agent claim")),
+                "{id}: {line}"
+            );
+        }
     }
 }
