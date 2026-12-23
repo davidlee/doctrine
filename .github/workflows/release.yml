@@ -29,21 +29,16 @@ jobs:
       matrix:
         include:
           - target: aarch64-apple-darwin
-            os: macos-14 # arm64 runner — native
+            os: macos-15 # arm64 runner — native
             rosetta: false
             musl: false
           - target: x86_64-apple-darwin
-            os: macos-14 # cross-compiled on arm64; x86 smoke runs under Rosetta
+            os: macos-15 # cross-compiled on arm64; x86 smoke runs under Rosetta
             rosetta: true
             musl: false
-          # FALLBACK (EX-4): if the x86_64 cross-link re-enters the iconv failure
-          # domain on the arm64 runner (R3-amended), disable the x86 leg above
-          # and enable this native macos-13 (Intel) leg instead — same steps,
-          # native compile, no Rosetta:
-          # - target: x86_64-apple-darwin
-          #   os: macos-13
-          #   rosetta: false
-          #   musl: false
+          # Runner labels are retired by GitHub: a retired label cancels the job
+          # in ~1s with no runner and no failed step ("configuration ... is not
+          # supported" annotation). macos-14 went that way after v0.48.1.
           # Linux: static musl on native runners (no cross, no Rosetta) so the
           # shipped binary runs on any distro regardless of glibc version.
           - target: x86_64-unknown-linux-musl
