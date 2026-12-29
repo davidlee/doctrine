@@ -1054,6 +1054,8 @@ pub(crate) struct FacetFieldRow {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum FieldShape {
     Text,
+    /// A calendar date, `YYYY-MM-DD`.
+    Date,
     List,
     Closed(&'static [&'static str]),
 }
@@ -1091,8 +1093,8 @@ const ASSUMPTION_FACET_FIELDS: &[FacetFieldRow] = &[
     },
     FacetFieldRow {
         name: "validated_on",
-        meaning: "When it was validated (YYYY-MM-DD).",
-        shape: FieldShape::Text,
+        meaning: "When it was validated.",
+        shape: FieldShape::Date,
         tier: Tier::Argument,
     },
     FacetFieldRow {
@@ -1103,8 +1105,8 @@ const ASSUMPTION_FACET_FIELDS: &[FacetFieldRow] = &[
     },
     FacetFieldRow {
         name: "invalidated_on",
-        meaning: "When it was invalidated (YYYY-MM-DD).",
-        shape: FieldShape::Text,
+        meaning: "When it was invalidated.",
+        shape: FieldShape::Date,
         tier: Tier::Argument,
     },
 ];
@@ -1148,8 +1150,8 @@ const DECISION_FACET_FIELDS: &[FacetFieldRow] = &[
     },
     FacetFieldRow {
         name: "decided_on",
-        meaning: "When it was decided (YYYY-MM-DD).",
-        shape: FieldShape::Text,
+        meaning: "When it was decided.",
+        shape: FieldShape::Date,
         tier: Tier::Argument,
     },
 ];
@@ -1181,8 +1183,8 @@ const QUESTION_FACET_FIELDS: &[FacetFieldRow] = &[
     },
     FacetFieldRow {
         name: "answered_on",
-        meaning: "When it was answered (YYYY-MM-DD).",
-        shape: FieldShape::Text,
+        meaning: "When it was answered.",
+        shape: FieldShape::Date,
         tier: Tier::Argument,
     },
 ];
@@ -1220,8 +1222,8 @@ const CONSTRAINT_FACET_FIELDS: &[FacetFieldRow] = &[
     },
     FacetFieldRow {
         name: "waived_on",
-        meaning: "When it was waived (YYYY-MM-DD).",
-        shape: FieldShape::Text,
+        meaning: "When it was waived.",
+        shape: FieldShape::Date,
         tier: Tier::Argument,
     },
 ];
@@ -1412,7 +1414,7 @@ fn facet_field_values(facet: &RecordFacet, tier: TierFilter) -> Vec<FacetField> 
                         .collect(),
                 ),
                 (
-                    FieldShape::Text | FieldShape::Closed(_),
+                    FieldShape::Text | FieldShape::Date | FieldShape::Closed(_),
                     Some(serde_json::Value::String(text)),
                 ) => FacetValue::Text(text.clone()),
                 _ => FacetValue::Absent,
@@ -1561,6 +1563,8 @@ pub(crate) enum FacetEditRefusal {
         value: String,
         known: &'static [&'static str],
     },
+    /// A `Date` field was given something other than a calendar date.
+    BadDate { field: String, value: String },
     /// A list where the row wants a single value, or the reverse. Unreachable
     /// from clap (a `Text` flag cannot receive a list) but reachable from the
     /// map-shaped caller.
@@ -1598,6 +1602,13 @@ impl std::fmt::Display for FacetEditRefusal {
                 f,
                 "`{field}`: `{value}` is not a known token — expected one of: {}",
                 known.join(", ")
+            ),
+            FacetEditRefusal::BadDate {
+                ref field,
+                ref value,
+            } => write!(
+                f,
+                "`{field}`: `{value}` is not a date — expected YYYY-MM-DD"
             ),
             FacetEditRefusal::ShapeMismatch {
                 ref field,
@@ -1655,11 +1666,21 @@ fn check_shape(field: &FacetFieldRow, value: &RawValue) -> Result<(), FacetEditR
                 })
             }
         }
+        (FieldShape::Date, RawValue::Text(date)) => {
+            if date.is_empty() || crate::clock::is_date(date) {
+                Ok(())
+            } else {
+                Err(FacetEditRefusal::BadDate {
+                    field: field.name.to_string(),
+                    value: date.clone(),
+                })
+            }
+        }
         (FieldShape::List, RawValue::Text(_)) => Err(FacetEditRefusal::ShapeMismatch {
             field: field.name.to_string(),
             expected: EXPECTED_LIST,
         }),
-        (FieldShape::Text | FieldShape::Closed(_), RawValue::List(_)) => {
+        (FieldShape::Text | FieldShape::Date | FieldShape::Closed(_), RawValue::List(_)) => {
             Err(FacetEditRefusal::ShapeMismatch {
                 field: field.name.to_string(),
                 expected: EXPECTED_SINGLE,
@@ -3142,6 +3163,7 @@ fn with_facet_help(kind: RecordKind) -> impl FnMut(clap::Arg) -> clap::Arg {
 fn facet_flag_help(row: &FacetFieldRow) -> String {
     match row.shape {
         FieldShape::Text => row.meaning.to_string(),
+        FieldShape::Date => format!("{} YYYY-MM-DD; `\"\"` clears", row.meaning),
         FieldShape::List => format!("{} Comma-separated; bare flag clears", row.meaning),
         FieldShape::Closed(known) => {
             format!(
@@ -3225,7 +3247,7 @@ fn blank_settle_flag_refusal(flag: &str) -> String {
     )
 }
 
-/// `doctrine knowledge settle <ID> <state> --by WHO [--answer V | --waiver-reason V]`
+/// `doctrine knowledge settle <ID> <state> --by WHO [--on DATE] [--answer V | --waiver-reason V]`
 /// — the COUPLED transition (`DEC-178`, `DEC-062`): the disposition and the
 /// status token move together, in one write, or neither moves.
 /// `knowledge status` stays the uncoupled escape hatch, and every refusal below
@@ -3237,19 +3259,19 @@ fn blank_settle_flag_refusal(flag: &str) -> String {
 /// against an id that names no record on disk — the only observable that
 /// distinguishes "refused early" from "refused late without writing".
 ///
-/// `clock::today()` is called ONCE and the same string is used for `<state>_on`
-/// and for `updated`, so the two can never disagree by a midnight.
+/// `on` is the disposition's date, `today` when absent (DEC-426). `updated` is
+/// always today. `clock::today()` is called ONCE, so a defaulted `<state>_on` and
+/// `updated` can never disagree by a midnight.
 pub(crate) fn run_settle(
-    path: Option<PathBuf>,
-    reference: &str,
-    state: &str,
-    by: &str,
-    given: &[(&'static str, &str)],
+    args: &SettleArgs,
     color: bool,
     writer: &mut impl Write,
 ) -> anyhow::Result<()> {
+    let (reference, state, by) = (args.id.as_str(), args.state.as_str(), args.by.as_str());
+    let on = args.on.as_deref();
+    let given = args.captures();
     // 1 — identity, from the reference alone.
-    let root = crate::root::find(path, &crate::root::default_markers())?;
+    let root = crate::root::find(args.path.clone(), &crate::root::default_markers())?;
     let (kind, id) = resolve_ref(reference)?;
     let canonical = kind.canonical_id(id);
 
@@ -3282,6 +3304,12 @@ pub(crate) fn run_settle(
     // blank, and for an assumption it is the WHOLE evidence, so it is checked
     // on the same footing as the capture.
     anyhow::ensure!(!by.trim().is_empty(), "{}", blank_settle_flag_refusal("by"));
+    if let Some(date) = on {
+        anyhow::ensure!(
+            crate::clock::is_date(date),
+            "`--on`: `{date}` is not a date — expected YYYY-MM-DD"
+        );
+    }
     if let Some((wrong, _)) = given.iter().find(|(field, _)| Some(*field) != captures) {
         anyhow::bail!(
             "`--{}` is not part of settling a {} to `{state}`{}",
@@ -3352,7 +3380,7 @@ pub(crate) fn run_settle(
     });
     raws.push(RawEdit {
         field: &date_key,
-        value: RawValue::Text(today.clone()),
+        value: RawValue::Text(on.unwrap_or(&today).to_string()),
     });
     let edits = plan_facet_edits(kind, &raws)
         .map_err(|refusal| anyhow::anyhow!("{canonical}: {refusal}"))?;
@@ -3606,10 +3634,13 @@ pub(crate) struct SettleArgs {
     /// The resolving state: `answered`, `validated`, `invalidated`, `waived`.
     /// Every other state stays with `knowledge status`.
     state: String,
-    /// Who settled it — written to `<state>_by`. The date is `today`, never
-    /// taken from the caller.
+    /// Who settled it, not who is recording it — written to `<state>_by`.
     #[arg(long)]
     by: String,
+    /// When it was settled (YYYY-MM-DD; default: today, UTC) — written to
+    /// `<state>_on`. Give it when the decision predates this command.
+    #[arg(long)]
+    on: Option<String>,
     /// A question's answer — the disposition `answered` exists to capture.
     #[arg(long)]
     answer: Option<String>,
@@ -3982,15 +4013,7 @@ pub(crate) fn dispatch(cmd: KnowledgeCommand, color: bool) -> anyhow::Result<()>
             &mut io::stdout(),
         ),
         KnowledgeCommand::Status { id, state, path } => run_status(path, &id, &state, color),
-        KnowledgeCommand::Settle(args) => run_settle(
-            args.path.clone(),
-            &args.id,
-            &args.state,
-            &args.by,
-            &args.captures(),
-            color,
-            &mut io::stdout(),
-        ),
+        KnowledgeCommand::Settle(args) => run_settle(&args, color, &mut io::stdout()),
         KnowledgeCommand::Paths {
             refs,
             toml,
@@ -5437,6 +5460,9 @@ target = \"SL-249\"
     /// to 31 slots while the distinct union is 30, because `confidence` is
     /// legitimately owned by both assumption and evidence. Comparing lengths here
     /// would fail by exactly one and look like a missing row.
+    /// The date a fixture gives a `Date` row.
+    const FIXTURE_DATE: &str = "2026-01-05";
+
     fn tabled_field_union() -> BTreeSet<&'static str> {
         RecordKind::ALL
             .into_iter()
@@ -5451,6 +5477,7 @@ target = \"SL-249\"
     fn shaped_value(field: &FacetFieldRow) -> toml::Value {
         match field.shape {
             FieldShape::Text => toml::Value::String(field.name.to_string()),
+            FieldShape::Date => toml::Value::String(FIXTURE_DATE.to_string()),
             FieldShape::List => {
                 toml::Value::Array(vec![toml::Value::String(field.name.to_string())])
             }
@@ -5629,7 +5656,7 @@ target = \"SL-249\"
                     .get(field.name)
                     .expect("the key sets just compared equal");
                 match field.shape {
-                    FieldShape::Text | FieldShape::Closed(_) => assert!(
+                    FieldShape::Text | FieldShape::Date | FieldShape::Closed(_) => assert!(
                         value.is_null() || value.is_string(),
                         "{}: {} is declared {:?} so it must serialise null-or-string, got {value}",
                         kind.as_str(),
@@ -6278,6 +6305,10 @@ target = \"SL-249\"
                 let token = *known.first().expect("a closed row knows a token");
                 (token.to_string(), opt_text_line(row.name, Some(token)))
             }
+            FieldShape::Date => (
+                FIXTURE_DATE.to_string(),
+                opt_text_line(row.name, Some(FIXTURE_DATE)),
+            ),
             FieldShape::Text => {
                 let value = format!("v-{}", row.name);
                 let line = opt_text_line(row.name, Some(&value));
@@ -6650,6 +6681,7 @@ target = \"SL-249\"
             FieldShape::Closed(known) => {
                 format!("\"{}\"", known.first().expect("a closed row knows a token"))
             }
+            FieldShape::Date => format!("\"{FIXTURE_DATE}\""),
             FieldShape::Text => format!("\"v-{}\"", row.name),
         }
     }
@@ -6884,15 +6916,7 @@ target = \"SL-249\"
             panic!("{argv:?} dispatches to `settle`");
         };
         let mut out = Vec::new();
-        run_settle(
-            args.path.clone(),
-            &args.id,
-            &args.state,
-            &args.by,
-            &args.captures(),
-            false,
-            &mut out,
-        )?;
+        run_settle(&args, false, &mut out)?;
         Ok(String::from_utf8(out).expect("the post-state print is utf8"))
     }
 
@@ -6939,6 +6963,71 @@ target = \"SL-249\"
         assert!(printed.contains("answered"), "names the state: {printed}");
         for field in ["answer", "answered_by", "answered_on"] {
             assert!(printed.contains(field), "names {field}: {printed}");
+        }
+    }
+
+    /// `--on` dates the disposition; `updated` still says when the record was
+    /// written (DEC-426).
+    #[test]
+    fn settle_stores_the_given_date_and_stamps_updated_today() {
+        let (root, _) = settle_fixture("on-que", RecordKind::Question, 5, "open");
+        drive_settle(&[
+            "doctrine",
+            "knowledge",
+            "settle",
+            "QUE-005",
+            "answered",
+            "--by",
+            "david",
+            "--answer",
+            "decided last month",
+            "--on",
+            "2026-01-05",
+            "-p",
+            root.to_str().expect("a utf8 scratch root"),
+        ])
+        .expect("a backdated settle");
+        let record = read_record(&root, RecordKind::Question, 5).expect("it reads back");
+        let rendered = render_facet(&record.facet);
+        assert!(
+            rendered.contains(&opt_text_line("answered_on", Some("2026-01-05"))),
+            "the given date landed:\n{rendered}"
+        );
+        assert_eq!(record.updated, crate::clock::today());
+    }
+
+    #[test]
+    fn settle_refuses_a_date_that_is_not_one_before_opening_the_record() {
+        for bad in ["", "yesterday", "2026-1-5", "2026-02-30"] {
+            let tail = ["ASM-003", "validated", "--by", "david", "--on", bad];
+            let msg = settle_refused_before_any_open("on-bad", &tail);
+            assert!(msg.contains("--on") && msg.contains("YYYY-MM-DD"), "{msg}");
+        }
+    }
+
+    /// Every `_on` field is a date on every route that plans a facet edit; the
+    /// empty value stays the clear.
+    #[test]
+    fn a_date_field_refuses_anything_but_a_date_or_the_clear() {
+        for kind in RecordKind::ALL {
+            for row in facet_fields(kind)
+                .iter()
+                .filter(|r| r.name.ends_with("_on"))
+            {
+                let plan = |value: &str| {
+                    plan_facet_edits(
+                        kind,
+                        &[RawEdit {
+                            field: row.name,
+                            value: RawValue::Text(value.to_string()),
+                        }],
+                    )
+                };
+                assert!(plan("2026-01-05").is_ok(), "{}", row.name);
+                assert!(plan("").is_ok(), "{} clears", row.name);
+                let refusal = plan("garbage").expect_err(row.name).to_string();
+                assert!(refusal.contains("YYYY-MM-DD"), "{refusal}");
+            }
         }
     }
 

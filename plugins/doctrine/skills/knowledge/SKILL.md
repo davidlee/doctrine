@@ -39,6 +39,16 @@ prints a kind's statuses, fields, legal values and relations in one read. Link a
 record to the work it shapes with `shapes` (`spawns` for work it caused); an
 evidentiary edge is `supports` or `disputes`.
 
+## Settling
+
+`doctrine knowledge settle` records a disposition someone made. `--by` names that
+person, not the agent running the command.
+
+- **Decided earlier than today?** Pass `--on` with the date of the decision.
+- **Only proposed, not decided?** Leave the question open. Create a decision (it
+  starts `proposed`), link it to the question with `references --role concerns`,
+  and name the proposer in its `context`.
+
 ## Wrong home?
 
 - Work intent (bug / improvement / chore / risk / idea) → `/backlog`.

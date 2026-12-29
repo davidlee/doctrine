@@ -25,3 +25,7 @@ The last line needs `--on`, which ISS-552 adds.
 External agent trial, 2026-12-30: 4 of 4 agents already handled an undecided
 proposal this way, unprompted. This makes correct behaviour explicit; it does not
 fix an observed failure.
+
+## Done (2026-12-30)
+
+Added as § Settling in the `/knowledge` skill, with `--on` from ISS-552.

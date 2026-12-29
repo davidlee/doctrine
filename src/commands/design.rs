@@ -1208,7 +1208,7 @@ pub(crate) fn extern_contracts() -> ExternContracts {
                     // sibling's *value* rather than by any id's prefix.
                     home: None,
                     ty: match field.shape {
-                        FieldShape::Text => WireType::Text,
+                        FieldShape::Text | FieldShape::Date => WireType::Text,
                         FieldShape::List => WireType::Seq(&WireType::Text),
                         // The row already holds the enum's own `KNOWN` set;
                         // it reaches the contract unretyped.
@@ -5342,7 +5342,7 @@ mod tests {
                     field.name,
                 );
                 match (field.shape, key.ty) {
-                    (FieldShape::Text, WireType::Text) => {}
+                    (FieldShape::Text | FieldShape::Date, WireType::Text) => {}
                     (FieldShape::List, WireType::Seq(&WireType::Text)) => {}
                     (FieldShape::Closed(known), WireType::Token(TokenSource::Fixed(tokens))) => {
                         assert_eq!(

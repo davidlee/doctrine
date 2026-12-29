@@ -13,6 +13,26 @@ fn fmt_date(d: time::Date) -> String {
     format!("{:04}-{:02}-{:02}", d.year(), u8::from(d.month()), d.day())
 }
 
+/// Parse a `YYYY-MM-DD` calendar date (no time, no zone). `None` on any
+/// malformed component or trailing garbage. Pure — the lexer for the date axis.
+pub(crate) fn parse_date(s: &str) -> Option<time::Date> {
+    let mut it = s.split('-');
+    let year: i32 = it.next()?.parse().ok()?;
+    let month: u8 = it.next()?.parse().ok()?;
+    let day: u8 = it.next()?.parse().ok()?;
+    if it.next().is_some() {
+        return None;
+    }
+    let month = time::Month::try_from(month).ok()?;
+    time::Date::from_calendar_date(year, month, day).ok()
+}
+
+/// Whether `s` is a real calendar date written exactly as `YYYY-MM-DD`. Stricter
+/// than [`parse_date`], which also reads an unpadded `2026-1-5`.
+pub(crate) fn is_date(s: &str) -> bool {
+    parse_date(s).is_some_and(|date| fmt_date(date) == s)
+}
+
 /// Today as `YYYY-MM-DD` (UTC) — the scaffold date stamp.
 pub fn today() -> String {
     fmt_date(time::OffsetDateTime::now_utc().date())

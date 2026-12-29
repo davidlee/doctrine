@@ -43,7 +43,8 @@ or superseded by subsequent evidence.
 The CLI is the source of truth: `doctrine knowledge --help`.
 Key verbs: `new`, `list`, `show`, `inspect`, `edit`, `status`, `settle`,
 `paths`. `settle` is the **resolving verb** — it moves a record to a resolving
-state and captures the disposition that resolves it in one write.
+state and captures the disposition that resolves it in one write. `--by` names who
+decided; `--on` dates a decision made before today.
 
 ## Membership test
 

@@ -217,26 +217,12 @@ pub(crate) fn thread_expiry(m: &Memory, _matched: ScopeMatch, today: &str) -> bo
     }
 }
 
-/// Parse a `YYYY-MM-DD` calendar date (no time, no zone). `None` on any
-/// malformed component or trailing garbage. Pure — the lexer for the date axis.
-fn parse_ymd(s: &str) -> Option<time::Date> {
-    let mut it = s.split('-');
-    let year: i32 = it.next()?.parse().ok()?;
-    let month: u8 = it.next()?.parse().ok()?;
-    let day: u8 = it.next()?.parse().ok()?;
-    if it.next().is_some() {
-        return None;
-    }
-    let month = time::Month::try_from(month).ok()?;
-    time::Date::from_calendar_date(year, month, day).ok()
-}
-
 /// Whole days from `a` to `b` (`b - a`), both `YYYY-MM-DD`. `None` if either is
 /// unparseable. Negative when `b` precedes `a`. Pure (design F3) — reused by
 /// PHASE-02's staleness + review-recency sort key.
 pub(crate) fn days_between(a: &str, b: &str) -> Option<i64> {
-    let from = parse_ymd(a)?;
-    let to = parse_ymd(b)?;
+    let from = crate::clock::parse_date(a)?;
+    let to = crate::clock::parse_date(b)?;
     Some((to - from).whole_days())
 }
 

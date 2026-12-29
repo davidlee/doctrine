@@ -30,3 +30,10 @@ Also validate the date on every `_on` flag, `--on` included.
 ## Code
 
 `run_settle` and `facet_fields` in `src/knowledge.rs`.
+
+## Done (2026-12-30)
+
+`settle --on YYYY-MM-DD`, default today (UTC). Date fields are now their own shape
+(`FieldShape::Date`), so `settle`, `knowledge edit` and `design apply` all refuse a
+value that is not a real date. Reads stay tolerant. No stored date in this corpus
+was malformed.

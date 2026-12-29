@@ -81,10 +81,20 @@ struct Edge {
     meaning: &'static str,
 }
 
+/// How a field's value is written.
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "kebab-case")]
+enum Shape {
+    Text,
+    Date,
+    List,
+    Closed,
+}
+
 #[derive(Debug, Serialize)]
 struct Field {
     name: &'static str,
-    list: bool,
+    shape: Shape,
     /// The legal values, when the field is a closed set.
     values: Option<&'static [&'static str]>,
     meaning: &'static str,
@@ -210,10 +220,15 @@ fn record_of(kind: RecordKind) -> Record {
             .iter()
             .map(|row| Field {
                 name: row.name,
-                list: row.shape == FieldShape::List,
+                shape: match row.shape {
+                    FieldShape::Text => Shape::Text,
+                    FieldShape::Date => Shape::Date,
+                    FieldShape::List => Shape::List,
+                    FieldShape::Closed(_) => Shape::Closed,
+                },
                 values: match row.shape {
                     FieldShape::Closed(known) => Some(known),
-                    FieldShape::Text | FieldShape::List => None,
+                    FieldShape::Text | FieldShape::Date | FieldShape::List => None,
                 },
                 meaning: row.meaning,
             })
@@ -297,8 +312,10 @@ fn render_record(out: &mut String, record: &Record) -> std::fmt::Result {
     writeln!(out, "  statuses: {}", record.statuses.join(", "))?;
     for field in &record.fields {
         write!(out, "  {}: {}", field.name, field.meaning)?;
-        if field.list {
-            write!(out, " A list.")?;
+        match field.shape {
+            Shape::List => write!(out, " A list.")?,
+            Shape::Date => write!(out, " YYYY-MM-DD.")?,
+            Shape::Text | Shape::Closed => {}
         }
         if let Some(values) = field.values {
             write!(out, " One of: {}.", values.join(", "))?;
@@ -309,7 +326,7 @@ fn render_record(out: &mut String, record: &Record) -> std::fmt::Result {
         let state = settles.state;
         write!(
             out,
-            "  settle {state}: sets the status, {state}_by and {state}_on"
+            "  settle {state}: sets the status, {state}_by (--by) and {state}_on (--on, default today)"
         )?;
         match settles.requires {
             Some(field) => writeln!(out, "; requires {field}")?,
