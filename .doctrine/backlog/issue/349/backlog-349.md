@@ -82,3 +82,7 @@ ISS-453 and ISS-473 are closed as duplicates of this item. What they add:
 - `knowledge inspect` re-joins the array with `", "`, so the damage is invisible
   there; only the raw TOML shows it (ISS-473).
 - Ask (ISS-473): a repeat form and an `@file`/stdin form in place of the delimiter.
+
+## Seen again (2026-12-30)
+
+An external agent trial against 0.48.3 reported the same silent split independently.

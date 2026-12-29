@@ -17,3 +17,8 @@ error), IMP-480 (RV as a target).
 
 8 observations, 2026-07-29 → 2026-09-27: `01a08e09` (SL→QUE), `01a09e65`, `01a0b88b`
 (backlog→RFC), `01a0d906` (scaffold names a refused label), `01a0e262`.
+
+External agent trial, 2026-12-30, 0.48.3: 4 of 7 avoidable refusals were `related`
+tried between two knowledge records. The working form is
+`references --role concerns`; the refusal names `references` but not the role, and
+does not say it fits this pair. IMP-539 (one-read vocabulary) is the companion fix.

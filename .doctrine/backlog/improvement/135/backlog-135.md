@@ -21,3 +21,11 @@ Four low-hanging help text improvements:
 
 All changes are in clap `#[arg(help = "...")]` attributes — no logic
 changes.
+
+## Added 2026-12-30: closed values missing from help
+
+`knowledge edit evidence --help` describes `--provenance` and `--confidence` as
+"one of the … vocabulary" without listing it. The values appear only in the
+refusal. Reported by an external agent trial against 0.48.3, which also names
+`--basis` and `--source` (not checked here). List the values from the enums the
+validator uses, not from a second copy.

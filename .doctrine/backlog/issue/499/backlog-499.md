@@ -13,3 +13,13 @@ the edges are missing; RV-409 F-3 did exactly that.
 Same class as ISS-461 (backlog show omits `related`) and ISS-363 (rfc show omits
 `references`): each kind's show renders a hand-picked subset of labels. Fix
 direction: render every authored outbound relation through one shared renderer.
+
+## Also: knowledge records (2026-12-30, 0.48.3)
+
+`show` on a knowledge record omits `references`. After
+`link DEC-002 references DEC-001 --role concerns`, `show DEC-002` gives no sign of
+the edge; `inspect DEC-002` lists it. The `--json` relationships object has no
+`references` key either. Cause: `format_metadata_with_facet` in `src/knowledge.rs`
+iterates five named labels (`shapes`, `spawns`, `governed_by`, `supports`,
+`disputes`). `IMP-170`'s coverage table marks knowledge records complete; that is
+wrong.

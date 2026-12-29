@@ -74,3 +74,10 @@ into a loud one regardless of how the state was reached.
 - Captured live as a friction observation
   (`.doctrine/observations/records/c3/019fb180-0281-7ed0-8fba-1405d8ec11c3.toml`).
 - Worked example in the corpus: DEC-092 / DEC-105, SL-233.
+
+## Also: a second successor is accepted (2026-12-30, 0.48.3)
+
+`supersede DEC-005 DEC-001` followed by `supersede DEC-006 DEC-001` succeeds
+without a warning and leaves `superseded_by = ["DEC-005", "DEC-006"]`. Splitting
+one record into two is a plausible use, so whether to refuse, warn or allow is
+open. Decide it with fix (1).

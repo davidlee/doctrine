@@ -13,3 +13,6 @@ the roles themselves are not shown, so the list is both duplicated and less
 informative than the follow-up error (`references requires a role — author it
 with --role <implements|originates_from|concerns>`). Dedupe, or print
 `references(--role implements|originates_from|concerns)` once.
+
+Still present in 0.48.3 (external agent trial, 2026-12-30): an evidence record's
+refusal lists `references, references` and names no role.
