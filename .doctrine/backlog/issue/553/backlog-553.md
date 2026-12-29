@@ -19,13 +19,32 @@ EVD-002 │ supports │ HYP-001 │ resolved
 
 `doctrine validate` reported the corpus clean with the short form stored.
 
-By reading, not tested: `unlink` matches the target string too, so removing one
-form leaves the other.
+`unlink` has the same fault (reproduced): with `HYP-2` stored,
+`unlink EVD-004 supports HYP-002` prints `not linked` and leaves the row.
+
+## Scope
+
+Only the two shells in `src/commands/relation.rs`: `run_link` and `run_unlink`.
+`supersede`, `needs` and the design run already store the canonical id (first two
+reproduced, the last by reading). Both shells have an early memory-source branch
+that also passes the target through as typed (by reading).
+
+`parse_resolvable_ref` also accepts a bare number that matches one entity, so
+`link … 31` should store `31` (by reading, not reproduced).
+
+No `.toml` in this corpus stores a prefixed target with one or two digits
+(checked 2026-12-30), so nothing here needs migrating. Client repos may have some.
 
 ## Fix
 
-Keep accepting short ids (`SL-188` made id input lenient on purpose). Resolve the
-target to its canonical form before `append_edge` and `remove_edge`
-(`src/relation.rs`), and print the canonical form.
+Keep accepting short ids (`SL-188` made id input lenient on purpose). Have the
+shells store, match and print the canonical form, using `kinds::canonical_id`.
 
-Check that `unlink` can still remove short-form rows already stored.
+- Free-text targets (`drift`, `contextualizes`) must stay exactly as typed.
+- `unlink` must still work on a target that no longer resolves, so it cannot
+  require the entity to exist.
+- `unlink` must be able to remove a short-form row already stored, given either
+  form.
+- `link` against an existing short-form row must report `already linked`.
+
+Open: whether `validate` should also report short-form or duplicate rows.
