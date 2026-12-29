@@ -34,7 +34,7 @@
     not(test),
     expect(
         dead_code,
-        reason = "SL-096 PHASE-01/02 — read_record exercises from_name/RELATION_RULES/lookup/read_block/tier1_edges; PHASE-02 wires outbound_for to knowledge::relation_edges (more callers for tier1_edges); remaining dead symbols (validate_link, check_target_kind, append_edge/remove_edge, writable_labels_for, owning_verb_for) self-clear when their command handlers land"
+        reason = "SL-096 PHASE-01/02 — read_record exercises from_name/RELATION_RULES/lookup/read_block/tier1_edges; PHASE-02 wires outbound_for to knowledge::relation_edges (more callers for tier1_edges); remaining dead symbols (validate_link, check_target_kind, append_edge/remove_edge, writable_labels_for, authoring_command) self-clear when their command handlers land"
     )
 )]
 
@@ -351,6 +351,8 @@ pub(crate) struct RelationRule {
     /// `== label.name()` for every label whose inbound spelling equals its outbound;
     /// only `supersedes`/`governed_by`/`consumes` differ (R2-M3, render-text only).
     pub(crate) inbound_name: &'static str,
+    /// What the edge asserts, in one line — the text `doctrine vocabulary` prints.
+    pub(crate) meaning: &'static str,
     /// What the target ref may resolve to (forward validation).
     pub(crate) target: TargetSpec,
     /// The storage shape of this label's edges.
@@ -392,6 +394,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::References,
         role: Some(Role::Implements),
         inbound_name: "implemented by",
+        meaning: "The slice implements that canonical truth.",
         target: TargetSpec::Kinds(&[SPEC, PRD, REQ]),
         tier: Tier::One,
         link: LinkPolicy::Writable,
@@ -406,6 +409,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::References,
         role: Some(Role::OriginatesFrom),
         inbound_name: "originated from",
+        meaning: "The source originated from the target.",
         target: TargetSpec::Kinds(&[ISS, IMP, CHR, RSK, IDE, SL]),
         tier: Tier::One,
         link: LinkPolicy::Writable,
@@ -424,6 +428,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::References,
         role: Some(Role::Concerns),
         inbound_name: "concerned by",
+        meaning: "The source is about, or relevant to, the target.",
         target: TargetSpec::AnyNumbered,
         tier: Tier::One,
         link: LinkPolicy::Writable,
@@ -437,6 +442,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::Supersedes,
         role: None,
         inbound_name: "superseded by",
+        meaning: "The source replaces the target.",
         target: TargetSpec::Kinds(&[SL]),
         tier: Tier::One,
         link: LinkPolicy::Writable,
@@ -448,6 +454,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::Supersedes,
         role: None,
         inbound_name: "superseded by",
+        meaning: "The source replaces the target.",
         target: TargetSpec::SameKind,
         // ADR-010 Amendment: governance supersedes stays typed (LifecycleOnly).
         tier: Tier::Typed,
@@ -460,6 +467,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::Supersedes,
         role: None,
         inbound_name: "superseded by",
+        meaning: "The source replaces the target.",
         target: TargetSpec::Kinds(RECORD),
         tier: Tier::One,
         link: LinkPolicy::LifecycleOnly,
@@ -471,6 +479,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::DescendsFrom,
         role: None,
         inbound_name: "descends_from",
+        meaning: "The tech spec descends from the product spec.",
         target: TargetSpec::Kinds(&[PRD]),
         tier: Tier::Typed,
         link: LinkPolicy::TypedVerbOnly,
@@ -482,6 +491,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::Parent,
         role: None,
         inbound_name: "parent",
+        meaning: "The target is the spec's single decomposition parent.",
         target: TargetSpec::Kinds(&[SPEC, PRD]),
         tier: Tier::Typed,
         link: LinkPolicy::TypedVerbOnly,
@@ -493,6 +503,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::Members,
         role: None,
         inbound_name: "members",
+        meaning: "The requirement is a member of the spec.",
         target: TargetSpec::Kinds(&[REQ]),
         tier: Tier::Typed,
         link: LinkPolicy::TypedVerbOnly,
@@ -504,6 +515,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::Interactions,
         role: None,
         inbound_name: "interactions",
+        meaning: "The source spec interacts with the target spec.",
         target: TargetSpec::Kinds(&[SPEC]),
         tier: Tier::Typed,
         link: LinkPolicy::TypedVerbOnly,
@@ -515,6 +527,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::Contextualizes,
         role: None,
         inbound_name: "contextualized_by",
+        meaning: "The concept map gives context for the target.",
         target: TargetSpec::Unvalidated,
         tier: Tier::One,
         link: LinkPolicy::Writable,
@@ -526,6 +539,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::Shapes,
         role: None,
         inbound_name: "shaped_by",
+        meaning: "The record influences the target's design.",
         target: TargetSpec::Kinds(&[
             PRD, SPEC, REQ, SL, ISS, IMP, CHR, RSK, IDE, ADR, POL, STD, RFC, ASM, DEC, QUE, CON,
             EVD, HYP, CPT,
@@ -540,6 +554,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::Spawns,
         role: None,
         inbound_name: "spawned_by",
+        meaning: "The record caused the backlog item to be created.",
         target: TargetSpec::Kinds(&[ISS, IMP, CHR, RSK, IDE]),
         tier: Tier::One,
         link: LinkPolicy::Writable,
@@ -558,6 +573,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::GovernedBy,
         role: None,
         inbound_name: "governs",
+        meaning: "The target governs the source.",
         target: TargetSpec::Kinds(GOV),
         tier: Tier::One,
         link: LinkPolicy::Writable,
@@ -569,6 +585,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::Consumes,
         role: None,
         inbound_name: "consumed_by",
+        meaning: "The source product spec consumes a seam the target exposes.",
         target: TargetSpec::Kinds(&[PRD]),
         tier: Tier::One,
         link: LinkPolicy::Writable,
@@ -580,6 +597,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::Related,
         role: None,
         inbound_name: "related",
+        meaning: "The two are peers; no direction or stronger claim.",
         target: TargetSpec::SameKind,
         tier: Tier::One,
         link: LinkPolicy::Writable,
@@ -593,6 +611,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::Related,
         role: None,
         inbound_name: "related",
+        meaning: "The two are peers; no direction or stronger claim.",
         target: TargetSpec::AnyNumbered,
         tier: Tier::One,
         link: LinkPolicy::Writable,
@@ -608,6 +627,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::Fulfils,
         role: None,
         inbound_name: "fulfilled by",
+        meaning: "The slice completes the backlog item, fully or in part (--degree).",
         target: TargetSpec::Kinds(BACKLOG),
         tier: Tier::One,
         link: LinkPolicy::Writable,
@@ -619,6 +639,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::Reviews,
         role: None,
         inbound_name: "reviews",
+        meaning: "The target is the subject of the review.",
         target: TargetSpec::AnyNumbered,
         tier: Tier::Typed,
         link: LinkPolicy::TypedVerbOnly,
@@ -630,6 +651,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::OwningSlice,
         role: None,
         inbound_name: "owning_slice",
+        meaning: "The slice that owns the reconciliation record.",
         target: TargetSpec::Kinds(&[SL]),
         tier: Tier::Typed,
         link: LinkPolicy::TypedVerbOnly,
@@ -641,6 +663,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::Drift,
         role: None,
         inbound_name: "drift",
+        meaning: "Free text naming something that is not an entity.",
         target: TargetSpec::Unvalidated,
         tier: Tier::One,
         link: LinkPolicy::Writable,
@@ -652,6 +675,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::DecisionRef,
         role: None,
         inbound_name: "decision_ref",
+        meaning: "Free text citing an external decision.",
         target: TargetSpec::Unvalidated,
         tier: Tier::Typed,
         link: LinkPolicy::TypedVerbOnly,
@@ -668,6 +692,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::Revises,
         role: None,
         inbound_name: "revises",
+        meaning: "The revision changes the target.",
         target: TargetSpec::Kinds(&[SPEC, PRD, REQ, ADR, POL, STD]),
         tier: Tier::Typed,
         link: LinkPolicy::TypedVerbOnly,
@@ -684,6 +709,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::OriginatesFrom,
         role: None,
         inbound_name: "precursor of",
+        meaning: "The revision originated from the RFC.",
         target: TargetSpec::Kinds(&[RFC]),
         tier: Tier::Typed,
         link: LinkPolicy::TypedVerbOnly,
@@ -697,6 +723,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::Supports,
         role: None,
         inbound_name: "supported_by",
+        meaning: "The evidence corroborates the target.",
         target: TargetSpec::Kinds(RECORD),
         tier: Tier::One,
         link: LinkPolicy::Writable,
@@ -710,6 +737,7 @@ pub(crate) const RELATION_RULES: &[RelationRule] = &[
         label: RelationLabel::Disputes,
         role: None,
         inbound_name: "disputed_by",
+        meaning: "The evidence challenges the target.",
         target: TargetSpec::Kinds(RECORD),
         tier: Tier::One,
         link: LinkPolicy::Writable,
@@ -1429,17 +1457,35 @@ fn writable_labels_for(source: &Kind) -> Vec<&'static str> {
         .collect()
 }
 
-/// The verb that DOES author a non-`link`-writable label, named in the refusal so the
-/// user is pointed at the right tool (design §5.4 step 2):
-/// - `LifecycleOnly` (governance `supersedes`) ⇒ the transactional supersede verb
-///   (IMP-006, unbuilt) — never plain `link`.
-/// - `TypedVerbOnly` ⇒ the kind's bespoke verb (`spec req add`, `spec parent`,
-///   `review …`).
-fn owning_verb_for(rule: &RelationRule) -> &'static str {
-    match rule.link {
-        LinkPolicy::Writable => "link",
-        LinkPolicy::LifecycleOnly => "the transactional supersede verb (IMP-006)",
-        LinkPolicy::TypedVerbOnly => "the kind's typed verb (e.g. `spec req add`, `review …`)",
+/// The command that authors `rule`'s edges — named in the `link` refusal and printed
+/// by `doctrine vocabulary`. Exhaustive over the labels, so a new one must declare
+/// its command.
+pub(crate) fn authoring_command(rule: &RelationRule) -> &'static str {
+    if rule.link == LinkPolicy::Writable {
+        return "link";
+    }
+    match rule.label {
+        RelationLabel::Supersedes => "supersede",
+        RelationLabel::DescendsFrom => "spec edit --descends-from",
+        RelationLabel::Parent => "spec edit --parent",
+        RelationLabel::Members => "spec req add",
+        RelationLabel::Interactions => "spec interactions add",
+        RelationLabel::Reviews => "review new --target",
+        RelationLabel::OwningSlice => "rec new --owning-slice",
+        RelationLabel::DecisionRef => "rec new --decision",
+        RelationLabel::Revises => "revision change add --target",
+        RelationLabel::OriginatesFrom => "revision new --originates-from",
+        RelationLabel::References
+        | RelationLabel::Contextualizes
+        | RelationLabel::Shapes
+        | RelationLabel::Spawns
+        | RelationLabel::GovernedBy
+        | RelationLabel::Consumes
+        | RelationLabel::Related
+        | RelationLabel::Fulfils
+        | RelationLabel::Drift
+        | RelationLabel::Supports
+        | RelationLabel::Disputes => "link",
     }
 }
 
@@ -1520,8 +1566,8 @@ pub(crate) fn validate_link(
     })?;
     anyhow::ensure!(
         rule.link == LinkPolicy::Writable,
-        "`{label_str}` is not `link`-writable — author it through {}, not generic `link`",
-        owning_verb_for(rule)
+        "`{label_str}` is not `link`-writable — author it through `doctrine {}`, not generic `link`",
+        authoring_command(rule)
     );
     // Degree gate (SL-176 §A.6): a degree on a non-degree_bearing label is
     // DegreeNotApplicable (symmetric to RoleNotApplicable). No MissingDegree —
@@ -2829,11 +2875,17 @@ mod tests {
 
         // Governance `supersedes` is LifecycleOnly — refused, names the supersede verb.
         let e = refusal(ADR_KIND.kind, "supersedes");
-        assert!(e.contains("supersede verb"), "names the owning verb: {e}");
+        assert!(
+            e.contains("`doctrine supersede`"),
+            "names the owning command: {e}"
+        );
 
         // A TypedVerbOnly label (spec `members`) — refused, names the typed verb.
         let e = refusal(&PRODUCT_SPEC_KIND, "members");
-        assert!(e.contains("typed verb"), "names the typed verb: {e}");
+        assert!(
+            e.contains("`doctrine spec req add`"),
+            "names the owning command: {e}"
+        );
     }
 
     /// VT-2 (R2-M1): the forward legal-KIND check. `governed_by` (→ ADR·POL·STD) refuses
@@ -2905,7 +2957,11 @@ mod tests {
         // `doctrine link … revises …` is refused (TypedVerbOnly), naming the typed verb.
         match validate_link(&REV_KIND, "revises", None, None, None) {
             Ok(_) => panic!("`link … revises …` must be refused (TypedVerbOnly)"),
-            Err(e) => assert!(e.to_string().contains("typed verb"), "names the verb: {e}"),
+            Err(e) => assert!(
+                e.to_string()
+                    .contains("`doctrine revision change add --target`"),
+                "names the owning command: {e}"
+            ),
         }
 
         // Target validation: the six authored-truth kinds pass; off-target refused.

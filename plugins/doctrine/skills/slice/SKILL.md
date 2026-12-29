@@ -46,7 +46,7 @@ evergreen spec material (`.doctrine/spec/`).
 4. **Record structure** in `slice-nnn.toml`: metadata, lifecycle status. Honour
    the storage rule — structured data in TOML, prose in MD, never queried/derived
    data in prose. **Relations are written with `doctrine link`, not hand-authored
-   rows** — it validates the pair against `RELATION_RULES` (the legal vocabulary;
+   rows** — it validates the pair (`doctrine vocabulary SL` lists what is legal;
    `lib:reference/using-doctrine.md` § Relating entities). e.g. `governed_by`
    an ADR, `specs` a
    spec, `supersedes` a prior slice.

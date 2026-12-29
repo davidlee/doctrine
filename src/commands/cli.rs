@@ -521,7 +521,8 @@ pub(crate) enum Command {
     },
 
     /// Capture and survey durable knowledge records (assumption / decision /
-    /// question / constraint / evidence / hypothesis / concept).
+    /// question / constraint / evidence / hypothesis / concept). `doctrine
+    /// vocabulary` lists each kind's fields, statuses and legal relations.
     Knowledge {
         #[command(subcommand)]
         command: crate::knowledge::KnowledgeCommand,
@@ -660,7 +661,16 @@ pub(crate) enum Command {
         command: crate::commands::relation::RelationCommand,
     },
 
+    /// Print the legal relation labels and knowledge-record fields.
+    ///
+    /// With no argument, everything. With a kind, that kind's fields and the edges
+    /// it can author; `--to` narrows the edges to one target kind.
+    Vocabulary(crate::commands::vocabulary::VocabularyArgs),
+
     /// Author a tier-1 relation edge.
+    ///
+    /// `doctrine vocabulary <KIND> --to <KIND>` lists the labels and roles legal
+    /// between two kinds.
     ///
     /// `link SL-048 governed_by ADR-010` (SL-048 §5.4). The label must be
     /// `link`-writable for the source kind, and the target must resolve to an entity
@@ -928,6 +938,7 @@ static FAMILIES: &[Family] = &[
             "show",
             "inspect",
             "relation",
+            "vocabulary",
             "concept-map",
             "graph",
             "map",
@@ -1848,6 +1859,7 @@ pub(crate) fn dispatch(cmd: Command, color: bool) -> Result<()> {
                 columns.as_deref(),
             ),
         },
+        Command::Vocabulary(args) => crate::commands::vocabulary::run(&args, color),
         Command::Link {
             source,
             label,
@@ -2054,8 +2066,8 @@ mod tests {
         // + `publication` (SL-223 PHASE-02) + `graph` (SL-226 PHASE-04)
         // + `library` (SL-227 PHASE-02) + `design` (SL-233 PHASE-04)
         // + `verify` (SL-233 PHASE-16).
-        // + `show` (SL-265 PHASE-01).
-        assert_eq!(visible.len(), 57, "expected 57 visible top-level commands");
+        // + `show` (SL-265 PHASE-01) + `vocabulary` (IMP-539).
+        assert_eq!(visible.len(), 58, "expected 58 visible top-level commands");
     }
 
     /// R-a — narrow-width WRAP case (design watchout): at a width that forces the

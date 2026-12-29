@@ -24,3 +24,4 @@ pub(crate) mod supersede;
 pub(crate) mod tag;
 pub(crate) mod validate;
 pub(crate) mod verify;
+pub(crate) mod vocabulary;

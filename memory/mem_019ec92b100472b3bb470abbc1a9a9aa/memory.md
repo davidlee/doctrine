@@ -12,6 +12,8 @@ The CLI is the source of truth: `doctrine link --help`,
 
 Key verbs and their roles:
 
+- **vocabulary** — list the legal relations: `doctrine vocabulary <KIND>
+  [--to <KIND>]`. Read it before `link` instead of guessing a label.
 - **link / unlink** — author or remove a tier-1 edge. The label must be
   writable for the source kind, and the target must resolve to a legal entity
   kind. Idempotent.

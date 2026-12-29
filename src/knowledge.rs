@@ -115,6 +115,19 @@ impl RecordKind {
         self.kind().prefix
     }
 
+    /// What a record of this kind asserts, in one line.
+    pub(crate) const fn meaning(self) -> &'static str {
+        match self {
+            RecordKind::Assumption => "Proceeding as if X: a premise not yet validated.",
+            RecordKind::Decision => "We chose X over Y (scoped or operational).",
+            RecordKind::Question => "Unresolved: needs an answer.",
+            RecordKind::Constraint => "Bound by X: an externally imposed limit.",
+            RecordKind::Evidence => "Observed X: a citable observation.",
+            RecordKind::Hypothesis => "A testable claim, awaiting evidence.",
+            RecordKind::Concept => "A stable mental model or term; its content is its body.",
+        }
+    }
+
     /// The kebab `record_kind` string written to `record-NNN.toml` (matches the
     /// serde rename). Pure; the render mirror for the stored discriminator.
     pub(crate) const fn as_str(self) -> &'static str {
@@ -1017,6 +1030,9 @@ impl std::fmt::Display for KnowledgeLevel {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct FacetFieldRow {
     pub(crate) name: &'static str,
+    /// What the field holds, in one line — the single source for both the
+    /// `knowledge edit` flag help ([`with_facet_help`]) and `doctrine vocabulary`.
+    pub(crate) meaning: &'static str,
     /// Read by the pins (which derive each field's test value from it) and by
     /// PHASE-04's `toml_edit` write dispatch.
     pub(crate) shape: FieldShape,
@@ -1045,41 +1061,49 @@ pub(crate) enum FieldShape {
 const ASSUMPTION_FACET_FIELDS: &[FacetFieldRow] = &[
     FacetFieldRow {
         name: "claim",
+        meaning: "What is being assumed.",
         shape: FieldShape::Text,
         tier: Tier::Deciding,
     },
     FacetFieldRow {
         name: "confidence",
+        meaning: "How sure.",
         shape: FieldShape::Closed(Confidence::KNOWN),
         tier: Tier::Deciding,
     },
     FacetFieldRow {
         name: "basis",
+        meaning: "What the assumption rests on.",
         shape: FieldShape::Closed(Basis::KNOWN),
         tier: Tier::Deciding,
     },
     FacetFieldRow {
         name: "validation_plan",
+        meaning: "How the assumption would be validated.",
         shape: FieldShape::Text,
         tier: Tier::Argument,
     },
     FacetFieldRow {
         name: "validated_by",
+        meaning: "Who validated it.",
         shape: FieldShape::Text,
         tier: Tier::Argument,
     },
     FacetFieldRow {
         name: "validated_on",
+        meaning: "When it was validated (YYYY-MM-DD).",
         shape: FieldShape::Text,
         tier: Tier::Argument,
     },
     FacetFieldRow {
         name: "invalidated_by",
+        meaning: "Who invalidated it.",
         shape: FieldShape::Text,
         tier: Tier::Deciding,
     },
     FacetFieldRow {
         name: "invalidated_on",
+        meaning: "When it was invalidated (YYYY-MM-DD).",
         shape: FieldShape::Text,
         tier: Tier::Argument,
     },
@@ -1088,36 +1112,43 @@ const ASSUMPTION_FACET_FIELDS: &[FacetFieldRow] = &[
 const DECISION_FACET_FIELDS: &[FacetFieldRow] = &[
     FacetFieldRow {
         name: "context",
+        meaning: "The situation the decision was taken in.",
         shape: FieldShape::Text,
         tier: Tier::Deciding,
     },
     FacetFieldRow {
         name: "choice",
+        meaning: "What was chosen.",
         shape: FieldShape::Text,
         tier: Tier::Deciding,
     },
     FacetFieldRow {
         name: "alternatives",
+        meaning: "What else was considered.",
         shape: FieldShape::List,
         tier: Tier::Argument,
     },
     FacetFieldRow {
         name: "rationale",
+        meaning: "Why this choice over the alternatives.",
         shape: FieldShape::Text,
         tier: Tier::Deciding,
     },
     FacetFieldRow {
         name: "consequences",
+        meaning: "What the choice commits us to.",
         shape: FieldShape::List,
         tier: Tier::Argument,
     },
     FacetFieldRow {
         name: "decided_by",
+        meaning: "Who decided.",
         shape: FieldShape::Text,
         tier: Tier::Argument,
     },
     FacetFieldRow {
         name: "decided_on",
+        meaning: "When it was decided (YYYY-MM-DD).",
         shape: FieldShape::Text,
         tier: Tier::Argument,
     },
@@ -1126,26 +1157,31 @@ const DECISION_FACET_FIELDS: &[FacetFieldRow] = &[
 const QUESTION_FACET_FIELDS: &[FacetFieldRow] = &[
     FacetFieldRow {
         name: "question",
+        meaning: "The question itself.",
         shape: FieldShape::Text,
         tier: Tier::Deciding,
     },
     FacetFieldRow {
         name: "why_matters",
+        meaning: "What turns on the answer.",
         shape: FieldShape::Text,
         tier: Tier::Deciding,
     },
     FacetFieldRow {
         name: "answer",
+        meaning: "The answer, once there is one.",
         shape: FieldShape::Text,
         tier: Tier::Deciding,
     },
     FacetFieldRow {
         name: "answered_by",
+        meaning: "Who answered it.",
         shape: FieldShape::Text,
         tier: Tier::Argument,
     },
     FacetFieldRow {
         name: "answered_on",
+        meaning: "When it was answered (YYYY-MM-DD).",
         shape: FieldShape::Text,
         tier: Tier::Argument,
     },
@@ -1154,31 +1190,37 @@ const QUESTION_FACET_FIELDS: &[FacetFieldRow] = &[
 const CONSTRAINT_FACET_FIELDS: &[FacetFieldRow] = &[
     FacetFieldRow {
         name: "statement",
+        meaning: "What the constraint requires or forbids.",
         shape: FieldShape::Text,
         tier: Tier::Deciding,
     },
     FacetFieldRow {
         name: "source",
+        meaning: "Where the constraint comes from.",
         shape: FieldShape::Closed(ConstraintSource::KNOWN),
         tier: Tier::Deciding,
     },
     FacetFieldRow {
         name: "applies_to",
+        meaning: "What it binds.",
         shape: FieldShape::List,
         tier: Tier::Deciding,
     },
     FacetFieldRow {
         name: "waiver_reason",
+        meaning: "Why it was waived.",
         shape: FieldShape::Text,
         tier: Tier::Deciding,
     },
     FacetFieldRow {
         name: "waived_by",
+        meaning: "Who waived it.",
         shape: FieldShape::Text,
         tier: Tier::Argument,
     },
     FacetFieldRow {
         name: "waived_on",
+        meaning: "When it was waived (YYYY-MM-DD).",
         shape: FieldShape::Text,
         tier: Tier::Argument,
     },
@@ -1187,11 +1229,13 @@ const CONSTRAINT_FACET_FIELDS: &[FacetFieldRow] = &[
 const EVIDENCE_FACET_FIELDS: &[FacetFieldRow] = &[
     FacetFieldRow {
         name: "datum",
+        meaning: "What was observed.",
         shape: FieldShape::Text,
         tier: Tier::Deciding,
     },
     FacetFieldRow {
         name: "provenance",
+        meaning: "How the datum was obtained.",
         shape: FieldShape::Closed(Provenance::KNOWN),
         tier: Tier::Deciding,
     },
@@ -1199,6 +1243,7 @@ const EVIDENCE_FACET_FIELDS: &[FacetFieldRow] = &[
     // sound (§5.5 "The one shared field name"); only within a row is it damage.
     FacetFieldRow {
         name: "confidence",
+        meaning: "How sure.",
         shape: FieldShape::Closed(Confidence::KNOWN),
         tier: Tier::Deciding,
     },
@@ -1207,11 +1252,13 @@ const EVIDENCE_FACET_FIELDS: &[FacetFieldRow] = &[
 const HYPOTHESIS_FACET_FIELDS: &[FacetFieldRow] = &[
     FacetFieldRow {
         name: "proposition",
+        meaning: "The proposition under test.",
         shape: FieldShape::Text,
         tier: Tier::Deciding,
     },
     FacetFieldRow {
         name: "predicts",
+        meaning: "What it predicts we would observe.",
         shape: FieldShape::Text,
         tier: Tier::Deciding,
     },
@@ -1383,11 +1430,11 @@ fn facet_field_values(facet: &RecordFacet, tier: TierFilter) -> Vec<FacetField> 
 /// transition exists to capture. The actor/date pair is NOT here — it is
 /// derived from the state token (DEC-178).
 pub(crate) struct Settlement {
-    state: &'static str,
+    pub(crate) state: &'static str,
     /// `None` where the kind's facet carries no post-hoc text field for the
     /// transition — an assumption records who validated it and when, and
     /// nothing else.
-    captures: Option<&'static str>,
+    pub(crate) captures: Option<&'static str>,
 }
 
 /// The suffixes that make a state settleable. A kind's facet must carry BOTH,
@@ -3075,6 +3122,37 @@ pub(crate) fn run_edit(
     Ok(())
 }
 
+/// Give each `knowledge edit <kind>` flag its help from the kind's `facet_fields`
+/// row, so the flag and `doctrine vocabulary` describe a field in the same words
+/// and a closed field always lists its legal values. Args that name no field
+/// (`id`, `--path`) pass through.
+fn with_facet_help(kind: RecordKind) -> impl FnMut(clap::Arg) -> clap::Arg {
+    move |arg| {
+        let row = facet_fields(kind)
+            .iter()
+            .find(|row| row.name == arg.get_id().as_str());
+        match row {
+            Some(row) => arg.help(facet_flag_help(row)),
+            None => arg,
+        }
+    }
+}
+
+/// One facet flag's help: the field's meaning, then how its shape is written.
+fn facet_flag_help(row: &FacetFieldRow) -> String {
+    match row.shape {
+        FieldShape::Text => row.meaning.to_string(),
+        FieldShape::List => format!("{} Comma-separated; bare flag clears", row.meaning),
+        FieldShape::Closed(known) => {
+            format!(
+                "{} One of: {}; `\"\"` clears",
+                row.meaning,
+                known.join(", ")
+            )
+        }
+    }
+}
+
 /// `doctrine knowledge edit <kind> <ID> [--<field> V]…` — the KIND-DISPATCHED
 /// tier of the record edit surface (SL-249 PHASE-04), and the production caller
 /// [`plan_facet_edits`] / [`apply_facet_edits`] were built for.
@@ -3585,125 +3663,100 @@ pub(crate) struct FacetEditTarget {
 #[derive(Subcommand)]
 pub(crate) enum KnowledgeFacetEdit {
     /// Edit an assumption's facet fields.
+    #[command(mut_args = with_facet_help(RecordKind::Assumption))]
     Assumption {
         #[command(flatten)]
         target: FacetEditTarget,
-        /// What is being assumed.
         #[arg(long)]
         claim: Option<String>,
-        /// How sure — one of the confidence vocabulary; `""` clears.
         #[arg(long)]
         confidence: Option<String>,
-        /// What the assumption rests on; `""` clears.
         #[arg(long)]
         basis: Option<String>,
-        /// How the assumption would be validated.
         #[arg(long)]
         validation_plan: Option<String>,
-        /// Who validated it.
         #[arg(long)]
         validated_by: Option<String>,
-        /// When it was validated (YYYY-MM-DD).
         #[arg(long)]
         validated_on: Option<String>,
-        /// Who invalidated it.
         #[arg(long)]
         invalidated_by: Option<String>,
-        /// When it was invalidated (YYYY-MM-DD).
         #[arg(long)]
         invalidated_on: Option<String>,
     },
     /// Edit a decision's facet fields.
+    #[command(mut_args = with_facet_help(RecordKind::Decision))]
     Decision {
         #[command(flatten)]
         target: FacetEditTarget,
-        /// The situation the decision was taken in.
         #[arg(long)]
         context: Option<String>,
-        /// What was chosen.
         #[arg(long)]
         choice: Option<String>,
-        /// What else was considered (comma-separated; bare flag clears).
         #[arg(long, num_args = 0.., value_delimiter = ',')]
         alternatives: Option<Vec<String>>,
-        /// Why this choice over the alternatives.
         #[arg(long)]
         rationale: Option<String>,
-        /// What the choice commits us to (comma-separated; bare flag clears).
         #[arg(long, num_args = 0.., value_delimiter = ',')]
         consequences: Option<Vec<String>>,
-        /// Who decided.
         #[arg(long)]
         decided_by: Option<String>,
-        /// When it was decided (YYYY-MM-DD).
         #[arg(long)]
         decided_on: Option<String>,
     },
     /// Edit a question's facet fields.
+    #[command(mut_args = with_facet_help(RecordKind::Question))]
     Question {
         #[command(flatten)]
         target: FacetEditTarget,
-        /// The question itself.
         #[arg(long)]
         question: Option<String>,
-        /// What turns on the answer.
         #[arg(long)]
         why_matters: Option<String>,
-        /// The answer, once there is one.
         #[arg(long)]
         answer: Option<String>,
-        /// Who answered it.
         #[arg(long)]
         answered_by: Option<String>,
-        /// When it was answered (YYYY-MM-DD).
         #[arg(long)]
         answered_on: Option<String>,
     },
     /// Edit a constraint's facet fields.
+    #[command(mut_args = with_facet_help(RecordKind::Constraint))]
     Constraint {
         #[command(flatten)]
         target: FacetEditTarget,
-        /// What the constraint requires or forbids.
         #[arg(long)]
         statement: Option<String>,
-        /// Where the constraint comes from — one of the source vocabulary; `""` clears.
         #[arg(long)]
         source: Option<String>,
-        /// What it binds (comma-separated; bare flag clears).
         #[arg(long, num_args = 0.., value_delimiter = ',')]
         applies_to: Option<Vec<String>>,
-        /// Why it was waived.
         #[arg(long)]
         waiver_reason: Option<String>,
-        /// Who waived it.
         #[arg(long)]
         waived_by: Option<String>,
-        /// When it was waived (YYYY-MM-DD).
         #[arg(long)]
         waived_on: Option<String>,
     },
     /// Edit an evidence record's facet fields.
+    #[command(mut_args = with_facet_help(RecordKind::Evidence))]
     Evidence {
         #[command(flatten)]
         target: FacetEditTarget,
-        /// What was observed.
         #[arg(long)]
         datum: Option<String>,
-        /// Where the datum came from — one of the provenance vocabulary; `""` clears.
         #[arg(long)]
         provenance: Option<String>,
-        /// How sure — one of the confidence vocabulary; `""` clears.
         #[arg(long)]
         confidence: Option<String>,
     },
     /// Edit a hypothesis's facet fields.
+    #[command(mut_args = with_facet_help(RecordKind::Hypothesis))]
     Hypothesis {
         #[command(flatten)]
         target: FacetEditTarget,
-        /// The proposition under test.
         #[arg(long)]
         proposition: Option<String>,
-        /// What it predicts we would observe.
         #[arg(long)]
         predicts: Option<String>,
     },
@@ -6165,6 +6218,29 @@ target = \"SL-249\"
                 "`knowledge edit {}`'s flags must equal its facet row",
                 kind.as_str()
             );
+        }
+    }
+
+    /// Every facet flag's help comes from its row, and a closed field's help
+    /// lists every legal value (IMP-135).
+    #[test]
+    fn every_facet_flags_help_is_derived_from_its_row() {
+        let edit = built_knowledge_verb("edit");
+        for kind in RecordKind::ALL {
+            let sub = edit.find_subcommand(kind.as_str()).unwrap();
+            for row in facet_fields(kind) {
+                let arg = sub
+                    .get_arguments()
+                    .find(|arg| arg.get_id().as_str() == row.name)
+                    .unwrap();
+                let help = arg.get_help().map(ToString::to_string).unwrap_or_default();
+                assert!(help.starts_with(row.meaning), "{}: {help}", row.name);
+                if let FieldShape::Closed(known) = row.shape {
+                    for token in known {
+                        assert!(help.contains(token), "{} omits {token}: {help}", row.name);
+                    }
+                }
+            }
         }
     }
 

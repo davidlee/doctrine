@@ -34,9 +34,10 @@ vocabulary: `doctrine knowledge --help`.
 ## Verbs
 
 See `doctrine knowledge --help` (and `doctrine link --help` / `doctrine
-supersede --help`) for the verb list and flags. Link a record to the work it
-shapes with `shapes` (`spawns` for work it caused); an evidentiary edge is
-`supports` or `disputes`.
+supersede --help`) for the verb list and flags. `doctrine vocabulary <KIND>`
+prints a kind's statuses, fields, legal values and relations in one read. Link a
+record to the work it shapes with `shapes` (`spawns` for work it caused); an
+evidentiary edge is `supports` or `disputes`.
 
 ## Wrong home?
 

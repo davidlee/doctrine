@@ -28,6 +28,7 @@ reach-for-it map):
 | survey / inspect the backlog | `doctrine backlog list` · `doctrine backlog show <ID>` |
 | transition a backlog item | `doctrine backlog edit <ID>` |
 | relate two entities (a slice to its spec/ADR, a backlog item to its slice) | `doctrine link` · `doctrine unlink` |
+| learn which relations, record fields and values are legal | `doctrine vocabulary [KIND] [--to KIND]` |
 | transition a phase (e.g. flip `in_progress` → `completed`) | `doctrine slice phase` |
 | capture friction as it happens | `doctrine observation record friction` |
 | read the friction corpus | `doctrine observation list` · `doctrine observation search` |
@@ -244,12 +245,13 @@ one entity replaces another. It is still a typed, verb-written edge — and whic
 terminal status the superseded record takes is decided from its kind, so ask the
 CLI rather than hand-editing a `supersedes` row.
 
-The legal `(source, label) → target` vocabulary lives in **`RELATION_RULES`**
-— the single source of truth. Don't transcribe it;
-`link` rejects an illegal pair. Not every axis is `link`-writable: most relations
+**`doctrine vocabulary`** prints the legal vocabulary: every relation with its
+role, source and target kinds, and the command that writes it. `doctrine
+vocabulary DEC --to QUE` lists only what is legal between two kinds. Don't
+transcribe it; `link` rejects an illegal pair. Not every axis is `link`-writable: most relations
 (e.g. a slice's `governed_by` / `specs` / `supersedes`) are, but the spec spine
 (`descends_from` / `parent` / `members` / …) stays a typed key written by its own
-flow — `RELATION_RULES` says which is which, so ask it rather than guess.
+flow — the `command` column says which is which, so ask it rather than guess.
 
 Either way, do **not** hand-author `[[relation]]` rows into a `.toml` — hand-rows
 drift malformed and skip the legality check (`doctrine link` is the validated seam).

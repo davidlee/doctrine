@@ -29,3 +29,7 @@ changes.
 refusal. Reported by an external agent trial against 0.48.3, which also names
 `--basis` and `--source` (not checked here). List the values from the enums the
 validator uses, not from a second copy.
+
+Done 2026-12-30 with IMP-539 for the `knowledge edit` flags: `--provenance`,
+`--confidence`, `--basis` and `--source` list their values. The original scope
+above (F-2, F-4, F-5, F-6) is still open.

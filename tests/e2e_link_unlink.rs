@@ -236,7 +236,7 @@ fn link_refuses_illegal_target_kind_dangler_and_lifecycle_label() {
         "supersedes is not link-writable"
     );
     assert!(
-        stderr(&lifecycle).contains("supersede verb"),
+        stderr(&lifecycle).contains("`doctrine supersede`"),
         "names the owning verb: {}",
         stderr(&lifecycle)
     );

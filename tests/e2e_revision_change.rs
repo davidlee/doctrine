@@ -243,7 +243,7 @@ fn revises_target_validation_and_link_refused() {
         "link … revises … must be refused (TypedVerbOnly)"
     );
     assert!(
-        String::from_utf8_lossy(&linked.stderr).contains("typed verb"),
+        String::from_utf8_lossy(&linked.stderr).contains("`doctrine revision change add --target`"),
         "link refusal names the typed verb: {}",
         String::from_utf8_lossy(&linked.stderr)
     );

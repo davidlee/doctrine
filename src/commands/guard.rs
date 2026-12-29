@@ -339,6 +339,7 @@ ConceptMapCommand::New { .. } => Write("concept-map new"),
         | Command::Search { .. }
         | Command::Show { .. }
         | Command::Relation { .. }
+        | Command::Vocabulary(_)
         | Command::Validate { .. }
         // publication validate reads the embedded manifest + emits to a sink;
         // never writes repo state (SL-223 D-A).
