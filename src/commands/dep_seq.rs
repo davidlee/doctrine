@@ -90,34 +90,6 @@ fn resolve_dep_seq_src_path(
     ))
 }
 
-/// Canonicalise an authored dep/seq TARGET on the remove path, through §6's three
-/// tiers in order (SL-238):
-///
-/// 1. [`crate::kinds::parse_resolvable_ref`] — so today's **bare-id** tolerance
-///    survives (`after SL-100 154 --remove` resolves `154` to `SL-154`). Its disk
-///    stat failing is NOT fatal here; falling through is the whole point.
-/// 2. [`crate::kinds::parse_canonical_ref`] — pure and disk-free, so a well-formed
-///    ref to a *deleted* target still canonicalises and can be cleared.
-/// 3. verbatim — a ref that names nothing is still a string in an array that has
-///    to come out.
-///
-/// **Known bound, deliberate (§6).** Both parse tiers hand off to `canonical_id`,
-/// so the needle is always canonical: a hand-authored `needs = ["SL-1"]` is sought
-/// as `SL-001` and never matches, and tier 3 does not rescue it because `SL-1`
-/// *parses*. Narrow by construction — such a ref resolves, so the doctor check does
-/// not report it either, and every CLI-authored ref is stored canonical. Closing it
-/// means normalising on read in `kinds`, which has five other callers.
-fn canonicalise_target(root: &std::path::Path, target: &str) -> String {
-    // `map_or_else`, not `map(..).unwrap_or_else(..)` — clippy::pedantic denies the
-    // latter, which is the shape §6's snippet uses. Same three tiers, same order.
-    crate::kinds::parse_resolvable_ref(root, target)
-        .or_else(|_| crate::kinds::parse_canonical_ref(target))
-        .map_or_else(
-            |_| target.to_string(),
-            |(kref, id)| crate::listing::canonical_id(kref.kind.prefix, id),
-        )
-}
-
 /// Resolve a generic dep/seq `(SRC, TGT)` pair against the author-time gate (§5.4),
 /// returning SRC's `slice-NNN.toml`-shaped path ready for the leaf write. Rides the
 /// SAME cross-kind canonical-ref seam as `link` (`crate::kinds::parse_canonical_ref` +
@@ -206,7 +178,8 @@ pub(crate) fn run_after_edge(
 
 /// `doctrine after <SRC> <TGT> --remove [--rank N]` — gate the SOURCE only, and
 /// treat the target as an authored string canonicalised through
-/// [`canonicalise_target`] (SL-238 §6).
+/// [`crate::kinds::canonicalise_target`] (SL-238 §6). The needle is always canonical, so a
+/// hand-authored `needs = ["SL-1"]` never matches; every CLI-authored ref is canonical.
 ///
 /// **Deliberate behaviour change, superseding PHASE-02/VT-3.** This used to resolve
 /// both endpoints through [`resolve_dep_seq_src`], which requires the target to
@@ -225,7 +198,7 @@ pub(crate) fn run_after_remove(
     use std::io::Write;
     let root = crate::root::find(path, &crate::root::default_markers())?;
     let (toml_path, source_id) = resolve_dep_seq_src_path(&root, source)?;
-    let target_id = canonicalise_target(&root, target);
+    let target_id = crate::kinds::canonicalise_target(&root, target);
     let ceiling = if rank == 0 { None } else { Some(rank) };
     let removed = crate::dep_seq::remove(
         &toml_path,
@@ -261,7 +234,7 @@ pub(crate) fn run_needs_remove(
     use std::io::Write;
     let root = crate::root::find(path, &crate::root::default_markers())?;
     let (toml_path, source_id) = resolve_dep_seq_src_path(&root, source)?;
-    let target_id = canonicalise_target(&root, target);
+    let target_id = crate::kinds::canonicalise_target(&root, target);
     let removed =
         crate::dep_seq::remove(&toml_path, &crate::dep_seq::RelRemove::Needs(&target_id))?;
     if removed == 0 {

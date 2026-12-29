@@ -1372,10 +1372,42 @@ fn row_matches(
     role: Option<Role>,
     target: &str,
 ) -> bool {
-    let row_role = row.get("role").and_then(toml_edit::Item::as_str);
-    row.get("label").and_then(toml_edit::Item::as_str) == Some(label.name())
-        && row_role == role.map(Role::name)
+    row_carries(row, label.name(), role)
         && row.get("target").and_then(toml_edit::Item::as_str) == Some(target)
+}
+
+/// The `(label, role)` half of [`row_matches`]. The label is a string because memory
+/// rows carry free-form labels.
+fn row_carries(row: &toml_edit::Table, label: &str, role: Option<Role>) -> bool {
+    row.get("label").and_then(toml_edit::Item::as_str) == Some(label)
+        && row.get("role").and_then(toml_edit::Item::as_str) == role.map(Role::name)
+}
+
+/// The targets of every `(label, role)` row, exactly as stored, in file order.
+fn targets_as_stored(text: &str, label: &str, role: Option<Role>) -> anyhow::Result<Vec<String>> {
+    let doc = text
+        .parse::<toml_edit::DocumentMut>()
+        .map_err(|e| anyhow::anyhow!("parse TOML for relation lookup: {e}"))?;
+    Ok(doc
+        .get("relation")
+        .and_then(toml_edit::Item::as_array_of_tables)
+        .into_iter()
+        .flatten()
+        .filter(|row| row_carries(row, label, role))
+        .filter_map(|row| row.get("target").and_then(toml_edit::Item::as_str))
+        .map(str::to_owned)
+        .collect())
+}
+
+/// [`targets_as_stored`] over the TOML at `toml_path`.
+pub(crate) fn stored_targets(
+    toml_path: &std::path::Path,
+    label: &str,
+    role: Option<Role>,
+) -> anyhow::Result<Vec<String>> {
+    let text = std::fs::read_to_string(toml_path)
+        .map_err(|e| anyhow::anyhow!("read {} for relation lookup: {e}", toml_path.display()))?;
+    targets_as_stored(&text, label, role)
 }
 
 /// Append a tier-1 `[[relation]]` edge to the entity TOML at `toml_path` (design §5.3).

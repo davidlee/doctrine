@@ -14,20 +14,43 @@ use crate::catalog::scan::ScanMode;
 use crate::listing::Format;
 use crate::relation_query::ListFilter;
 
-/// Resolve a `link`/`unlink` source+label to (the source entity's toml path, the
-/// validated label). Shared by both verbs (design §5.4): parse the source ref →
-/// `(KindRef, id)`; `relation::validate_link` (the `(source, label)` legality +
-/// `link`-writability gate); compute the entity's `<stem>-NNN.toml` path. Target
-/// validation is link-only (a dangling target must still be `unlink`-able), so it lives
-/// in `run_link`, not here.
-fn resolve_link_path(
+/// A numbered `link`/`unlink` source with its validated label.
+struct LinkSource {
+    kind: &'static crate::entity::Kind,
+    canonical_id: String,
+    toml_path: PathBuf,
+    rule: &'static crate::relation::RelationRule,
+}
+
+impl LinkSource {
+    /// Whether this label's targets are free text rather than entity refs.
+    fn takes_free_text(&self) -> bool {
+        matches!(self.rule.target, crate::relation::TargetSpec::Unvalidated)
+    }
+
+    /// The typed target as an [`EdgeTarget`] of this source and label.
+    fn edge_target(&self, root: &std::path::Path, typed: &str) -> anyhow::Result<EdgeTarget> {
+        if self.takes_free_text() {
+            return Ok(EdgeTarget::free_text(typed));
+        }
+        let label = self.rule.label.name();
+        EdgeTarget::entity(root, &self.toml_path, label, self.rule.role, typed)
+    }
+}
+
+/// Resolve a `link`/`unlink` source+label to a [`LinkSource`]. Shared by both verbs
+/// (design §5.4): parse the source ref → `(KindRef, id)`; `relation::validate_link` (the
+/// `(source, label)` legality + `link`-writability gate); compute the entity's
+/// `<stem>-NNN.toml` path. Target validation is link-only (a dangling target must still
+/// be `unlink`-able), so it lives in `run_link`, not here.
+fn resolve_link_source(
     root: &std::path::Path,
     source: &str,
     label: &str,
     role: Option<crate::relation::Role>,
     degree: Option<crate::relation::Degree>,
     descriptor: Option<&str>,
-) -> anyhow::Result<(PathBuf, &'static crate::relation::RelationRule)> {
+) -> anyhow::Result<LinkSource> {
     let (kref, id) = crate::kinds::parse_resolvable_ref(root, source)?;
     // SL-149 PHASE-04c: the parsed `--role` flows into the legality gate. `validate_link`
     // yields `MissingRole` (a roleful `references` with no role), `RoleNotApplicable`
@@ -36,8 +59,67 @@ fn resolve_link_path(
     // label; SL-196: `DescriptorNotApplicable` for a descriptor on a non-`concerns`
     // label. The surviving `rule` is the `(source, label, role)` row.
     let rule = crate::relation::validate_link(kref.kind, label, role, degree, descriptor)?;
-    let toml_path = crate::entity::id_path(root, kref.kind, id, crate::entity::Ext::Toml);
-    Ok((toml_path, rule))
+    Ok(LinkSource {
+        kind: kref.kind,
+        canonical_id: crate::kinds::canonical_id(kref.kind.prefix, id),
+        toml_path: crate::entity::id_path(root, kref.kind, id, crate::entity::Ext::Toml),
+        rule,
+    })
+}
+
+/// The target of one edge: how it is written, and how the source already stores it.
+struct EdgeTarget {
+    /// The canonical id, or the text as typed when it names no entity.
+    name: String,
+    /// The distinct stored spellings of `name`. Older binaries stored short ids as typed,
+    /// so there may be several (ISS-553).
+    stored: Vec<String>,
+}
+
+impl EdgeTarget {
+    /// A target matched only as typed.
+    fn free_text(typed: &str) -> Self {
+        Self {
+            name: typed.to_string(),
+            stored: Vec::new(),
+        }
+    }
+
+    /// A target that may name an entity, looked up among the source's `(label, role)` rows.
+    fn entity(
+        root: &std::path::Path,
+        toml_path: &std::path::Path,
+        label: &str,
+        role: Option<crate::relation::Role>,
+        typed: &str,
+    ) -> anyhow::Result<Self> {
+        let name = crate::kinds::canonicalise_target(root, typed);
+        let mut stored = crate::relation::stored_targets(toml_path, label, role)?;
+        stored.retain(|form| crate::kinds::canonicalise_target(root, form) == name);
+        stored.sort_unstable();
+        stored.dedup();
+        Ok(Self { name, stored })
+    }
+
+    /// The spelling `link` appends: the stored one when the edge exists, so the append
+    /// sees its own row.
+    fn spelling(&self) -> &str {
+        self.stored.first().unwrap_or(&self.name)
+    }
+
+    /// Remove every spelling of the edge; `Removed` if any row went.
+    fn remove_all(
+        &self,
+        remove: impl Fn(&str) -> anyhow::Result<crate::relation::RemoveOutcome>,
+    ) -> anyhow::Result<crate::relation::RemoveOutcome> {
+        let mut outcome = remove(&self.name)?;
+        for form in self.stored.iter().filter(|form| **form != self.name) {
+            if remove(form)? == crate::relation::RemoveOutcome::Removed {
+                outcome = crate::relation::RemoveOutcome::Removed;
+            }
+        }
+        Ok(outcome)
+    }
 }
 
 /// Parse the optional `--role <ROLE>` flag into a [`Role`](crate::relation::Role),
@@ -76,11 +158,12 @@ fn parse_descriptor(descriptor: Option<&str>) -> anyhow::Result<Option<&str>> {
 }
 
 /// `doctrine link <SOURCE-ID> <LABEL> <TARGET>` (SL-048 §5.4) — author a tier-1
-/// `[[relation]]` edge. Validates the source/label ([`resolve_link_path`]) then the
+/// `[[relation]]` edge. Validates the source/label ([`resolve_link_source`]) then the
 /// forward target (§5.5 — `Unvalidated` `drift` is free text; every other label's
 /// target must BOTH resolve (`ensure_ref_resolves` — never write a dangler) AND pass
 /// the legal-KIND assertion), then appends edit-preservingly. Idempotent (a re-link
-/// reports `already linked`, file untouched).
+/// reports `already linked`, file untouched). An entity target is stored, matched and
+/// printed by its canonical id, whatever spelling was typed (ISS-553).
 pub(crate) fn run_link(
     path: Option<PathBuf>,
     source: &str,
@@ -102,7 +185,7 @@ pub(crate) fn run_link(
     // label-only (no role taxonomy), so `--role` on a memory source is refused
     // up front rather than silently dropped (SL-149 PHASE-04c); `--descriptor` is
     // likewise refused (SL-196 — memory→entity descriptors deferred).
-    if let Ok(mref) = crate::memory::MemoryRef::parse(source) {
+    let (source, target, outcome) = if let Ok(mref) = crate::memory::MemoryRef::parse(source) {
         anyhow::ensure!(
             role.is_none(),
             "memory relations do not take a role; remove `--role`"
@@ -119,43 +202,37 @@ pub(crate) fn run_link(
                 format!("target `{target}` does not resolve to an existing entity")
             })?;
         }
-        let outcome = crate::memory::append_memory_relation(&toml_path, label, target)?;
-        match outcome {
-            crate::relation::AppendOutcome::Wrote => {
-                writeln!(std::io::stdout(), "linked: {source} {label} {target}")?;
-            }
-            crate::relation::AppendOutcome::Noop => {
-                writeln!(
-                    std::io::stdout(),
-                    "already linked: {source} {label} {target}"
-                )?;
-            }
+        let target = EdgeTarget::entity(&root, &toml_path, label, None, target)?;
+        let outcome = crate::memory::append_memory_relation(&toml_path, label, target.spelling())?;
+        (source.to_string(), target, outcome)
+    } else {
+        let link = resolve_link_source(&root, source, label, role, degree, descriptor)?;
+        // Forward-edge validation (§5.5): free-text labels skip both gates; validated
+        // labels must resolve AND be of a legal target kind.
+        if !link.takes_free_text() {
+            let (tkref, _tid) = crate::kinds::parse_resolvable_ref(&root, target)?;
+            crate::relation::check_target_kind(link.rule, link.kind, tkref.kind.prefix)?;
         }
-        return Ok(());
-    }
-
-    let (toml_path, rule) = resolve_link_path(&root, source, label, role, degree, descriptor)?;
-    // Forward-edge validation (§5.5): free-text labels skip both gates; validated
-    // labels must resolve AND be of a legal target kind.
-    if !matches!(rule.target, crate::relation::TargetSpec::Unvalidated) {
-        let (tkref, _tid) = crate::kinds::parse_resolvable_ref(&root, target)?;
-        let (skref, _sid) = crate::kinds::parse_resolvable_ref(&root, source)?;
-        crate::relation::check_target_kind(rule, skref.kind, tkref.kind.prefix)?;
-    }
-    let outcome = crate::relation::append_edge(
-        &toml_path, rule.label, rule.role, degree, descriptor, target,
+        let target = link.edge_target(&root, target)?;
+        let outcome = crate::relation::append_edge(
+            &link.toml_path,
+            link.rule.label,
+            link.rule.role,
+            degree,
+            descriptor,
+            target.spelling(),
+        )?;
+        (link.canonical_id, target, outcome)
+    };
+    let verdict = match outcome {
+        crate::relation::AppendOutcome::Wrote => "linked",
+        crate::relation::AppendOutcome::Noop => "already linked",
+    };
+    writeln!(
+        std::io::stdout(),
+        "{verdict}: {source} {label} {}",
+        target.name
     )?;
-    match outcome {
-        crate::relation::AppendOutcome::Wrote => {
-            writeln!(std::io::stdout(), "linked: {source} {label} {target}")?;
-        }
-        crate::relation::AppendOutcome::Noop => {
-            writeln!(
-                std::io::stdout(),
-                "already linked: {source} {label} {target}"
-            )?;
-        }
-    }
     Ok(())
 }
 
@@ -368,37 +445,36 @@ pub(crate) fn run_unlink(
     // Memory branch — detect mem_<uid> / mem.<key> / mem_<prefix> sources
     // and route to memory.toml relations (SL-090 §PHASE-03). Memory edges are
     // label-only; `--role` on a memory source is refused (SL-149 PHASE-04c).
-    if let Ok(mref) = crate::memory::MemoryRef::parse(source) {
+    let (source, target, outcome) = if let Ok(mref) = crate::memory::MemoryRef::parse(source) {
         anyhow::ensure!(
             role.is_none(),
             "memory relations do not take a role; remove `--role`"
         );
         let toml_path = crate::memory::resolve_memory_toml_path(&root, &mref)?;
         // No target validation for unlink (matching existing behaviour for numbered entities).
-        let outcome = crate::memory::remove_memory_relation(&toml_path, label, target)?;
-        match outcome {
-            crate::relation::RemoveOutcome::Removed => {
-                writeln!(std::io::stdout(), "unlinked: {source} {label} {target}")?;
-            }
-            crate::relation::RemoveOutcome::Absent => {
-                writeln!(std::io::stdout(), "not linked: {source} {label} {target}")?;
-            }
-        }
-        return Ok(());
-    }
-
-    // Unlink matches `(label, role, target)` — descriptor is excluded from identity
-    // (SL-196), so no `--descriptor` participates in removal.
-    let (toml_path, rule) = resolve_link_path(&root, source, label, role, None, None)?;
-    let outcome = crate::relation::remove_edge(&toml_path, rule.label, rule.role, target)?;
-    match outcome {
-        crate::relation::RemoveOutcome::Removed => {
-            writeln!(std::io::stdout(), "unlinked: {source} {label} {target}")?;
-        }
-        crate::relation::RemoveOutcome::Absent => {
-            writeln!(std::io::stdout(), "not linked: {source} {label} {target}")?;
-        }
-    }
+        let target = EdgeTarget::entity(&root, &toml_path, label, None, target)?;
+        let outcome = target
+            .remove_all(|form| crate::memory::remove_memory_relation(&toml_path, label, form))?;
+        (source.to_string(), target, outcome)
+    } else {
+        // Unlink matches `(label, role, target)` — descriptor is excluded from identity
+        // (SL-196), so no `--descriptor` participates in removal.
+        let link = resolve_link_source(&root, source, label, role, None, None)?;
+        let target = link.edge_target(&root, target)?;
+        let outcome = target.remove_all(|form| {
+            crate::relation::remove_edge(&link.toml_path, link.rule.label, link.rule.role, form)
+        })?;
+        (link.canonical_id, target, outcome)
+    };
+    let verdict = match outcome {
+        crate::relation::RemoveOutcome::Removed => "unlinked",
+        crate::relation::RemoveOutcome::Absent => "not linked",
+    };
+    writeln!(
+        std::io::stdout(),
+        "{verdict}: {source} {label} {}",
+        target.name
+    )?;
     Ok(())
 }
 

@@ -47,4 +47,14 @@ shells store, match and print the canonical form, using `kinds::canonical_id`.
   form.
 - `link` against an existing short-form row must report `already linked`.
 
-Open: whether `validate` should also report short-form or duplicate rows.
+Whether `validate` should also report such rows is `ISS-554`.
+
+## Done (2026-12-30)
+
+`link` and `unlink` store, match and print the canonical id, for numbered and memory
+sources. A bare number was reproduced too: it was stored as `4`, which never resolved.
+
+- `unlink` removes every stored spelling of the edge, and works on a deleted target.
+- `needs`/`after` removal and these verbs share one helper, `kinds::canonicalise_target`.
+- Known bound: if a stored bare number later matches several entities, `unlink` finds it
+  only when given the same bare number.

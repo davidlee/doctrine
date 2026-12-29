@@ -273,3 +273,175 @@ fn validate_reports_relation_dangler_without_rewriting() {
         "validate never rewrites the corpus"
     );
 }
+
+// --- ISS-553: one edge has one spelling -----------------------------------
+
+const MEM_UID: &str = "mem_018f3a1b2c3d4e5f60718293a4b5c6d7";
+
+fn memory_path(root: &Path) -> std::path::PathBuf {
+    root.join(format!(".doctrine/memory/items/{MEM_UID}/memory.toml"))
+}
+
+fn seed_memory(root: &Path) {
+    let path = memory_path(root);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(
+        path,
+        format!("uid = \"{MEM_UID}\"\ncreated = \"2026-01-01\"\nupdated = \"2026-01-01\"\n"),
+    )
+    .unwrap();
+}
+
+fn seed_issue(root: &Path, id: u32) {
+    let dir = root.join(format!(".doctrine/backlog/issue/{id:03}"));
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(
+        dir.join(format!("backlog-{id:03}.toml")),
+        format!(
+            "id = {id}\nslug = \"i\"\ntitle = \"fixture\"\nkind = \"issue\"\nstatus = \"open\"\n"
+        ),
+    )
+    .unwrap();
+}
+
+/// Append a row as an older binary stored it: the target exactly as typed.
+fn store_row(path: &Path, label: &str, target: &str) {
+    let mut text = fs::read_to_string(path).unwrap();
+    text.push_str(&format!(
+        "\n[[relation]]\nlabel = \"{label}\"\ntarget = \"{target}\"\n"
+    ));
+    fs::write(path, text).unwrap();
+}
+
+fn slice_path(root: &Path, id: u32) -> std::path::PathBuf {
+    root.join(format!(".doctrine/slice/{id:03}/slice-{id:03}.toml"))
+}
+
+/// The stored relation targets, in file order.
+fn targets(path: &Path) -> Vec<String> {
+    fs::read_to_string(path)
+        .unwrap()
+        .lines()
+        .filter_map(|l| l.strip_prefix("target = \"")?.strip_suffix('"'))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Run a verb that must succeed; return its trimmed stdout.
+fn ok(root: &Path, args: &[&str]) -> String {
+    let out = run(root, args);
+    assert!(out.status.success(), "{args:?}: {}", stderr(&out));
+    stdout(&out).trim().to_owned()
+}
+
+#[test]
+fn link_stores_and_prints_the_canonical_id_for_every_spelling() {
+    for typed in ["SL-4", "SL-04", "4", "SL-004"] {
+        let t = tmp();
+        let root = t.path();
+        seed_slice(root, 1);
+        seed_slice(root, 4);
+        assert_eq!(
+            ok(root, &["link", "SL-1", "related", typed]),
+            "linked: SL-001 related SL-004"
+        );
+        assert_eq!(
+            ok(root, &["link", "SL-001", "related", "SL-004"]),
+            "already linked: SL-001 related SL-004"
+        );
+        assert_eq!(targets(&slice_path(root, 1)), ["SL-004"], "typed {typed}");
+    }
+}
+
+#[test]
+fn link_recognises_a_stored_short_form_row() {
+    for stored in ["SL-4", "4"] {
+        let t = tmp();
+        let root = t.path();
+        seed_slice(root, 1);
+        seed_slice(root, 4);
+        store_row(&slice_path(root, 1), "related", stored);
+        assert_eq!(
+            ok(root, &["link", "SL-001", "related", "SL-004"]),
+            "already linked: SL-001 related SL-004"
+        );
+        assert_eq!(targets(&slice_path(root, 1)), [stored]);
+    }
+}
+
+#[test]
+fn unlink_removes_every_spelling_of_the_edge_and_no_other() {
+    for typed in ["SL-4", "4", "SL-004"] {
+        let t = tmp();
+        let root = t.path();
+        seed_slice(root, 1);
+        seed_slice(root, 4);
+        for stored in ["4", "SL-4", "SL-40", "SL-004"] {
+            store_row(&slice_path(root, 1), "related", stored);
+        }
+        assert_eq!(
+            ok(root, &["unlink", "SL-1", "related", typed]),
+            "unlinked: SL-001 related SL-004"
+        );
+        assert_eq!(targets(&slice_path(root, 1)), ["SL-40"], "typed {typed}");
+        assert_eq!(
+            ok(root, &["unlink", "SL-1", "related", typed]),
+            "not linked: SL-001 related SL-004"
+        );
+    }
+}
+
+/// The target entity is gone: prefixed forms still match each other, and a bare
+/// number, which now names nothing, still matches itself.
+#[test]
+fn unlink_clears_a_target_that_no_longer_resolves() {
+    for (stored, typed) in [("SL-4", "SL-004"), ("SL-004", "SL-4"), ("4", "4")] {
+        let t = tmp();
+        let root = t.path();
+        seed_slice(root, 1);
+        store_row(&slice_path(root, 1), "related", stored);
+        let out = ok(root, &["unlink", "SL-001", "related", typed]);
+        assert!(out.starts_with("unlinked"), "{stored} / {typed}: {out}");
+        assert!(targets(&slice_path(root, 1)).is_empty());
+    }
+}
+
+/// `drift` targets are free text, even when they look like an id.
+#[test]
+fn free_text_targets_are_stored_and_matched_as_typed() {
+    let t = tmp();
+    let root = t.path();
+    seed_issue(root, 1);
+    seed_slice(root, 4);
+    let path = root.join(".doctrine/backlog/issue/001/backlog-001.toml");
+    for typed in ["SL-4", "SL-004"] {
+        assert_eq!(
+            ok(root, &["link", "ISS-001", "drift", typed]),
+            format!("linked: ISS-001 drift {typed}")
+        );
+    }
+    ok(root, &["unlink", "ISS-001", "drift", "SL-004"]);
+    assert_eq!(targets(&path), ["SL-4"]);
+}
+
+#[test]
+fn memory_sources_share_the_canonical_target_rule() {
+    let t = tmp();
+    let root = t.path();
+    seed_memory(root);
+    seed_slice(root, 4);
+    let path = memory_path(root);
+
+    assert_eq!(
+        ok(root, &["link", MEM_UID, "related", "4"]),
+        format!("linked: {MEM_UID} related SL-004")
+    );
+    assert_eq!(
+        ok(root, &["link", MEM_UID, "related", "SL-4"]),
+        format!("already linked: {MEM_UID} related SL-004")
+    );
+    ok(root, &["link", MEM_UID, "related", "some free text"]);
+    store_row(&path, "related", "SL-4");
+    ok(root, &["unlink", MEM_UID, "related", "SL-004"]);
+    assert_eq!(targets(&path), ["some free text"]);
+}

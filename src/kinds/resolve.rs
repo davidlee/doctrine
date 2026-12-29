@@ -107,6 +107,23 @@ pub(crate) fn parse_resolvable_ref(
     }
 }
 
+/// The canonical spelling of an entity reference that need not resolve, through three
+/// tiers in order (SL-238 §6):
+///
+/// 1. [`parse_resolvable_ref`] — admits a bare id (`154` → `SL-154`). A failed disk
+///    probe is not fatal.
+/// 2. [`parse_canonical_ref`] — disk-free, so a well-formed ref to a *deleted* entity
+///    still canonicalises.
+/// 3. verbatim — a string that names nothing is its own spelling.
+pub(crate) fn canonicalise_target(root: &Path, target: &str) -> String {
+    parse_resolvable_ref(root, target)
+        .or_else(|_| parse_canonical_ref(target))
+        .map_or_else(
+            |_| target.to_string(),
+            |(kref, id)| canonical_id(kref.kind.prefix, id),
+        )
+}
+
 /// The roster of kinds `validate` scanned, for the summary line (so the memory
 /// omission is visible, D-A).
 pub(crate) fn scanned_kinds() -> String {
