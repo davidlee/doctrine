@@ -9,7 +9,7 @@ status = "open"
 resolution = ""                 # seeded empty so `backlog edit` sets it in place
 created = "2026-12-29"
 updated = "2026-12-29"
-tags = ["area:knowledge", "area:relations", "provenance"]
+tags = ["area:knowledge", "area:relations", "cluster:knowledge-authoring", "provenance"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
 # — `originates_from` for backlog→slice provenance — governed_by, related, drift) are

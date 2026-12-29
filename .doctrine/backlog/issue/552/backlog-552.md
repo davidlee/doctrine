@@ -19,21 +19,13 @@ decision and only the CLI left today's date in `answered_on` and reported that
 the real date could not be stored. Agents given a one-page rule table that lists
 the field got it right (2 of 2). Small sample: it shows a mechanism, not a rate.
 
-## Decision needed
+## Decided
 
-`DEC-178` (one settle verb; decided by David, 2026-08-06) states that settle
-"takes the actor and the outcome text but never a date". So:
+`DEC-426` (David, 2026-12-30): add `--on YYYY-MM-DD`, default today. It amends the
+consequence of `DEC-178` that settle "takes the actor and the outcome text but
+never a date". `updated` still records when the command ran.
 
-1. **Disclose only.** Help and success line name the `edit` follow-up. Consistent
-   with `DEC-178`.
-2. **Add `--on YYYY-MM-DD`**, default today. One write, no wrong intermediate
-   state. Changes that consequence of `DEC-178`.
-
-Recommendation: 2. SL-249's design wants `answered_on` to mean when the question
-was answered; for a backdated decision, today's date does not. `updated` still
-records when the command ran.
-
-Under either option, validate the date on every `_on` flag.
+Also validate the date on every `_on` flag, `--on` included.
 
 ## Code
 

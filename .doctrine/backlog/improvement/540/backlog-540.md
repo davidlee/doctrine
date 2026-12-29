@@ -16,9 +16,9 @@ not authenticate the user.
 > - No decision yet, only a proposal? Leave the question open. Create a decision
 >   (it starts `proposed`), link it with `references --role concerns`, and name
 >   the proposer.
-> - The `_on` field is the date of the disposition, not of the recording.
+> - Decided earlier than today? Pass `--on` with the date of the decision.
 
-Adjust the last line to match how ISS-552 (settle's date) is resolved.
+The last line needs `--on`, which ISS-552 adds.
 
 ## Evidence
 

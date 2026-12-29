@@ -1,0 +1,39 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 426
+slug = "settle-accepts-an-optional-date"
+title = "Settle accepts an optional date"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-29"
+updated = "2026-12-29"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-178 said settle takes the actor and the outcome text but never a date. A decision made earlier than it is recorded then gets today's date in its _on field unless a second command corrects it. In an external agent trial (2026-12-30) both CLI-only agents given that case left the wrong date (ISS-552)."
+choice = "knowledge settle accepts --on YYYY-MM-DD for the date of the disposition. It defaults to today."
+alternatives = ["Keep settle dateless and have its help and success line name the knowledge edit follow-up"]
+rationale = "The _on field means when the record was settled rather than when the command ran. One write stores the right date with no wrong intermediate state."
+consequences = ["Replaces only the never-a-date consequence of DEC-178; the rest of DEC-178 stands", "updated still records when the command ran"]
+decided_by = "David"
+decided_on = "2026-12-30"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "amends the never-a-date consequence"
+target = "DEC-178"
+
+[[relation]]
+label = "shapes"
+target = "ISS-552"
