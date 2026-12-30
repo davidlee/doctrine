@@ -81,6 +81,13 @@ struct Edge {
     meaning: &'static str,
 }
 
+impl Edge {
+    /// Whether `doctrine link` writes it, rather than a command of its own.
+    fn by_link(&self) -> bool {
+        self.command.starts_with("link")
+    }
+}
+
 /// How a field's value is written.
 #[derive(Debug, Clone, Copy, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -271,6 +278,49 @@ fn vocabulary(source: Option<&'static str>, target: Option<&'static str>) -> Voc
     Vocabulary { records, edges }
 }
 
+/// The edges legal from `source` to `target`, for a refused `link` to print (IMP-508).
+/// `None` when `link` writes the attempted label and role: something else was wrong.
+pub(crate) fn alternatives(
+    source: &'static str,
+    target: &'static str,
+    label: &str,
+    role: Option<&str>,
+) -> Option<String> {
+    let edges = vocabulary(Some(source), Some(target)).edges;
+    if edges
+        .iter()
+        .any(|edge| edge.by_link() && edge.label == label && edge.role == role)
+    {
+        return None;
+    }
+    if edges.is_empty() {
+        return Some(format!("No legal edge from {source} to {target}."));
+    }
+    let named: Vec<(String, &Edge)> = edges
+        .iter()
+        .map(|edge| {
+            let name = match edge.role {
+                Some(refinement) => format!("{} --role {refinement}", edge.label),
+                None => edge.label.to_string(),
+            };
+            (name, edge)
+        })
+        .collect();
+    let width = named.iter().map(|(name, _)| name.len()).max().unwrap_or(0);
+    let lines = named.iter().map(|(name, edge)| {
+        let line = format!("\n  {name:width$}  {}", edge.meaning);
+        if edge.by_link() {
+            line
+        } else {
+            format!("{line} (doctrine {})", edge.command)
+        }
+    });
+    Some(format!(
+        "Legal from {source} to {target}:{}",
+        lines.collect::<String>()
+    ))
+}
+
 /// Kinds in the given order, with each complete group replaced by its name.
 fn abbreviate(given: &[&'static str]) -> String {
     let mut rest = given.to_vec();
@@ -432,7 +482,7 @@ mod tests {
             for edge in vocabulary(Some(source), None).edges {
                 let role = edge.role.and_then(crate::relation::Role::from_name);
                 let gate = crate::relation::validate_link(kind, edge.label, role, None, None);
-                if !edge.command.starts_with("link") {
+                if !edge.by_link() {
                     assert!(gate.is_err(), "{source} {} is link-writable", edge.label);
                     continue;
                 }
@@ -449,6 +499,33 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// The slice scaffold's worked `doctrine link` lines are commands an agent copies.
+    #[test]
+    fn link_examples_in_the_slice_template_are_legal() {
+        let template = crate::install::asset_text("templates/slice.toml").unwrap();
+        let mut seen = 0;
+        for line in template.lines() {
+            let Some((_, example)) = line.split_once("#   doctrine link ") else {
+                continue;
+            };
+            let words: Vec<&str> = example.split_whitespace().collect();
+            let (source, label, target, role) = match *words.as_slice() {
+                [source, label, target] => (source, label, target, None),
+                [source, label, target, "--role", role] => (source, label, target, Some(role)),
+                _ => panic!("unrecognised example: {line}"),
+            };
+            let kind = |reference: &str| {
+                parse_kind(reference.trim_end_matches("-NNN")).expect("a kind prefix")
+            };
+            assert!(
+                labels(kind(source), kind(target)).contains(&(label, role)),
+                "{line}"
+            );
+            seen += 1;
+        }
+        assert!(seen > 0, "the template shows at least one example");
     }
 
     #[test]

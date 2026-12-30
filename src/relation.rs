@@ -1480,13 +1480,35 @@ pub(crate) fn inbound_name(label: RelationLabel, role: Option<Role>) -> &'static
 /// The `link`-writable labels a `source_kind` may author, as their authored spellings
 /// — for the refusal message that lists the legal labels (design §5.4 step 2). Only
 /// `LinkPolicy::Writable` rules are offered; `LifecycleOnly`/`TypedVerbOnly` labels are
-/// authored through their own verbs, not generic `link`.
-fn writable_labels_for(source: &Kind) -> Vec<&'static str> {
-    RELATION_RULES
+/// authored through their own verbs, not generic `link`. A roleful label appears once,
+/// with its roles (ISS-236).
+fn writable_labels_for(source: &Kind) -> Vec<String> {
+    let mut labels: Vec<RelationLabel> = RELATION_RULES
         .iter()
         .filter(|r| r.link == LinkPolicy::Writable && r.sources.contains(&source.prefix))
-        .map(|r| r.label.name())
+        .map(|r| r.label)
+        .collect();
+    labels.dedup();
+    labels
+        .into_iter()
+        .map(|label| {
+            let roles: Vec<Role> = legal_roles(source, label).collect();
+            if roles.is_empty() {
+                label.name().to_string()
+            } else {
+                format!("{} (--role {})", label.name(), role_choices(&roles))
+            }
+        })
         .collect()
+}
+
+/// Roles as alternatives for a `--role` flag: `implements|concerns`.
+fn role_choices(roles: &[Role]) -> String {
+    roles
+        .iter()
+        .map(|role| role.name())
+        .collect::<Vec<_>>()
+        .join("|")
 }
 
 /// The command that authors `rule`'s edges — named in the `link` refusal and printed
@@ -1566,11 +1588,7 @@ pub(crate) fn validate_link(
     match (roleful, role) {
         (true, None) => anyhow::bail!(
             "`{label_str}` requires a role — author it with `--role <{}>`",
-            roles_here
-                .iter()
-                .map(|r| r.name())
-                .collect::<Vec<_>>()
-                .join("|")
+            role_choices(&roles_here)
         ),
         (false, Some(r)) => anyhow::bail!(
             "`{label_str}` does not take a role; remove `--role {}`",

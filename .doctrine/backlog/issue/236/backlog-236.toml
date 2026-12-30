@@ -4,10 +4,10 @@ id = 236
 slug = "link-error-message-duplicates-role-bearing-labels"
 title = "link error message duplicates role-bearing labels"
 kind = "issue"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "fixed"
 created = "2026-07-24"
-updated = "2026-12-29"
+updated = "2026-12-30"
 tags = ["area:cli", "area:relations", "cluster:knowledge-authoring"]
 
 # outbound-only (ADR-004). Cross-kind structural edges (e.g. references with a role

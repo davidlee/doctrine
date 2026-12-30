@@ -445,3 +445,99 @@ fn memory_sources_share_the_canonical_target_rule() {
     ok(root, &["unlink", MEM_UID, "related", "SL-004"]);
     assert_eq!(targets(&path), ["some free text"]);
 }
+
+// --- IMP-508 / ISS-236: a refused link says what would have worked ---------
+
+const PAIR_HEADING: &str = "Legal from";
+
+/// Run a `link` that must be refused; its message.
+fn refused(root: &Path, args: &[&str]) -> String {
+    let out = run(root, args);
+    assert!(!out.status.success(), "{args:?} must be refused");
+    stderr(&out)
+}
+
+#[test]
+fn link_refusal_names_the_edges_legal_between_the_two_kinds() {
+    let t = tmp();
+    let root = t.path();
+    seed_slice(root, 48);
+    seed_issue(root, 7);
+
+    for args in [
+        // An unknown label, and a real one this source may not author.
+        &["link", "ISS-007", "bogus", "SL-048"][..],
+        &["link", "ISS-007", "supports", "SL-048"],
+        // A label whose target kind is wrong.
+        &["link", "ISS-007", "governed_by", "SL-048"],
+        // A role that is missing, illegal, or not applicable.
+        &["link", "ISS-007", "references", "SL-048"],
+        &[
+            "link",
+            "ISS-007",
+            "references",
+            "SL-048",
+            "--role",
+            "implements",
+        ],
+        &["link", "ISS-007", "related", "SL-048", "--role", "concerns"],
+        // A legal edge that another command writes.
+        &["link", "ISS-007", "needs", "SL-048"],
+        // Short forms name the same pair.
+        &["link", "ISS-7", "bogus", "48"],
+    ] {
+        let message = refused(root, args);
+        let (_, pair) = message
+            .split_once("Legal from ISS to SL:")
+            .unwrap_or_else(|| panic!("{args:?} names the pair: {message}"));
+        assert!(pair.contains("references --role concerns"), "{message}");
+        assert!(pair.contains("related"), "{message}");
+        assert!(pair.contains("(doctrine needs)"), "{message}");
+        assert!(!pair.contains("governed_by"), "{message}");
+    }
+}
+
+#[test]
+fn link_refusal_says_when_no_edge_is_legal_for_the_pair() {
+    let t = tmp();
+    let root = t.path();
+    seed_adr(root, 10);
+    seed_issue(root, 7);
+    let message = refused(root, &["link", "ADR-010", "related", "ISS-007"]);
+    assert!(
+        message.contains("No legal edge from ADR to ISS"),
+        "{message}"
+    );
+}
+
+#[test]
+fn link_refusal_omits_the_pair_when_the_label_was_not_the_problem() {
+    let t = tmp();
+    let root = t.path();
+    seed_slice(root, 48);
+    seed_slice(root, 3);
+    for args in [
+        &["link", "SL-048", "related", "SL-003", "--degree", "partial"][..],
+        &["link", "SL-048", "related", "SL-999"],
+        &["link", "SL-048", "bogus", "not a ref"],
+    ] {
+        let message = refused(root, args);
+        assert!(!message.contains(PAIR_HEADING), "{args:?}: {message}");
+        assert!(!message.contains("No legal edge"), "{args:?}: {message}");
+    }
+}
+
+#[test]
+fn refusals_list_each_label_once_with_its_roles() {
+    let t = tmp();
+    let root = t.path();
+    seed_slice(root, 48);
+    for verb in ["link", "unlink"] {
+        let message = refused(root, &[verb, "SL-048", "bogus", "SL-999"]);
+        assert_eq!(message.matches("references").count(), 1, "{message}");
+        assert!(
+            message.contains("references (--role implements|originates_from|concerns)"),
+            "{message}"
+        );
+    }
+}

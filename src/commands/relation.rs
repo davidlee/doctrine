@@ -67,6 +67,48 @@ fn resolve_link_source(
     })
 }
 
+/// [`resolve_link_source`] plus the forward-edge checks only `link` makes (§5.5): the
+/// target resolves and its kind is legal. Free-text labels skip both.
+fn resolve_link(
+    root: &std::path::Path,
+    source: &str,
+    label: &str,
+    role: Option<crate::relation::Role>,
+    degree: Option<crate::relation::Degree>,
+    descriptor: Option<&str>,
+    target: &str,
+) -> anyhow::Result<LinkSource> {
+    let link = resolve_link_source(root, source, label, role, degree, descriptor)?;
+    if !link.takes_free_text() {
+        let (tkref, _tid) = crate::kinds::parse_resolvable_ref(root, target)?;
+        crate::relation::check_target_kind(link.rule, link.kind, tkref.kind.prefix)?;
+    }
+    Ok(link)
+}
+
+/// Add to a `link` refusal the edges that are legal between the two entities' kinds
+/// (IMP-508). Unchanged when either ref does not resolve, or the label was not at fault.
+fn with_alternatives(
+    refusal: anyhow::Error,
+    root: &std::path::Path,
+    source: &str,
+    label: &str,
+    role: Option<crate::relation::Role>,
+    target: &str,
+) -> anyhow::Error {
+    let kind_of = |reference| {
+        crate::kinds::parse_resolvable_ref(root, reference).map(|(kref, _id)| kref.kind.prefix)
+    };
+    let (Ok(from), Ok(to)) = (kind_of(source), kind_of(target)) else {
+        return refusal;
+    };
+    let role = role.map(crate::relation::Role::name);
+    match crate::commands::vocabulary::alternatives(from, to, label, role) {
+        Some(legal) => anyhow::anyhow!("{refusal:#}\n{legal}"),
+        None => refusal,
+    }
+}
+
 /// The target of one edge: how it is written, and how the source already stores it.
 struct EdgeTarget {
     /// The canonical id, or the text as typed when it names no entity.
@@ -158,11 +200,12 @@ fn parse_descriptor(descriptor: Option<&str>) -> anyhow::Result<Option<&str>> {
 }
 
 /// `doctrine link <SOURCE-ID> <LABEL> <TARGET>` (SL-048 §5.4) — author a tier-1
-/// `[[relation]]` edge. Validates the source/label ([`resolve_link_source`]) then the
-/// forward target (§5.5 — `Unvalidated` `drift` is free text; every other label's
-/// target must BOTH resolve (`ensure_ref_resolves` — never write a dangler) AND pass
-/// the legal-KIND assertion), then appends edit-preservingly. Idempotent (a re-link
-/// reports `already linked`, file untouched). An entity target is stored, matched and
+/// `[[relation]]` edge. Validates the source/label then the forward target (§5.5 —
+/// `Unvalidated` `drift` is free text; every other label's target must BOTH resolve
+/// (`ensure_ref_resolves` — never write a dangler) AND pass the legal-KIND assertion),
+/// then appends edit-preservingly. Idempotent (a re-link reports `already linked`, file
+/// untouched). A refused label, role or target kind lists the edges that are legal
+/// between the two kinds ([`with_alternatives`]). An entity target is stored, matched and
 /// printed by its canonical id, whatever spelling was typed (ISS-553).
 pub(crate) fn run_link(
     path: Option<PathBuf>,
@@ -206,13 +249,8 @@ pub(crate) fn run_link(
         let outcome = crate::memory::append_memory_relation(&toml_path, label, target.spelling())?;
         (source.to_string(), target, outcome)
     } else {
-        let link = resolve_link_source(&root, source, label, role, degree, descriptor)?;
-        // Forward-edge validation (§5.5): free-text labels skip both gates; validated
-        // labels must resolve AND be of a legal target kind.
-        if !link.takes_free_text() {
-            let (tkref, _tid) = crate::kinds::parse_resolvable_ref(&root, target)?;
-            crate::relation::check_target_kind(link.rule, link.kind, tkref.kind.prefix)?;
-        }
+        let link = resolve_link(&root, source, label, role, degree, descriptor, target)
+            .map_err(|refusal| with_alternatives(refusal, &root, source, label, role, target))?;
         let target = link.edge_target(&root, target)?;
         let outcome = crate::relation::append_edge(
             &link.toml_path,

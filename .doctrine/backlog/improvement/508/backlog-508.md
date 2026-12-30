@@ -22,3 +22,15 @@ External agent trial, 2026-12-30, 0.48.3: 4 of 7 avoidable refusals were `relate
 tried between two knowledge records. The working form is
 `references --role concerns`; the refusal names `references` but not the role, and
 does not say it fits this pair. IMP-539 (one-read vocabulary) is the companion fix.
+
+## Done (2026-12-30)
+
+A refused label, role or target kind is followed by the edges legal between the two
+kinds, with their meanings, and the owning command where it is not `link`. The list is
+`doctrine vocabulary <KIND> --to <KIND>`'s own lookup, so there is no second rule table.
+
+- It is left out when `link` could write that label and role (say, only `--degree` was
+  wrong), and when either ref does not resolve.
+- `unlink` does not print it.
+- The slice template advertised the refused label `specs`; it now shows
+  `references SPEC-NNN --role implements`, and a test holds its examples to the rules.

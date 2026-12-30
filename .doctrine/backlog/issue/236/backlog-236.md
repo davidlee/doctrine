@@ -16,3 +16,9 @@ with --role <implements|originates_from|concerns>`). Dedupe, or print
 
 Still present in 0.48.3 (external agent trial, 2026-12-30): an evidence record's
 refusal lists `references, references` and names no role.
+
+## Done (2026-12-30)
+
+Each label is listed once, with its roles:
+`references (--role implements|originates_from|concerns), supersedes, …`. `link` and
+`unlink` share the message. Fixed together with IMP-508.
