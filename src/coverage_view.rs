@@ -20,7 +20,7 @@
 //!
 //! **Independent observed partition (E6).** [`ObservedState`] is a TOTAL, lossy
 //! partition over the five [`CoverageStatus`](crate::requirement::CoverageStatus)
-//! states via [`Composite`]'s four predicates — it is NOT derived from `drift`, and
+//! states via [`Composite`]'s predicates — it is NOT derived from `drift`, and
 //! is deliberately not asserted 1:1 against the verdict (the two answer different
 //! questions: "what was observed" vs "does authored cohere with observed").
 
@@ -83,9 +83,11 @@ pub(crate) enum ObservedState {
     Verified,
     /// Every cell is still forward-intent (`Planned`/`InProgress`).
     Forward,
-    /// Cells exist but none is fresh-verified / contradicting / wholly forward
-    /// (the only-stale / mixed remainder).
+    /// Some cell is `Verified` but its paths changed since; none is fresh.
     Stale,
+    /// Some cell is `Verified`, but none can be dated: no touched paths, or an
+    /// anchor git cannot compare. Repeating the check does not help (ISS-555).
+    Unknown,
 }
 
 impl ObservedState {
@@ -97,14 +99,15 @@ impl ObservedState {
             ObservedState::Verified => "verified",
             ObservedState::Forward => "forward",
             ObservedState::Stale => "stale",
+            ObservedState::Unknown => "unknown",
         }
     }
 }
 
 /// Partition a [`Composite`] into its [`ObservedState`] — total over the five
-/// coverage states via the four public predicates, in precedence order
-/// (contradiction outranks confirmation outranks forward-intent; the remainder is
-/// stale/mixed). Pure: the composite already carries resolved staleness.
+/// coverage states via [`Composite`]'s predicates, in precedence order
+/// (contradiction, confirmation, forward-intent, stale; the remainder is verified
+/// evidence nothing can date). Pure: the composite already carries resolved staleness.
 pub(crate) fn observed_state(c: &Composite) -> ObservedState {
     if c.is_empty() {
         ObservedState::None
@@ -114,8 +117,10 @@ pub(crate) fn observed_state(c: &Composite) -> ObservedState {
         ObservedState::Verified
     } else if c.only_forward() {
         ObservedState::Forward
-    } else {
+    } else if c.any_stale_verified() {
         ObservedState::Stale
+    } else {
+        ObservedState::Unknown
     }
 }
 
@@ -504,7 +509,7 @@ mod tests {
     // --- VT-1: observed_state is TOTAL + non-overlapping over the 5 states -----
 
     #[test]
-    fn observed_state_partitions_the_five_canonical_composites() {
+    fn observed_state_partitions_the_canonical_composites() {
         let empty = coverage::composite(&[]);
         assert!(matches!(observed_state(&empty), ObservedState::None));
 
@@ -529,6 +534,24 @@ mod tests {
             observed_state(&stale_verified),
             ObservedState::Stale
         ));
+
+        let undated = cell(
+            "SL-042",
+            "SL-042",
+            CoverageStatus::Verified,
+            IsStale::Unknown,
+        );
+        assert!(matches!(
+            observed_state(&coverage::composite(std::slice::from_ref(&undated))),
+            ObservedState::Unknown
+        ));
+
+        // Known-stale evidence outranks undated evidence: re-running it can help.
+        let mixed = coverage::composite(&[
+            undated,
+            cell("SL-043", "SL-043", CoverageStatus::Verified, IsStale::Stale),
+        ]);
+        assert!(matches!(observed_state(&mixed), ObservedState::Stale));
 
         let failed = coverage::composite(&[cell(
             "SL-042",

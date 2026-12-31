@@ -92,12 +92,35 @@ pub(crate) struct RecordInput {
     pub(crate) touched_paths: Vec<String>,
 }
 
+/// Refuse a path set whose staleness git could not decide (ISS-555). With no paths a
+/// cell can never read as fresh; with an unknown path git counts zero commits, so the
+/// cell would read as fresh forever. Each path must name a tracked file, or a
+/// directory holding one.
+fn ensure_tracked(root: &Path, paths: &[String]) -> Result<()> {
+    if paths.is_empty() {
+        anyhow::bail!("coverage evidence needs at least one path it stands on");
+    }
+    let tracked = git::tracked_paths(root)
+        .map_err(|e| anyhow::anyhow!("cannot check the evidence paths against git: {e:?}"))?;
+    for path in paths {
+        // `starts_with` compares whole components, but accepts an empty prefix.
+        if path.is_empty() || !tracked.iter().any(|t| t.starts_with(path)) {
+            anyhow::bail!(
+                "`{path}` matches no file tracked by git (expected a path relative to the repo root)"
+            );
+        }
+    }
+    Ok(())
+}
+
 /// Record one coverage cell into slice `slice_id`'s store (IMPURE: disk + git).
 ///
 /// Contract (design §5.3/§5.4, plan EX-2):
 /// - **Fail-fast (F-1).** When a `check` is present (`VT`), BOTH
 ///   [`coverage::valid`] AND [`verify::resolve`] run BEFORE any write; a failure
 ///   of either BLOCKS the write — the on-disk file is left UNCHANGED.
+/// - **Datable (ISS-555).** `touched_paths` must pass [`ensure_tracked`], or the
+///   write is blocked likewise.
 /// - **`VT`** (`check.is_some()`) ⇒ status leans [`CoverageStatus::Planned`],
 ///   `attested_date = None`, `check = Some(..)`.
 /// - **`VA`/`VH`** (`check.is_none()`) ⇒ the caller's `status` is kept,
@@ -128,6 +151,7 @@ pub(crate) fn record(
         coverage::valid(check).map_err(|e| anyhow::anyhow!("invalid VT-check: {e:?}"))?;
         verify::resolve(cfg, check).map_err(|e| anyhow::anyhow!("unresolvable VT-check: {e:?}"))?;
     }
+    ensure_tracked(root, &touched_paths)?;
 
     let is_vt = check.is_some();
     // VT evidence has not run yet ⇒ Planned, no attestation date. VA/VH carry the
@@ -276,6 +300,7 @@ pub(crate) struct CoverageRecordArgs<'a> {
     pub(crate) requirement: &'a str,
     pub(crate) change: &'a str,
     pub(crate) mode: &'a str,
+    pub(crate) touches: &'a [String],
     pub(crate) status: Option<CoverageStatus>,
     pub(crate) alias: Option<&'a str>,
     pub(crate) command: &'a [String],
@@ -378,7 +403,7 @@ pub(crate) fn run_record(path: Option<PathBuf>, args: &CoverageRecordArgs<'_>) -
             key: key.clone(),
             status,
             check,
-            touched_paths: Vec::new(),
+            touched_paths: args.touches.to_vec(),
         },
         &cfg,
         &today,
@@ -484,8 +509,23 @@ mod tests {
             key,
             status,
             check,
-            touched_paths: Vec::new(),
+            touched_paths: vec![TRACKED.to_owned()],
         }
+    }
+
+    /// The one tracked file a [`repo`] fixture holds.
+    const TRACKED: &str = "src/x.rs";
+
+    /// A temp git repo tracking [`TRACKED`] — `record` refuses paths git does not
+    /// track, so every recording test needs one. Staged, never committed: HEAD stays
+    /// unborn and `git_anchor` resolves empty.
+    fn repo() -> tempfile::TempDir {
+        let tmp = tempfile::tempdir().unwrap();
+        fs::create_dir_all(tmp.path().join("src")).unwrap();
+        fs::write(tmp.path().join(TRACKED), "").unwrap();
+        git::git_text(tmp.path(), &["init", "-q"]).unwrap();
+        git::git_text(tmp.path(), &["add", TRACKED]).unwrap();
+        tmp
     }
 
     /// Seed a single cell at an exact stored `status` (bypasses `record`'s
@@ -589,7 +629,7 @@ mod tests {
     fn record_touches_only_coverage_toml_not_a_sibling_entity_file() {
         // NF-001: a record into a slice tree that also holds a sibling requirement
         // entity file must change ONLY coverage.toml — the entity file is untouched.
-        let tmp = tempfile::tempdir().unwrap();
+        let tmp = repo();
         let slice_dir = tmp.path().join(SLICE_DIR).join("057");
         fs::create_dir_all(&slice_dir).unwrap();
         let sibling = slice_dir.join("slice-057.toml");
@@ -622,7 +662,7 @@ mod tests {
 
     #[test]
     fn vt_record_leans_planned_no_date_and_persists_the_check() {
-        let tmp = tempfile::tempdir().unwrap();
+        let tmp = repo();
         record(
             tmp.path(),
             57,
@@ -651,7 +691,7 @@ mod tests {
 
     #[test]
     fn va_record_stamps_the_injected_today() {
-        let tmp = tempfile::tempdir().unwrap();
+        let tmp = repo();
         record(
             tmp.path(),
             57,
@@ -678,7 +718,7 @@ mod tests {
 
     #[test]
     fn attested_override_is_honoured_over_today() {
-        let tmp = tempfile::tempdir().unwrap();
+        let tmp = repo();
         record(
             tmp.path(),
             57,
@@ -705,9 +745,46 @@ mod tests {
         );
     }
 
+    // --- ISS-555: touched_paths — the staleness input must be decidable --------
+
+    /// Record a `VH` attestation standing on `paths`, returning the outcome.
+    fn record_touching(root: &Path, paths: &[&str]) -> Result<()> {
+        let mut input = input(
+            key("SL-057", "REQ-200", "SL-057", "VH"),
+            CoverageStatus::Verified,
+            None,
+        );
+        input.touched_paths = paths.iter().map(|p| (*p).to_owned()).collect();
+        let cfg = VerificationConfig::default();
+        record(root, 57, input, &cfg, "2026-06-14", None)
+    }
+
+    #[test]
+    fn record_persists_tracked_files_and_directories() {
+        let tmp = repo();
+        record_touching(tmp.path(), &[TRACKED, "src", "src/"]).unwrap();
+        let file = load(tmp.path(), 57).unwrap();
+        assert_eq!(
+            file.entry.first().unwrap().touched_paths,
+            [TRACKED, "src", "src/"]
+        );
+    }
+
+    #[test]
+    fn record_refuses_paths_git_cannot_date() {
+        // Git counts zero commits for a path it does not know, which would read as
+        // fresh forever — so one bad path blocks the write even beside a good one.
+        let bad: [&[&str]; 5] = [&[], &[""], &["src/typo.rs"], &["sr"], &[TRACKED, "nope"]];
+        for paths in bad {
+            let tmp = repo();
+            assert!(record_touching(tmp.path(), paths).is_err(), "{paths:?}");
+            assert!(!coverage_path(tmp.path(), 57).exists(), "{paths:?}");
+        }
+    }
+
     #[test]
     fn valid_failure_blocks_the_write() {
-        let tmp = tempfile::tempdir().unwrap();
+        let tmp = repo();
         // Every base with an EMPTY matcher fails `coverage::valid`
         // (MatcherRequired) — the literal command included, since ISS-324 removed
         // its exemption. `doctrine coverage record --command …` with no
@@ -749,7 +826,7 @@ mod tests {
 
     #[test]
     fn resolve_failure_blocks_the_write() {
-        let tmp = tempfile::tempdir().unwrap();
+        let tmp = repo();
         // A well-formed check naming an alias the config does NOT define: `valid`
         // passes, `resolve` fails (UnknownAlias) — the write is still blocked.
         let err = record(
@@ -775,7 +852,7 @@ mod tests {
     fn record_does_not_overwrite_an_existing_store_on_blocked_write() {
         // Stronger: an existing store stays byte-identical when a later record is
         // blocked at the fail-fast gate.
-        let tmp = tempfile::tempdir().unwrap();
+        let tmp = repo();
         record(
             tmp.path(),
             57,
@@ -811,7 +888,7 @@ mod tests {
 
     #[test]
     fn injected_sentinel_date_lands_in_attested_date() {
-        let tmp = tempfile::tempdir().unwrap();
+        let tmp = repo();
         record(
             tmp.path(),
             57,
@@ -842,7 +919,7 @@ mod tests {
 
     #[test]
     fn forget_removes_the_keyed_cell_and_returns_its_status() {
-        let tmp = tempfile::tempdir().unwrap();
+        let tmp = repo();
         record(
             tmp.path(),
             57,

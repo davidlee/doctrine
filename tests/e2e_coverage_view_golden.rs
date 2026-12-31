@@ -173,12 +173,12 @@ fn req_status_cell_is_fixed_while_verdict_moves() {
     let root = dir.path();
     seed_requirement(root, 1, "alpha", "Alpha", "pending", "functional");
 
-    // The reachable spectrum in a non-git temp root. (`verified` is omitted: with
-    // an unborn HEAD it collapses to stale/Indeterminate, so it would not add a
-    // distinct verdict here — the moving arms below already exercise the read.)
+    // The reachable spectrum in a non-git temp root. Nothing can be dated without a
+    // HEAD, so `verified` reads as `unknown` here, never as `stale` (ISS-555).
     let spectrum: &[(&str, &str)] = &[
         ("planned", "forward"),
         ("in-progress", "forward"),
+        ("verified", "unknown"),
         ("failed", "contradicted"),
         ("blocked", "contradicted"),
         ("<none>", "none"),

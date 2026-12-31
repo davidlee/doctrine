@@ -59,6 +59,11 @@ pub(crate) enum CoverageCommand {
         #[arg(long)]
         mode: String,
 
+        /// File or directory this evidence stands on, repeatable — repo-relative and
+        /// tracked by git. A later commit touching any of them makes the evidence stale.
+        #[arg(long, value_name = "PATH", required = true)]
+        touches: Vec<String>,
+
         /// Observed status for a `VA`/`VH` attestation (default: verified). Ignored
         /// for a `VT` record (the verifier derives it; it leans Planned at record).
         #[arg(long, value_parser = coverage_store::parse_status)]
@@ -152,6 +157,7 @@ pub(crate) fn dispatch(cmd: CoverageCommand, color: bool) -> Result<()> {
             requirement,
             change,
             mode,
+            touches,
             status,
             alias,
             command,
@@ -168,6 +174,7 @@ pub(crate) fn dispatch(cmd: CoverageCommand, color: bool) -> Result<()> {
                 requirement: &requirement,
                 change: &change,
                 mode: &mode,
+                touches: &touches,
                 status,
                 alias: alias.as_deref(),
                 command: &command,

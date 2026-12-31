@@ -210,6 +210,14 @@ impl Composite {
             .any(|(e, s)| e.status == CoverageStatus::Verified && *s == IsStale::Fresh)
     }
 
+    /// Some cell is `Verified` but [`IsStale::Stale`] — its paths changed since the
+    /// anchor, so repeating the check can refresh it.
+    pub(crate) fn any_stale_verified(&self) -> bool {
+        self.cells
+            .iter()
+            .any(|(e, s)| e.status == CoverageStatus::Verified && *s == IsStale::Stale)
+    }
+
     /// Some cell ran and contradicted (`Failed`) — the un-acceptable drift source
     /// (SL-179 D1): a check that executed and disagreed. Outranks `Blocked`.
     pub(crate) fn any_failed(&self) -> bool {

@@ -2,7 +2,7 @@
 //! (`record`/`verify`/`forget`) and the relocated `coverage show` (design VT-1/VT-2).
 //!
 //! These pin the observed-tier write surface over the BUILT binary on
-//! non-git / fixed-input temp roots (deterministic):
+//! fixed-input temp roots (deterministic):
 //!   * `record` happy path — a `VT` cell lands at `planned` with its check persisted;
 //!   * the validity REJECTs — non-zero exit + the exact error surface (empty-matcher
 //!     on a shared base, an escaping `file:` glob, a bad `--regex` pattern, the
@@ -12,7 +12,7 @@
 //!   * `forget` — the withdrawal line on a hit, the not-found line on a miss;
 //!   * the relocated `coverage show` happy path (behaviour preserved under the group).
 //!
-//! Determinism: the temp root is NOT a git repo, so `git_anchor` resolves empty; the
+//! Determinism: the temp root has no commits, so `git_anchor` resolves empty; the
 //! attestation date is injected via `--attested-date` so no clock is read. The reject
 //! surfaces are config-free (`coverage::valid` / `verify::resolve`), so they are stable.
 
@@ -51,6 +51,22 @@ fn tmp() -> tempfile::TempDir {
     tempfile::tempdir().expect("tempdir")
 }
 
+/// The one tracked file a [`repo`] fixture holds.
+const TRACKED: &str = "src/x.rs";
+
+/// A git repo with [`TRACKED`] staged but never committed: `record` accepts the
+/// path, while HEAD stays unborn so `git_anchor` still resolves empty.
+fn repo() -> tempfile::TempDir {
+    let dir = tmp();
+    common::git(dir.path(), &["init", "-q", "-b", "main"]);
+    common::git(dir.path(), &["config", "user.email", "t@example.com"]);
+    common::git(dir.path(), &["config", "user.name", "Test"]);
+    fs::create_dir_all(dir.path().join("src")).unwrap();
+    fs::write(dir.path().join(TRACKED), "one\n").unwrap();
+    common::git(dir.path(), &["add", TRACKED]);
+    dir
+}
+
 /// Hand-seed one requirement's authored tree (so `coverage show` resolves it).
 fn seed_requirement(root: &Path, id: u32, slug: &str, title: &str, status: &str, kind: &str) {
     let dir = root.join(format!(".doctrine/requirement/{id:03}"));
@@ -82,14 +98,14 @@ fn coverage_body(root: &Path, slice_id: u32) -> String {
 
 /// `coverage record … --mode VT --command true` lands ONE `[[entry]]` keyed by the
 /// canonical 4-tuple, status `planned` (the verifier derives it later), the literal
-/// command check persisted, and an empty `git_anchor` (non-git root). Bare numeric
+/// command check persisted, and an empty `git_anchor` (unborn HEAD). Bare numeric
 /// `--slice`/`--change` canonicalize to `SL-NNN` in the stored key.
 #[test]
 fn coverage_record_vt_lands_planned_with_check_byte_exact() {
     if common::under_worker_marker() {
         return;
     } // SL-225 #2: skip in a worker fork
-    let dir = tmp();
+    let dir = repo();
     let root = dir.path();
 
     let out = run(
@@ -97,6 +113,8 @@ fn coverage_record_vt_lands_planned_with_check_byte_exact() {
         &[
             "coverage",
             "record",
+            "--touches",
+            TRACKED,
             "--slice",
             "57",
             "--requirement",
@@ -124,6 +142,7 @@ fn coverage_record_vt_lands_planned_with_check_byte_exact() {
          mode = \"VT\"\n\
          status = \"planned\"\n\
          git_anchor = \"\"\n\
+         touched_paths = [\"src/x.rs\"]\n\
          \n\
          [entry.check]\n\
          command = [\"true\"]\n\
@@ -141,7 +160,7 @@ fn coverage_record_attestation_stamps_injected_date_byte_exact() {
     if common::under_worker_marker() {
         return;
     } // SL-225 #2: skip in a worker fork
-    let dir = tmp();
+    let dir = repo();
     let root = dir.path();
 
     let out = run(
@@ -149,6 +168,8 @@ fn coverage_record_attestation_stamps_injected_date_byte_exact() {
         &[
             "coverage",
             "record",
+            "--touches",
+            TRACKED,
             "--slice",
             "SL-057",
             "--requirement",
@@ -172,7 +193,8 @@ fn coverage_record_attestation_stamps_injected_date_byte_exact() {
          mode = \"VH\"\n\
          status = \"verified\"\n\
          git_anchor = \"\"\n\
-         attested_date = \"2020-01-01\"\n"
+         attested_date = \"2020-01-01\"\n\
+         touched_paths = [\"src/x.rs\"]\n"
     );
 }
 
@@ -195,6 +217,8 @@ fn coverage_record_rejects_empty_matcher_on_shared_base() {
         &[
             "coverage",
             "record",
+            "--touches",
+            TRACKED,
             "--slice",
             "57",
             "--requirement",
@@ -231,6 +255,8 @@ fn coverage_record_rejects_empty_matcher_on_literal_command() {
         &[
             "coverage",
             "record",
+            "--touches",
+            TRACKED,
             "--slice",
             "57",
             "--requirement",
@@ -265,6 +291,8 @@ fn coverage_record_rejects_escaping_file_glob() {
         &[
             "coverage",
             "record",
+            "--touches",
+            TRACKED,
             "--slice",
             "57",
             "--requirement",
@@ -298,6 +326,8 @@ fn coverage_record_rejects_bad_regex() {
         &[
             "coverage",
             "record",
+            "--touches",
+            TRACKED,
             "--slice",
             "57",
             "--requirement",
@@ -333,6 +363,8 @@ fn coverage_record_rejects_both_alias_and_command() {
         &[
             "coverage",
             "record",
+            "--touches",
+            TRACKED,
             "--slice",
             "57",
             "--requirement",
@@ -512,13 +544,15 @@ fn coverage_forget_prints_withdrawal_then_not_found() {
     if common::under_worker_marker() {
         return;
     } // SL-225 #2: skip in a worker fork
-    let dir = tmp();
+    let dir = repo();
     let root = dir.path();
     let rec = run(
         root,
         &[
             "coverage",
             "record",
+            "--touches",
+            TRACKED,
             "--slice",
             "57",
             "--requirement",
@@ -611,7 +645,7 @@ fn coverage_record_canonicalizes_requirement_ref() {
     if common::under_worker_marker() {
         return;
     } // SL-225 #2: skip in a worker fork
-    let dir = tmp();
+    let dir = repo();
     let root = dir.path();
 
     let rec = run(
@@ -619,6 +653,8 @@ fn coverage_record_canonicalizes_requirement_ref() {
         &[
             "coverage",
             "record",
+            "--touches",
+            TRACKED,
             "--slice",
             "57",
             "--requirement",
@@ -663,4 +699,97 @@ fn coverage_record_canonicalizes_requirement_ref() {
         stdout(&hit),
         "withdrew SL-057/REQ-001/SL-057/VT [planned]\n"
     );
+}
+
+// =========================================================================
+// ISS-555: evidence recorded through the CLI can be dated.
+// =========================================================================
+
+/// The observed cell `coverage show REQ-001` prints.
+fn observed(root: &Path) -> String {
+    let args = ["coverage", "show", "REQ-001", "--columns", "observed"];
+    let out = run(root, &args);
+    assert!(out.status.success(), "stderr: {}", stderr(&out));
+    stdout(&out).lines().last().unwrap().trim().to_owned()
+}
+
+/// The whole life of one cell with no hand-edit: verify makes it `verified`, a
+/// commit to its path makes it `stale`, and a second verify restores it.
+#[test]
+fn coverage_recorded_with_paths_goes_verified_stale_verified() {
+    if common::under_worker_marker() {
+        return;
+    } // SL-225 #2: skip in a worker fork
+    let dir = repo();
+    let root = dir.path();
+    seed_requirement(root, 1, "alpha", "Alpha", "pending", "functional");
+    common::git(root, &["commit", "-q", "-m", "one"]);
+
+    let rec = run(
+        root,
+        &[
+            "coverage",
+            "record",
+            "--slice",
+            "57",
+            "--requirement",
+            "REQ-001",
+            "--change",
+            "57",
+            "--mode",
+            "VT",
+            "--touches",
+            TRACKED,
+            "--command",
+            "echo",
+            "--command",
+            "OK",
+            "--matcher-pattern",
+            "OK",
+        ],
+    );
+    assert!(rec.status.success(), "stderr: {}", stderr(&rec));
+    assert_eq!(observed(root), "forward");
+
+    let verify = || {
+        let out = run(root, &["coverage", "verify", "57"]);
+        assert!(out.status.success(), "stderr: {}", stderr(&out));
+    };
+    verify();
+    assert_eq!(observed(root), "verified");
+
+    fs::write(root.join(TRACKED), "two\n").unwrap();
+    common::git(root, &["commit", "-q", "-am", "two"]);
+    assert_eq!(observed(root), "stale");
+
+    verify();
+    assert_eq!(observed(root), "verified");
+}
+
+/// Omitting `--touches` is refused: the cell could never read as verified.
+#[test]
+fn coverage_record_requires_touches() {
+    if common::under_worker_marker() {
+        return;
+    } // SL-225 #2: skip in a worker fork
+    let dir = repo();
+    let args = "coverage record --slice 57 --requirement REQ-001 --change 57 --mode VH";
+    let out = run(dir.path(), &args.split(' ').collect::<Vec<_>>());
+    assert!(!out.status.success());
+    assert!(stderr(&out).contains("--touches"), "{}", stderr(&out));
+}
+
+/// An untracked path is refused by name, and nothing is written.
+#[test]
+fn coverage_record_refuses_an_untracked_path() {
+    if common::under_worker_marker() {
+        return;
+    } // SL-225 #2: skip in a worker fork
+    let dir = repo();
+    let args = "coverage record --slice 57 --requirement REQ-001 --change 57 --mode VH \
+                --touches src/typo.rs";
+    let out = run(dir.path(), &args.split_whitespace().collect::<Vec<_>>());
+    assert!(!out.status.success());
+    assert!(stderr(&out).contains("`src/typo.rs`"), "{}", stderr(&out));
+    assert!(!dir.path().join(".doctrine/slice/057").exists());
 }
