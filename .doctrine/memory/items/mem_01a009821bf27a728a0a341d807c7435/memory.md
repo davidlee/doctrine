@@ -42,6 +42,7 @@ Any value that itself starts with `-` must use the `=` form. The working recipe:
 
 ```
 doctrine coverage record --slice N --requirement REQ-NNN --change N --mode VT \
+  --touches <tracked-path> \
   --command cargo --command test --command=--test --command <target> \
   --matcher-source stdout --matcher-pattern '<test_name> \.\.\. ok' --regex
 ```
@@ -55,3 +56,5 @@ straight to `verified`, is the failure this memory is about.
 
 `SL-256`'s `design.md` `sec-4` carries the same unparseable argv; that erratum is
 carried to its `/reconcile` rather than edited into locked design prose.
+
+`--touches` is required since ISS-555: a cell with no paths can never read as fresh.

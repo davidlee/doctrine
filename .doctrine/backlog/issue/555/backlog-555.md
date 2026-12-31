@@ -64,3 +64,21 @@ the evidence.
 ## Workaround
 
 Add `touched_paths` to the entry in `coverage.toml` by hand.
+
+This no longer applies to new entries. Entries recorded before the fix still need it, or a
+fresh `record`.
+
+## Resolution
+
+- `coverage record` requires `--touches <PATH>`, repeatable, in every mode. Each path must
+  match a file git tracks, or a directory holding one; otherwise nothing is written. Git
+  counts zero commits for a path it does not know, so an unchecked typo would read as fresh
+  forever.
+- `coverage show` reports `unknown` when verified evidence exists but none of it can be
+  dated. Known-stale evidence still reads `stale`. Verdicts and closure gates are unchanged.
+- A `VT` with no paths is **not** treated as fresh at `HEAD`. Any later commit would expire
+  it, including the one that saves `coverage.toml`. `SL-057`'s `OQ-5` was wrong to expect
+  `verify` alone to make evidence fresh.
+
+The missing paths also blocked closure: a `Blocked` requirement can only be discharged with
+fresh `VH` evidence (`Composite::has_fresh_vh`), which the CLI could not produce.

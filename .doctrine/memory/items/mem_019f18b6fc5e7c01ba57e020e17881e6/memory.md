@@ -8,7 +8,7 @@ needs the cell *derived* to Failed:
 ```bash
 # 1. record a VT cell whose check is guaranteed to fail
 doctrine coverage record --slice SL-179 --requirement REQ-113 --change SL-179 \
-  --mode VT --command false \
+  --mode VT --touches src/coverage.rs --command false \
   --matcher-source stdout --matcher-pattern PASS-SENTINEL-NEVER-PRINTED
 # 2. re-derive — the failing check flips Planned→Failed
 doctrine coverage verify SL-179        # → SL-179/REQ-113/SL-179/VT: Planned→Failed
